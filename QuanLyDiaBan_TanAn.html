@@ -10264,7 +10264,9 @@ table, td, th { font-family: "Times New Roman", serif; font-size: 13pt; }
                 donViCB: hs.donVi || ('Công an ' + xsPhThuong()), sdtCB: hs.sdt || '',
                 khuVucPT: kv, toCSKV: 'TỔ CẢNH SÁT KHU VỰC', ttSo: '56/2026/TT-BCA', ttNgay: '15/5/2026', maCa: xsMaCa(),
                 thTTSo: '129/2026/TT-BCA', thCanCu: 'Nghị định số 247/2026/NĐ-CP ngày 29 tháng 6 năm 2026 của Chính phủ quy định về công tác tái hòa nhập cộng đồng',
-                thTHAHS: laTanAn ? 'Cơ quan thi hành án hình sự Công an thành phố Cần Thơ' : '', thChuTich: ''
+                thTHAHS: laTanAn ? 'Cơ quan thi hành án hình sự Công an thành phố Cần Thơ' : '', thChuTich: '',
+                thKHCanCu: laTanAn ? 'Thông tư số 65/2019/TT-BCA ngày 28/11/2019 của Bộ Công an quy định về thi hành án hình sự tại cộng đồng; Quyết định 7439/QĐ-BCA-C11 ngày 12/10/2022 của Cục C11 về việc ban hành quy trình quản lý, giám sát, giáo dục người tái hòa nhập cộng đồng của Công an cấp xã; Thực hiện Kế hoạch số 104/KH-CATP-PC10 ngày 05/3/2026 của Công an thành phố Cần Thơ về việc thực hiện công tác thi hành án hình sự tại cộng đồng và tái hòa nhập cộng đồng; Kế hoạch số 02/KH-UBND ngày 15/01/2026 của Ủy ban nhân dân phường Tân An về việc quản lý, giám sát, giáo dục người tái hòa nhập cộng đồng trên địa bàn phường Tân An, thành phố Cần Thơ; Kế hoạch số 28/KH-CAP ngày 15/01/2026 của Công an phường Tân An về việc quản lý, giám sát người tái hòa nhập cộng đồng năm 2026' : '',
+                thKHQuanTriet: laTanAn ? 'Quán triệt thực hiện nghiêm túc, có hiệu quả Kế hoạch số 104/KH-CATP-PC10 ngày 05/3/2026 của Công an thành phố Cần Thơ về việc thực hiện công tác thi hành án hình sự tại cộng đồng và tái hòa nhập cộng đồng; Kế hoạch số 02/KH-UBND ngày 15/01/2026 của Ủy ban nhân dân phường Tân An về việc quản lý, giám sát, giáo dục người tái hòa nhập cộng đồng trên địa bàn phường Tân An, thành phố Cần Thơ; Kế hoạch số 28/KH-CAP ngày 15/01/2026 của Công an phường Tân An về việc quản lý, giám sát người tái hòa nhập cộng đồng năm 2026.' : ''
             };
         }
         function cdCauHinh() {
@@ -10346,8 +10348,9 @@ table, td, th { font-family: "Times New Roman", serif; font-size: 13pt; }
         function cdDauHC(c, o) {
             // o: {kyHieu, so, ngay, toCSKV, boSo} — thể thức NĐ 30/2020/NĐ-CP: cơ quan chủ quản (thường), tên cơ quan (đậm, in hoa), đường kẻ dưới tên cơ quan; KHÔNG dùng bảng
             const capTren = o.capTren || c.ch.capTren, donVi = o.donVi || c.ch.donVi;
-            return ndDauVB({ kieu: 'cd', cRight: c.cRight, capTren: capTren ? CD_O(capTren) : '', donVi: CD_O(donVi), toCSKV: o.toCSKV ? CD_O(c.ch.toCSKV) : '',
-                so: o.boSo ? '' : 'Số: ' + (o.so ? CD_O(o.so) : '.............') + '/' + CD_O(o.kyHieu), ngay: CD_O(c.ch.diaDanh) + ', ' + (o.ngay ? xsNgayChu(o.ngay) : 'ngày …… tháng …… năm ……') });
+            const mk = i => (o.mk && o.mk[i] && typeof thS === 'function') ? thS(c, o.mk[i]) : '';   // số chú thích (1),(2),(3) theo bản gốc
+            return ndDauVB({ kieu: 'cd', cRight: c.cRight, capTren: capTren ? CD_O(capTren) : '', donVi: CD_O(donVi) + mk(0), toCSKV: o.toCSKV ? CD_O(c.ch.toCSKV) : '',
+                so: o.boSo ? '' : 'Số: ' + (o.so ? CD_O(o.so) : '.............') + mk(1) + '/' + CD_O(o.kyHieu), ngay: CD_O(c.ch.diaDanh) + ', ' + (o.ngay ? xsNgayChu(o.ngay) : 'ngày …… tháng …… năm ……') + mk(2) });
         }
         function cdTieuDe(ten, trichYeu, kyDuong, giuNguyen) {
             // Tên loại (đậm, in hoa 14pt) + trích yếu "Về việc …" (đậm, in thường 14pt) + đường kẻ dưới trích yếu
@@ -10599,10 +10602,43 @@ table, td, th { font-family: "Times New Roman", serif; font-size: 13pt; }
         const thNhanCHX = th => th.loaiCHX === 'Đặc xá' ? 'Ngày được đặc xá' : th.loaiCHX === 'Chấp hành xong án phạt tù' ? 'Ngày chấp hành xong án phạt tù' : 'Ngày chấp hành xong án phạt tù/được đặc xá';
         const thNoiNhan = (...them) => them.concat(['Lưu: Hồ sơ giúp đỡ người CHXHPT']);
         const thGhiKy = '(Ký, ghi rõ họ tên, đóng dấu)';
+        // ngắt tiêu đề cột chữ ký thành các dòng ≤ n ký tự (bố cục tab không tự xuống dòng)
+        const thChiaDong = (t, n) => { const w = CD_O(String(t || '').trim()).split(/\s+/).filter(Boolean), r = []; let cur = ''; w.forEach(x => { if (cur && (cur + ' ' + x).length > (n || 20)) { r.push(cur); cur = x; } else cur = cur ? cur + ' ' + x : x; }); if (cur) r.push(cur); return r.join('<br>'); };
         // dòng chấm viết tay (tab dẫn chấm tới lề phải) — dùng khi chưa có nội dung để in ra điền tay
         const thCham = n => { let h = ''; for (let i = 0; i < (n || 1); i++) h += ndHang([{ w: 16, a: 'r', ld: 1, h: '' }], { m: '0 0 3pt 0' }); return h; };
         const thNoiDung = (txt, n) => { const t = String(txt || '').trim(); return t ? t.split(/\r?\n/).filter(x => x.trim()).map(x => cdP(CD_O(x.trim()))).join('') : thCham(n); };
         const thTieuMuc = s => `<p style="text-align:left;text-indent:0;margin:3pt 0 3pt 0" class="kn"><b>${s}</b></p>`;
+
+        const thS = (c, n) => (c && c.hd) ? '<sup>(' + n + ')</sup>' : '';
+        // Tuổi tại ngày ref (ISO hoặc dd/mm/yyyy); không xác định được → null
+        function thTuoi(sinh, ref) {
+            let m = String(sinh || '').match(/^(\d{4})-(\d{2})-(\d{2})/), y, mo, d;
+            if (m) { y = +m[1]; mo = +m[2]; d = +m[3]; } else { m = String(sinh || '').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/); if (!m) return null; d = +m[1]; mo = +m[2]; y = +m[3]; }
+            let r = String(ref || '').match(/^(\d{4})-(\d{2})-(\d{2})/); const now = r ? new Date(+r[1], +r[2] - 1, +r[3]) : new Date();
+            let a = now.getFullYear() - y; if (now.getMonth() + 1 < mo || (now.getMonth() + 1 === mo && now.getDate() < d)) a--;
+            return a >= 0 && a < 120 ? a : null;
+        }
+        // Tổ chức giúp đỡ theo người tái hòa nhập: nữ → Hội Liên hiệp Phụ nữ; nam từ 50 tuổi → Hội Cựu chiến binh; nam dưới 50 tuổi → Đoàn Thanh niên
+        const TH_TOCHUC = {
+            CCB: { ma: 'CCB', ten: 'Hội Cựu chiến binh Việt Nam', chiHoi: 'Chi hội Cựu chiến binh khu vực', chucDanh: 'Chi hội trưởng Chi hội Cựu chiến binh khu vực', hoiHoa: 'HỘI CỰU CHIẾN BINH', chiHoiHoa: 'CHI HỘI CỰU CHIẾN BINH KHU VỰC', hoiVien: 'Hội viên Chi hội Cựu chiến binh' },
+            DTN: { ma: 'DTN', ten: 'Đoàn Thanh niên Cộng sản Hồ Chí Minh', chiHoi: 'Chi đoàn khu vực', chucDanh: 'Bí thư Chi đoàn khu vực', hoiHoa: 'ĐOÀN THANH NIÊN CỘNG SẢN HỒ CHÍ MINH', chiHoiHoa: 'CHI ĐOÀN KHU VỰC', hoiVien: 'Đoàn viên Chi đoàn' },
+            PN: { ma: 'PN', ten: 'Hội Liên hiệp Phụ nữ Việt Nam', chiHoi: 'Chi hội Phụ nữ khu vực', chucDanh: 'Chi hội trưởng Chi hội Phụ nữ khu vực', hoiHoa: 'HỘI LIÊN HIỆP PHỤ NỮ VIỆT NAM', chiHoiHoa: 'CHI HỘI PHỤ NỮ KHU VỰC', hoiVien: 'Hội viên Chi hội Phụ nữ' }
+        };
+        function thToChuc(c) {
+            const gt = String(c.gt || '').trim(), tuoi = thTuoi(c.d && c.d.sinhNgay, c.v && c.v.ngay);
+            let o = null;
+            if (/^nữ$/i.test(gt)) o = TH_TOCHUC.PN; else if (tuoi != null) o = tuoi >= 50 ? TH_TOCHUC.CCB : TH_TOCHUC.DTN;
+            o = Object.assign({ ma: '', ten: '', chiHoi: 'Chi hội khu vực', chucDanh: '', hoiHoa: '', chiHoiHoa: 'CHI HỘI KHU VỰC', hoiVien: 'Hội viên' }, o || {});
+            const ph = String(c.ch.tenPhuong || '');
+            o.tenDayDu = o.ten ? o.ten + ' ' + ph + (c.ch.tp ? ', thành phố ' + c.ch.tp : '') : '';
+            o.tuoi = tuoi; return o;
+        }
+        // trang "Hướng dẫn sử dụng Mẫu Mxxx" (nguyên văn bản gốc), bắt đầu trang mới
+        function thHuongDan(c, id) {
+            const g = TH_HD[id]; if (!c.hd || !g) return '';
+            const p = (x, b) => `<p style="text-align:left;text-indent:0;margin:0 0 3pt 0;font-size:12pt">${b ? '<b><i>' + CD_O(x) + '</i></b>' : CD_O(x)}</p>`;
+            return `<p style="page-break-before:always;text-align:left;text-indent:0;margin:0 0 4pt 0;font-size:12pt"><b><i>${CD_O(g.t)}</i></b></p>` + g.p.map(x => p(x)).join('');
+        }
 
         function thBoiCanh(d, v) {
             const c = cdBoiCanh(d, v), th = d.th || {}, ch = c.ch;
@@ -10612,6 +10648,8 @@ table, td, th { font-family: "Times New Roman", serif; font-size: 13pt; }
             c.ubndDayDu = c.ubnd + ', thành phố ' + cdTr(ch.tp);
             c.cuTru = d.noiOHienTai || d.noiThuongTru || '';
             c.soHS = d.soHoSo || '';
+            c.hd = !(v && v.huongDan === false);
+            c.toChuc = thToChuc(c);
             c.ds = d.__ds || ((typeof danhSachDoiTuong !== 'undefined' ? danhSachDoiTuong : []).filter(x => x.dienDoiTuong === TH_DIEN));
             return c;
         }
@@ -10621,7 +10659,7 @@ table, td, th { font-family: "Times New Roman", serif; font-size: 13pt; }
             return '<div class="mau-wrap">' + t('Mẫu ' + CD_O(ma), y0 + 'pt') + t('Ban hành theo TT số ' + CD_O(c.ch.thTTSo)) + '</div>';
         }
         const thDauCA = (c, kyHieu, o) => cdDauHC(c, Object.assign({ kyHieu, so: c.v.so, ngay: c.v.ngay }, o || {}));
-        const thDauUB = (c, kyHieu) => cdDauHC(c, { capTren: 'ỦY BAN NHÂN DÂN', donVi: c.tenUB, kyHieu, so: c.v.so, ngay: c.v.ngay });
+        const thDauUB = (c, kyHieu, o) => cdDauHC(c, Object.assign({ capTren: 'ỦY BAN NHÂN DÂN', donVi: c.tenUB, kyHieu, so: c.v.so, ngay: c.v.ngay }, o || {}));
         const thKinhGui = s => `<p align="center" style="text-align:center;margin:0 0 6pt 0">Kính gửi: ${s}</p>`;
         const thKyCA = (c, noiNhan) => ndKyPhai(noiNhan, [cdChucTruong(c)], c.ch.truongCA ? CD_O(c.ch.truongCA) : '', { ghi: thGhiKy });
         const thKyUB = (c, noiNhan) => ndKyPhai(noiNhan, ['CHỦ TỊCH'], c.v.chuTich ? CD_O(c.v.chuTich) : '', { ghi: thGhiKy });
@@ -10629,10 +10667,11 @@ table, td, th { font-family: "Times New Roman", serif; font-size: 13pt; }
         // khối thông tin người chấp hành xong hình phạt tù (M169, M170, M171, M173, M174, M167)
         function thKhoi(c, o) {
             o = o || {}; const th = c.th;
-            let h = cdDong('Họ tên: ' + thHoa(c.hoTen) + '; Giới tính: ' + cdTr(c.gt, '……') + '; Ngày sinh: ' + cdTr(c.ngaySinh, '……/……/……'));
-            h += cdDong((o.noiVe ? 'Nơi về cư trú: ' : 'Nơi cư trú: ') + cdTr(c.cuTru));
-            if (o.cha !== false) h += cdDong('Con ông: ' + cdTr(th.cha) + ' và bà: ' + cdTr(th.me));
-            return h + cdDong(thNhanCHX(th) + ': ngày ' + thN(th.ngayCHX) + ', tại ' + cdTr(th.noiGiam));
+            const m = i => (o.mk && o.mk[i]) ? thS(c, o.mk[i]) : '';   // o.mk = số chú thích của 7 mục: họ tên, giới tính, ngày sinh, nơi cư trú, cha, mẹ, nơi chấp hành xong
+            let h = cdDong('Họ tên: ' + thHoa(c.hoTen) + m(0) + '; Giới tính: ' + cdTr(c.gt, '……') + m(1) + '; Ngày sinh: ' + cdTr(c.ngaySinh, '……/……/……') + m(2));
+            h += cdDong((o.noiVe ? 'Nơi về cư trú: ' : 'Nơi cư trú: ') + cdTr(c.cuTru) + m(3));
+            if (o.cha !== false) h += cdDong('Con ông: ' + cdTr(th.cha) + m(4) + ' và bà: ' + cdTr(th.me) + m(5));
+            return h + cdDong(thNhanCHX(th) + ': ngày ' + thN(th.ngayCHX) + ', tại ' + cdTr(th.noiGiam) + m(6));
         }
         const thNguoiGD = c => cdDong('Họ tên: ' + cdTr(c.th.nguoiGD)) + cdDong('Địa chỉ cư trú: ' + cdTr(c.th.diaChiGD)) + cdDong('Chức vụ, nghề nghiệp, nơi làm việc: ' + cdTr(c.th.chucVuGD));
         const thQDPC = c => (c.th.soQDPC || c.th.ngayQDPC) ? CD_O(c.th.soQDPC || '……') + (c.th.ngayQDPC ? ', ngày ' + cdDMY(c.th.ngayQDPC) : '') : '………………………';
@@ -10685,27 +10724,295 @@ table, td, th { font-family: "Times New Roman", serif; font-size: 13pt; }
         }
 
         // --- danh mục mẫu ---
+        // Hướng dẫn sử dụng (nguyên văn theo bản gốc của từng mẫu) — in thành trang riêng cuối mẫu khi bật "Kèm số chú thích + hướng dẫn"
+        const TH_HD = {
+         "M164": {
+          "t": "Hướng dẫn sử dụng Mẫu số M164:",
+          "p": [
+           "Mẫu bìa hồ sơ giúp đỡ người chấp hành xong hình phạt tù (M164) dùng cho Công an cấp xã để thực hiện giúp đỡ đối với người chấp hành xong hình phạt tù. Mỗi người chấp hành xong hình phạt tù có 01 bìa hồ sơ.",
+           "(1) Tên Công an cấp tỉnh",
+           "(2) Tên Công an cấp xã.",
+           "(3) Ghi số hồ sơ.",
+           "(4) Ngày lập hồ sơ.",
+           "(5) Họ, chữ đệm, tên người chấp hành xong hình phạt tù (viết chữ in hoa ).",
+           "(6) Giới tính: Nam hoặc Nữ.",
+           "(7) Họ tên khác (nếu có). Nếu không có thì bỏ trống.",
+           "(8) Ngày, tháng, năm sinh của người chấp hành xong hình phạt tù.",
+           "(9) Ghi đầy đủ thông tin nơi cư trú hiện tại.",
+           "(10) Ngày chấp hành xong án phạt tù, được đặc xá theo chứng nhận chấp hành xong án phạt tù, chứng nhận đặc xá.",
+           "(11) Tên cơ sở giam giữ trước khi được tha tù, đặc xá.",
+           "(12), (13) Ngày kết thúc và trường hợp kết thúc giúp đỡ đối với người chấp hành xong hình phạt tù.",
+           "(14) Ghi các thông tin đặc biệt cần lưu ý (riêng có của từng người chấp hành xong hình phạt tù)."
+          ]
+         },
+         "M165": {
+          "t": "Hướng dẫn sử dụng Mẫu M165:",
+          "p": [
+           "Phiếu thông tin người chấp hành xong hình phạt tù (Mẫu M165) dùng để theo dõi toàn bộ quá trình tái hòa nhập cộng đồng của người chấp hành xong hình phạt tù. Công an cấp xã lập 02 bản; 01 bản lưu hồ sơ, 01 bản gửi cơ quan THAHS Công an cấp tỉnh để theo dõi. Công an cấp xã bổ sung thông tin trong quá trình tái hòa nhập cộng đồng.",
+           "(1) Tên Công an cấp xã.",
+           "(2) Đối tượng: Chấp hành xong hình phạt tù.",
+           "(3) Số hồ sơ: Ghi số hồ sơ giúp đỡ người chấp hành xong hình phạt tù.",
+           "(4) Địa danh, ngày, tháng, năm ký phiếu.",
+           "(5) Tên cán bộ Công an lập phiếu ban đầu (ghi đầy đủ cấp hàm, họ tên)",
+           "(6) Tên Cơ quan THAHS Công an cấp tỉnh.",
+           "Mục 1: Họ, chữ đệm, tên của người chấp hành xong hình phạt tù (viết chữ in hoa).",
+           "Mục 2: Ghi tên gọi khác của người chấp hành xong hình phạt tù, nếu không có tên gọi khác thì bỏ trống; nếu có nhiều tên gọi khác thì liệt kê đầy đủ.",
+           "Mục 3: Ghi giới: Nam hoặc Nữ.",
+           "Mục 4: Ghi ngày, tháng, năm sinh của người chấp hành xong hình phạt tù.",
+           "Mục 5: Ghi đủ thông tin về Căn cước công dân/Thẻ căn cước/Chứng minh thư/Hộ chiếu, gồm ngày cấp, nơi cấp.",
+           "Mục 6: Ghi các thông tin về cư trú, gồm: Quê quán; nơi đăng ký thường trú (trước khi bị bắt); nơi cư trú hiện nay (địa chỉ đối tượng đang cư trú).",
+           "Mục 7: Tên Dân tộc.",
+           "Mục 8: Tên Tôn giáo; nếu không có thì ghi Không.",
+           "Mục 9: Thông tin trình độ học vấn (trước khi bị bắt).",
+           "Mục 10: Nghề nghiệp, gồm: Nghề trước khi bị bắt; nghề học được khi chấp hành án trong các cơ sở giam giữ phạm nhân (kể cả truyền nghề).",
+           "Mục 11: Thông tin về cha của người chấp hành hình phạt tù, gồm họ tên và địa chỉ (đang cư trú).",
+           "Mục 12: Thông tin về mẹ của người chấp hành xong hình phạt tù, gồm họ tên và địa chỉ (đang cư trú).",
+           "Mục 13: Thông tin về vợ/chồng của người chấp hành xong hình phạt tù, gồm họ tên và địa chỉ (đang cư trú).",
+           "Mục 14: Thông tin về con của người chấp hành xong hình phạt tù. Nếu có nhiều con thì ghi liệt kê theo thứ tự từ lớn đến bé.",
+           "Mục 15: Thông tin về hoàn cảnh gia đình cần chú ý.",
+           "Mục 16: Thông tin về ngày chấp hành xong án phạt tù, đặc xá và chứng nhận chấp hành xong án phạt tù/chứng nhận đặc xá.",
+           "Mục 17: Thông tin về các hình phạt bổ sung và các nghĩa vụ dân sự còn phải chấp hành, chú ý ghi chi tiết, cụ thể. Trường hợp không có ghi: Không",
+           "Mục 18: Tính toán và ghi ngày sẽ được xoá án tích (ngày dự kiến được tính theo thời hạn quy định của Bộ luật Hình sự).",
+           "Mục 19: Thông tin về cá nhân được phân công trực tiếp giúp đỡ người chấp hành xong hình phạt tù, gồm: Quyết định của Chủ tịch Ủy ban nhân dân (số, ngày); tên cá nhân phân công giúp đỡ.",
+           "Mục 20: Kết quả phân loại giúp đỡ theo từng quý của từng năm.",
+           "Mục 21: Thông tin về kết thúc giúp đỡ: Ngày kết thúc, trường hợp kết thúc, văn bản làm căn cứ kết thúc.",
+           "Mục 22: Thông tin khác cần chú ý khi thực hiện giúp đỡ."
+          ]
+         },
+         "M166": {
+          "t": "Hướng dẫn sử dụng Mẫu M166:",
+          "p": [
+           "Thông báo về thay đổi thông tin địa chỉ về cư trú của phạm nhân sắp chấp hành xong án phạt tù (Mẫu M166) do Công an cấp xã gửi trại giam, trại tạm giam thuộc Bộ Công an, cơ quan thi hành án hình sự Công an cấp tỉnh nơi quản lý phạm nhân sắp chấp hành xong án phạt tù về việc phạm nhân đã thay đổi nơi cư trú.",
+           "(1) Tên Công an cấp xã.",
+           "(2) Số thông báo của Công an cấp xã.",
+           "(3) Địa danh, ngày, tháng, năm ký thông báo.",
+           "(4) Địa chỉ nhận thông báo: Tên trại giam, trại tạm giam thuộc Bộ Công an, tên cơ quan thi hành án hình sự Công an cấp tỉnh nơi quản lý phạm nhân đã có thông báo gửi Ủy ban nhân dân cấp xã về ngày phạm nhân chấp hành xong án phạt tù.",
+           "(5) Họ, chữ đệm, tên phạm nhân trong thông báo của trại giam, trại tạm giam thuộc Bộ Công an, cơ quan THAHS Công an cấp tỉnh nơi quản lý phạm nhân.",
+           "(6) Giới tính: Nam hoặc Nữ.",
+           "(7) Ngày sinh của phạm nhân.",
+           "(8) Địa chỉ đăng ký thường trú của phạm nhân (hộ khẩu thường trú) nêu trong thông báo.",
+           "(9) Nơi phạm nhân đang chấp hành án phạt tù: Tên trại giam, trại tạm giam.",
+           "(10) Địa chỉ về cư trú ghi trong thông báo.",
+           "(11) Kết quả xác minh của Công an cấp xã; nêu rõ tình trạng cư trú theo địa chỉ; khẳng định là đã thay đổi địa chỉ hay đã chuyển nơi cư trú."
+          ]
+         },
+         "M167": {
+          "t": "Hướng dẫn sử dụng Mẫu M167:",
+          "p": [
+           "Báo cáo về người chấp hành xong hình phạt tù không trình diện (M167) do Công an cấp xã báo cáo cơ quan thi hành án hình sự Công an cấp tỉnh trong trường hợp người chấp hành xong hình phạt tù không trình diện đúng thời hạn nêu trong chứng nhận chấp hành xong án phạt tù, chứng nhận đặc xá.",
+           "(1) Tên Công an cấp xã.",
+           "(2) Số báo cáo của Công an cấp xã.",
+           "(3) Địa danh, ngày, tháng, năm ký báo cáo.",
+           "(4) Tên Công an cấp tỉnh nơi nhận báo cáo.",
+           "(5) Họ, chữ đệm, tên người chấp hành xong hình phạt tù.",
+           "(6) Giới tính: Nam hoặc Nữ.",
+           "(7) Ngày sinh của người chấp hành xong hình phạt tù.",
+           "(8) Địa chỉ về cư trú (cũng là địa chỉ đang cư trú) của người chấp hành xong hình phạt tù.",
+           "(9) Họ và tên cha (bố) của người chấp hành xong hình phạt tù.",
+           "(10) Họ và tên mẹ của người chấp hành xong hình phạt tù.",
+           "(11) Thông tin về ngày và nơi chấp hành xong hình phạt tù (theo chứng nhận chấp hành xong án phạt tù, đặc xá).",
+           "(12) Thông tin cụ thể, chi tiết về việc người chấp hành xong hình phạt tù không trình diện đúng thời hạn.",
+           "(13) Nêu cụ thể các công việc, biện pháp đã xử lý khi người chấp hành xong hình phạt tù không trình diện.",
+           "(14) Những đề xuất để giải quyết, xử lý (tuỳ theo từng trường hợp cụ thể)."
+          ]
+         },
+         "M168": {
+          "t": "Hướng dẫn sử dụng Mẫu M168:",
+          "p": [
+           "Biên bản làm việc với người chấp hành xong hình phạt tù (M168) do Công an cấp xã lập khi làm việc với người chấp hành xong hình phạt tù (mới trở về cư trú sau khi được tha ra khỏi các cơ sở giam giữ phạm nhân).",
+           "(1) Thời gian, địa điểm làm việc và lập biên bản.",
+           "(2) Thành phần tham gia làm việc và lập biên bản.",
+           "(3) Họ, chữ đệm, tên người chấp hành xong hình phạt tù.",
+           "(4) Giới tính của người chấp hành xong hình phạt tù: Nam hoặc Nữ.",
+           "(5) Ngày sinh của người chấp hành xong hình phạt tù.",
+           "(6) Địa chỉ đăng ký thường trú của người chấp hành xong hình phạt tù.",
+           "(7) Nơi cư trú hiện nay (cũng là địa chỉ đang cư trú) của người chấp hành xong hình phạt tù.",
+           "Trường hợp nơi cư trú và nơi đăng ký thường trú trùng nhau thì ghi: (như trên).",
+           "(8) Thông tin về ngày chấp hành xong án phạt tù/được đặc xá, chứng nhận chấp hành xong án phạt tù/chứng nhận đặc xá.",
+           "(9) Tóm tắt những nội dung trình bày tại buổi làm việc về nguyện vọng của người chấp hành xong hình phạt tù.",
+           "(10) Những nội dung Công an xã và những người tham gia đã thực hiện tư vấn, hỗ trợ pháp lý và các biện pháp hỗ trợ khác đối với người chấp hành xong hình phạt tù.",
+           "(11) Những nội dung người chấp hành xong hình phạt tù cam kết."
+          ]
+         },
+         "M169": {
+          "t": "Hướng dẫn sử dụng Mẫu M169:",
+          "p": [
+           "Báo cáo đề xuất về phân công thực hiện giúp đỡ người chấp hành xong hình phạt tù (M169) do Công an cấp xã làm để báo cáo, đề xuất Chủ tịch Ủy ban nhân dân cấp xã phân công cá nhân trực tiếp giúp đỡ đối với người chấp hành xong hình phạt tù.",
+           "(1) Tên đơn vị hành chính cấp xã.",
+           "(2) Số văn bản báo cáo của Công an cấp xã.",
+           "(3) Địa danh, ngày, tháng, năm ký báo cáo đề xuất.",
+           "(4) Họ, chữ đệm, tên người chấp hành xong hình phạt tù.",
+           "(5) Giới tính của người chấp hành xong hình phạt tù: Nam hoặc Nữ.",
+           "(6) Ngày sinh của người chấp hành xong hình phạt tù.",
+           "(7) Địa chỉ cư trú của người chấp hành xong hình phạt tù.",
+           "(8) Họ và tên cha của người chấp hành xong hình phạt tù.",
+           "(9) Họ và tên mẹ của người chấp hành xong hình phạt tù.",
+           "(10) Thông tin về ngày và nơi chấp hành xong án phạt tù, được đặc xá.",
+           "(11) Thông tin về người được đề xuất phân công trực tiếp giúp đỡ người chấp hành xong hình phạt tù. Ghi đầy đủ thông tin về tên, địa chỉ cư trú, chức vụ, nghề nghiệp, nơi làm việc và các thông tin cần thiết khác./."
+          ]
+         },
+         "M170": {
+          "t": "Hướng dẫn sử dụng Mẫu M170:",
+          "p": [
+           "Quyết định về phân công cá nhân trực tiếp giúp đỡ người chấp hành xong hình phạt tù (Mẫu M170) do Công an cấp xã tham mưu, trình Chủ tịch Ủy ban nhân dân cấp xã duyệt, ký để phân công cá nhân thực hiện giúp đỡ người chấp hành xong hình phạt tù.",
+           "(1) Tên Ủy ban nhân dân cấp xã.",
+           "(2) Số quyết định của Ủy ban nhân dân cấp xã.",
+           "(3) Địa danh, ngày, tháng, năm ký quyết định.",
+           "(4) Tên Công an cấp xã",
+           "(5) Văn bản đề xuất của Công an cấp xã (số, ngày).",
+           "(6) Tổ chức được phân công giúp đỡ người chấp hành xong hình phạt tù (tên, địa chỉ).",
+           "(7) Họ, chữ đệm, tên người chấp hành xong hình phạt tù.",
+           "(8) Giới tính của người chấp hành xong hình phạt tù: Nam hoặc Nữ.",
+           "(9) Ngày sinh của người chấp hành xong hình phạt tù.",
+           "(10) Địa chỉ cư trú của người chấp hành xong hình phạt tù.",
+           "(11) Tên cha của người chấp hành xong hình phạt tù.",
+           "(12) Tên mẹ của người chấp hành xong hình phạt tù.",
+           "(13) Ngày, nơi chấp hành xong án phạt tù, được đặc xá.",
+           "(14) Ngày bắt đầu thực hiện giúp đỡ."
+          ]
+         },
+         "M171": {
+          "t": "Hướng dẫn sử dụng Mẫu M171:",
+          "p": [
+           "Báo cáo về kết quả giúp đỡ người chấp hành xong hình phạt tù do người được phân công trực tiếp giúp đỡ thực hiện theo định kỳ hằng quý.",
+           "(1) Mốc thời gian báo cáo.",
+           "(2) Tên Ủy ban nhân dân cấp xã.",
+           "(3) Tên người báo cáo.",
+           "(4) Địa chỉ cư trú của người báo cáo.",
+           "(5) Chức vụ, nghề nghiệp, nơi làm việc của người báo cáo.",
+           "(6) Số quyết định, ngày quyết định của Chủ tịch Ủy ban nhân dân cấp xã về phân công giúp đỡ.",
+           "(8) Họ, chữ đệm, tên người chấp hành xong hình phạt tù.",
+           "(9) Giới tính của người chấp hành xong hình phạt tù: Nam hoặc Nữ.",
+           "(10) Ngày sinh của người chấp hành xong hình phạt tù.",
+           "(11) Địa chỉ cư trú của người chấp hành xong hình phạt tù.",
+           "(12) Tên cha (bố) của người chấp hành xong hình phạt tù.",
+           "(13) Tên mẹ của người chấp hành xong hình phạt tù.",
+           "(14) Ngày, nơi chấp hành xong án phạt tù, được đặc xá.",
+           "(15) Nêu các công việc mà cá nhân đã thực hiện để giúp đỡ đối với người chấp hành xong hình phạt tù trong quý.",
+           "(16) Nhận xét, đánh giá của người được phân công giúp đỡ về việc tái hoà nhập cộng đồng.",
+           "(17) Dự kiến những công việc sẽ thực hiện giúp đỡ đối với người chấp hành xong hình phạt tù trong quý tiếp theo",
+           "(18) Những đề xuất đối với Ủy ban nhân dân cấp xã, Công an cấp xã về giúp đỡ đối với người chấp hành xong hình phạt tù.",
+           "(19) Địa danh, ngày, tháng, năm ký báo cáo.",
+           "(21) Tên Công an cấp xã.",
+           "(22) Đánh giá tình hình, kết quả thực hiện giúp đỡ của người được phân công giúp đỡ.",
+           "(23) Đánh giá trên cơ sở báo cáo của người được phân công giúp đỡ và quá trình theo dõi, quản lý của Công an cấp xã.",
+           "Phân loại người chấp hành xong hình phạt tù theo từng loại (A, B, C, D), tiêu chí quy định tại Thông tư số 121/2026/TT-BCA."
+          ]
+         },
+         "M172": {
+          "t": "Hướng dẫn sử dụng Mẫu M172:",
+          "p": [
+           "Danh sách phân loại người chấp hành xong hình phạt tù (HCD-09) do Công an cấp xã lập để gửi cơ quan thi hành án hình sự Công an cấp tỉnh theo định kỳ hằng quý.",
+           "(1) Tên Công an cấp xã.",
+           "(2) Số văn bản của Công an cấp xã.",
+           "(3) Địa danh, ngày, tháng, năm ký danh sách.",
+           "(4) Quý, năm lập danh sách.",
+           "(5) Mốc ngày, tháng, năm lập danh sách.",
+           "(6) Tên Công an cấp tỉnh.",
+           "Cột 1: Thứ tự trong danh sách.",
+           "Cột 2: Họ, chữ đệm, tên người chấp hành xong hình phạt tù. Trường hợp có tên khác thì xuống dòng ghi tên khác trong dấu (); nếu có nhiều tên khác thì liệt kê các tên khác.",
+           "Cột 3: Giới tính: Nam hoặc Nữ.",
+           "Cột 4: Ngày sinh của người chấp hành xong hình phạt tù.",
+           "Cột 5: Nơi cư trú: Ghi đầy đủ địa chỉ đang cư trú của người chấp hành xong hình phạt tù.",
+           "Cột 6: Ngày chấp hành xong án phạt tù, được đặc xá.",
+           "Cột 7: Giấy chứng nhận chấp hành xong án phạt tù, chứng nhận đặc xá (số giấy, ngày cấp, nơi cấp).",
+           "Cột 8: Tội danh; án phạt của người chấp hành xong hình phạt tù.",
+           "Cột 9: Tình trạng tái hòa nhập cộng đồng (đối với Mục 1, 2, 3): Nêu tóm tắt tình trạng thực tế về việc tái hòa nhập cộng đồng của người chấp hành xong hình phạt tù cần lưu ý.",
+           "Hành vi vi phạm, nơi đang quản lý người tái phạm (đối với Mục 4). Ghi rõ hành vi phạm tội và nơi đang quản lý. Trường hợp được tại ngoại thì ghi đang tại ngoại ở đâu.",
+           "Cột 10: Thông tin khác cần lưu ý."
+          ]
+         },
+         "M173": {
+          "t": "Hướng dẫn sử dụng Mẫu M173:",
+          "p": [
+           "Báo cáo đề xuất về việc kết thúc thực hiện giúp đỡ người chấp hành xong hình phạt tù (M173) do Công an cấp xã lập để báo cáo, đề xuất Chủ tịch UBND cấp xã kết thúc thực hiện giúp đỡ đối với người chấp hành xong hình phạt tù.",
+           "(1) Tên Công an cấp xã.",
+           "(2) Số văn bản báo cáo của Công an cấp xã.",
+           "(3) Địa danh, ngày, tháng, năm ký báo cáo.",
+           "(4) Tên Ủy ban nhân dân cấp xã",
+           "(5) Họ, chữ đệm, tên người chấp hành xong hình phạt tù.",
+           "(6) Giới tính của người chấp hành xong hình phạt tù: Nam hoặc Nữ.",
+           "(7) Ngày sinh của người chấp hành xong hình phạt tù.",
+           "(8) Địa chỉ cư trú của người chấp hành xong hình phạt tù.",
+           "(9) Họ và tên cha của người chấp hành xong hình phạt tù.",
+           "(10) Họ và tên mẹ của người chấp hành xong hình phạt tù.",
+           "(11) Thông tin về ngày và nơi chấp hành xong án phạt tù, được đặc xá.",
+           "(12) Quyết định phân công người giúp đỡ người chấp hành xong hình phạt tù (số quyết định, ngày quyết định).",
+           "(13) Tên người được phân công giúp đỡ người chấp hành xong hình phạt tù.",
+           "(14) Trường hợp kết thúc giúp đỡ người chấp hành xong hình phạt tù.",
+           "(15) Tên văn bản làm căn cứ kết thúc giúp đỡ người chấp hành xong hình phạt tù.",
+           "(16), (17), (18) Số, ngày ký, cơ quan ban hành văn bản làm căn cứ kết thúc giúp đỡ người chấp hành xong hình phạt tù."
+          ]
+         },
+         "M174": {
+          "t": "Hướng dẫn sử dụng Mẫu M174:",
+          "p": [
+           "Quyết định về việc kết thúc thực hiện giúp đỡ người chấp hành xong hình phạt tù (Mẫu M174) do Công an cấp xã tham mưu, trình Chủ tịch Ủy ban nhân dân cấp xã duyệt, ký để chấm dứt việc thực hiện giúp đỡ người chấp hành xong hình phạt tù.",
+           "(1) Tên đơn vị hành chính cấp xã.",
+           "(2) Số quyết định của Ủy ban nhân dân cấp xã.",
+           "(3) Địa danh, ngày, tháng, năm ký quyết định.",
+           "(4) Văn bản đề xuất của Công an cấp xã (số, ngày).",
+           "(5) Ngày kết thúc giúp đỡ.",
+           "(6) Họ, chữ đệm, tên người chấp hành xong hình phạt tù.",
+           "(7) Giới tính của người chấp hành xong hình phạt tù: Nam hoặc Nữ.",
+           "(8) Ngày sinh của người chấp hành xong hình phạt tù.",
+           "(9) Địa chỉ cư trú của người chấp hành xong hình phạt tù.",
+           "(10) Tên cha của người chấp hành xong hình phạt tù.",
+           "(11) Tên mẹ của người chấp hành xong hình phạt tù.",
+           "(12) Ngày, nơi chấp hành xong án phạt tù, được đặc xá.",
+           "(13) Quyết định phân công người trực tiếp giúp đỡ (số, ngày).",
+           "(15) Tên người được phân công giúp đỡ.",
+           "(16) Trường hợp kết thúc thực hiện giúp đỡ."
+          ]
+         },
+         "M175": {
+          "t": "Hướng dẫn sử dụng Mẫu số M175:",
+          "p": [
+           "Sổ theo dõi người chấp hành xong hình phạt tù (Mẫu M175) dùng cho Công an cấp xã, để theo dõi những người chấp hành xong hình phạt tù về cư trú tại địa phương.",
+           "(1) Tên Công an tỉnh/thành phố.",
+           "(2) Tên Công an cấp xã.",
+           "Quyển số: Ghi số thứ tự quyển sổ dùng để theo dõi;",
+           "Từ ngày, đến ngày: Ngày bắt đầu và ngày kết thúc ghi danh sách người chấp hành xong hình phạt tù trong sổ;",
+           "Số đăng ký, Số lưu trữ: Ghi số đăng ký, lưu trữ tại cơ quan hồ sơ (nếu có).",
+           "Cột 1: Ghi số thứ tự tiếp nhận: Lấy theo thứ tự và trình tự, bắt đầu liên tiếp từ số 01 vào ngày 01/01 năm trước đến 31/12 năm liền kề sau. Trường hợp sử dụng nhiều sổ trong năm thì ghi số thứ tự tiếp theo quyển trước.",
+           "Cột 2: Họ và tên: Họ, chữ đệm, tên người chấp hành xong hình phạt tù, viết chữ in hoa.",
+           "Tên khác: Trường hợp có tên gọi khác thì ghi trong dấu \"( )\", chữ thường. Trường hợp có nhiều tên gọi khác thì liệt kê các tên gọi khác.",
+           "Cột 3: Giới tính: Nam hoặc Nữ.",
+           "Cột 4: Ngày, tháng, năm sinh của người chấp hành xong hình phạt tù.",
+           "Cột 5: Nơi đăng ký thường trú, xuống dòng ghi nơi về cư trú. Ghi đầy đủ địa chỉ đăng ký thường trú theo chứng nhận chấp hành xong án phạt tù, chứng nhận đặc xá. Trường hợp nơi về cư trú có cùng địa chỉ với nơi đăng ký thường trú thì ghi (như trên).",
+           "Cột 6: Ngày chấp hành xong án phạt tù hoặc đặc xá: Ghi đầy đủ ngày, tháng, năm theo chứng nhận chấp hành xong án phạt tù, chứng nhận đặc xá.",
+           "Cột 7: Chứng nhận chấp hành xong án phạt tù, chứng nhận đặc xá, bao gồm: Số chứng nhận, ngày cấp chứng nhận và tên cơ quan, đơn vị cấp chứng nhận. Trường hợp chấp hành án phạt tù ở trại tạm giam thuộc Công an các địa phương thì ghi thêm tên trại tạm giam nơi chấp hành án phạt tù trong dấu \"( )\".",
+           "Cột 8: Tội danh và án phạt: Ghi hết tội danh (nếu có nhiều tội danh thì cách nhau bằng dấu “;”). Xuống dòng ghi mức án phạt tù.",
+           "Cột 9: Thông tin về kết thúc tái hòa nhập cộng đồng: Tuỳ theo trường hợp.",
+           "Ngày, tháng, năm: Ngày, tháng, năm kết thúc (ngày xoá án tích, ngày chết…).",
+           "Trường hợp: Đã được xoá án tích, đã chết…",
+           "Căn cứ: Ghi văn bản giấy tờ làm căn cứ kết thúc giúp đỡ.",
+           "Cột 10: Tóm tắt quá trình tái hòa nhập cộng đồng. Ghi cột thông tin này sau khi kết thúc thực hiện giúp đỡ.",
+           "Cột 11: Thông tin lưu ý đối với các trường hợp đặc biệt."
+          ]
+         }
+        };
         const TH_KQ = ['', 'Đã được xóa án tích', 'Đã chết', 'Đã chuyển nơi cư trú khác', 'Tái phạm, bị bắt/khởi tố', 'Đã hết thời hạn theo dõi', 'Khác'];
         const TH_MAU = [
             { id: 'M164', ma: 'M164', cMau: 15.05, yMau: 58.1, fMau: 7, gd: 1, bo: 'TH', co: TH_CO, vien: true, boiCanh: thBoiCanh, khongSo: true, macNgay: c => c.th.ngayLapHS || cdHomNay(), ten: 'Bìa hồ sơ giúp đỡ người chấp hành xong hình phạt tù', truong: [],
               build: c => { const th = c.th, c14 = s => `<p align="center" style="text-align:center;margin:0 0 3pt 0"><b style="font-size:14pt">${s}</b></p>`;
                   const hang = (a, b) => ndHang([{ w: 10, h: a }, { w: 6, h: b }], { m: '0 0 6pt 0' });
-                  return thMaMau(c, 'M164') + cdQuocHieu() + '<p style="margin:0;font-size:16pt">&nbsp;</p>' + c14(CD_O(c.ch.capTren || '')) + c14(CD_O(c.ch.donVi)) + '<p style="margin:0;font-size:14pt">&nbsp;</p>' +
-                      `<p align="center" style="text-align:center;margin:0 0 3pt 0"><b>SỐ HỒ SƠ: ${cdTr(c.soHS, '…………………')}</b></p><p align="center" style="text-align:center;margin:0 0 3pt 0">Ngày lập hồ sơ: ${thN(c.v.ngay)}</p>` +
+                  return thMaMau(c, 'M164') + cdQuocHieu() + '<p style="margin:0;font-size:16pt">&nbsp;</p>' + c14(CD_O(c.ch.capTren || '') + thS(c, 1)) + c14(CD_O(c.ch.donVi) + thS(c, 2)) + '<p style="margin:0;font-size:14pt">&nbsp;</p>' +
+                      `<p align="center" style="text-align:center;margin:0 0 3pt 0"><b>SỐ HỒ SƠ: ${cdTr(c.soHS, '…………………')}${thS(c, 3)}</b></p><p align="center" style="text-align:center;margin:0 0 3pt 0">Ngày lập hồ sơ: ${thN(c.v.ngay)}${thS(c, 4)}</p>` +
                       '<p style="margin:0;font-size:28pt">&nbsp;</p>' + `<p align="center" style="text-align:center;margin:0 0 6pt 0;line-height:100%"><b style="font-size:44pt">HỒ SƠ</b></p>` +
                       `<p align="center" style="text-align:center;margin:0;line-height:110%"><b style="font-size:18pt">GIÚP ĐỠ NGƯỜI CHẤP HÀNH XONG HÌNH PHẠT TÙ</b></p><p align="center" style="text-align:center;margin:0 0 6pt 0;line-height:110%"><b style="font-size:18pt">TÁI HÒA NHẬP CỘNG ĐỒNG</b></p><p style="margin:0;font-size:24pt">&nbsp;</p>` +
-                      hang('Họ tên: <b>' + thHoa(c.hoTen) + '</b>', 'Giới tính: ' + cdTr(c.gt, '……')) + hang('Họ tên khác: ' + cdTr(c.tenKhac, '…………'), 'Ngày sinh: ' + cdTr(c.ngaySinh, '……/……/……')) +
-                      cdDong('Nơi cư trú: ' + cdTr(c.cuTru)) + cdDong('Số CC/CCCD/Hộ chiếu: ' + cdTr(c.cccd, '…………………') + '; ngày cấp: ' + cdTr(c.ngayCap, '……/……/……') + '; nơi cấp: ' + cdTr(c.noiCap, '………')) +
-                      cdDong('Chấp hành xong án phạt/được đặc xá từ ngày: ' + thN(th.ngayCHX)) +
-                      cdDong('Tại: ' + cdTr(th.noiGiam)) + cdDong('Ngày kết thúc: ' + thN(th.ngayKT)) + cdDong('Trường hợp kết thúc: ' + cdTr(th.thKT)) +
-                      `<p style="text-align:left;margin:6pt 0 3pt 0"><b>Thông tin cần chú ý:</b></p>` + thNoiDung(th.chuY, 4); } },
+                      hang('Họ tên: <b>' + thHoa(c.hoTen) + '</b>' + thS(c, 5), 'Giới tính: ' + cdTr(c.gt, '……') + thS(c, 6)) + hang('Họ tên khác: ' + cdTr(c.tenKhac, '…………') + thS(c, 7), 'Ngày sinh: ' + cdTr(c.ngaySinh, '……/……/……') + thS(c, 8)) +
+                      cdDong('Nơi cư trú: ' + cdTr(c.cuTru) + thS(c, 9)) + cdDong('Số CC/CCCD/Hộ chiếu: ' + cdTr(c.cccd, '…………………') + '; ngày cấp: ' + cdTr(c.ngayCap, '……/……/……') + '; nơi cấp: ' + cdTr(c.noiCap, '………')) +
+                      cdDong('Chấp hành xong án phạt/được đặc xá từ ngày: ' + thN(th.ngayCHX) + thS(c, 10)) +
+                      cdDong('Tại: ' + cdTr(th.noiGiam) + thS(c, 11)) + cdDong('Ngày kết thúc: ' + thN(th.ngayKT) + thS(c, 12)) + cdDong('Trường hợp kết thúc: ' + cdTr(th.thKT) + thS(c, 13)) +
+                      `<p style="text-align:left;margin:6pt 0 3pt 0"><b>Thông tin cần chú ý:</b>${thS(c, 14)}</p>` + thNoiDung(th.chuY, 4); } },
 
             { id: 'M165', ma: 'M165', cMau: 12.99, yMau: 27.1, gd: 1, bo: 'TH', co: TH_CO, boiCanh: thBoiCanh, khongSo: true, ten: 'Phiếu thông tin người chấp hành xong hình phạt tù',
               truong: [cdText('thahs', 'Cơ quan THAHS Công an cấp tỉnh (nơi nhận)', c => thTHAHS(c), true)],
               build: c => { const th = c.th;
-                  return thMaMau(c, 'M165') + ndDauVB({ kieu: 'cd', capTren: c.ch.capTren ? CD_O(c.ch.capTren) : '', donVi: CD_O(c.ch.donVi), so: '', ngay: '' }) +
+                  return thMaMau(c, 'M165') + ndDauVB({ kieu: 'cd', capTren: c.ch.capTren ? CD_O(c.ch.capTren) : '', donVi: CD_O(c.ch.donVi) + thS(c, 1), so: '', ngay: '' }) +
                       cdTieuDe('PHIẾU THÔNG TIN', 'NGƯỜI CHẤP HÀNH XONG HÌNH PHẠT TÙ', 0, true) +
-                      `<p align="center" style="text-align:center;margin:0 0 6pt 0">(Đối tượng: Chấp hành xong hình phạt tù; Số hồ sơ: ${cdTr(c.soHS, '………….')})</p>` +
+                      `<p align="center" style="text-align:center;margin:0 0 6pt 0">(Đối tượng: Chấp hành xong hình phạt tù${thS(c, 2)}; Số hồ sơ: ${cdTr(c.soHS, '………….')}${thS(c, 3)})</p>` +
                       cdDong('1. Họ tên: <b>' + thHoa(c.hoTen) + '</b>') + cdDong('2. Tên gọi khác: ' + CD_O(c.tenKhac)) + cdDong('3. Giới tính: ' + cdTr(c.gt, '……') + '; 4. Ngày sinh: ' + cdTr(c.ngaySinh, '……/……/……')) +
                       cdDong('5. Số CC/CCCD/Hộ chiếu: ' + cdTr(c.cccd, '…………………') + '; ngày cấp: ' + cdTr(c.ngayCap, '……/……/……') + '; nơi cấp: ' + cdTr(c.noiCap, '………')) +
                       cdDong('6. Thông tin cư trú:') + cdDong('- Quê quán: ' + cdTr(th.queQuan)) + cdDong('- Nơi ĐKTT: ' + cdTr(c.thuongTru)) + cdDong('- Nơi cư trú hiện nay: ' + cdTr(c.cuTru)) +
@@ -10720,28 +11027,28 @@ table, td, th { font-family: "Times New Roman", serif; font-size: 13pt; }
                       thTieuMuc('20. Phân loại:') + thBangPhanLoai(c) + '<p style="margin:0;font-size:6pt">&nbsp;</p>' +
                       cdDong('21. Kết thúc giúp đỡ: Ngày tháng: ' + thN(th.ngayKT)) + cdDong('- Trường hợp kết thúc: ' + cdTr(th.thKT)) + cdDong('- Văn bản số: ' + cdTr(th.soVBKT, '………') + ' ngày ' + thN(th.ngayVBKT)) + cdDong('- Nơi cấp: ' + cdTr(th.cqVBKT)) +
                       cdDong('22. Thông tin khác:') + thNoiDung(th.thongTinKhac, 3) +
-                      ndHang([{ w: 8 }, { w: 8, a: 'c', h: '<i>' + CD_O(c.ch.diaDanh) + ', ' + (c.v.ngay ? xsNgayChu(c.v.ngay) : 'ngày …… tháng …… năm ……') + '</i>' }], { m: '6pt 0 0 0', kn: 1 }) +
-                      cdKyCot([{ tieu: 'CÁN BỘ LẬP PHIẾU', ghi: '(Ký, ghi rõ cấp hàm, họ tên)', ten: c.ch.canBoTen }, { tieu: cdChucTruong(c), ghi: thGhiKy, ten: c.ch.truongCA }], 60) +
-                      `<p style="text-align:left;margin:6pt 0 0 0;font-size:12pt"><b><i>Nơi nhận:</i></b></p><p style="text-align:left;margin:0;font-size:11pt">- Cơ quan THAHS Công an: ${CD_O(c.v.thahs || thTHAHS(c))};</p><p style="text-align:left;margin:0;font-size:11pt">- Lưu: Hồ sơ giúp đỡ người CHXHPT.</p>`; } },
+                      ndHang([{ w: 8 }, { w: 8, a: 'c', h: '<i>' + CD_O(c.ch.diaDanh) + ', ' + (c.v.ngay ? xsNgayChu(c.v.ngay) : 'ngày …… tháng …… năm ……') + thS(c, 4) + '</i>' }], { m: '6pt 0 0 0', kn: 1 }) +
+                      cdKyCot([{ tieu: 'CÁN BỘ LẬP PHIẾU' + thS(c, 5), ghi: '(Ký, ghi rõ cấp hàm, họ tên)', ten: c.ch.canBoTen }, { tieu: cdChucTruong(c) + thS(c, 1), ghi: thGhiKy, ten: c.ch.truongCA }], 60) +
+                      `<p style="text-align:left;margin:6pt 0 0 0;font-size:12pt"><b><i>Nơi nhận:</i></b></p><p style="text-align:left;margin:0;font-size:11pt">- Cơ quan THAHS Công an: ${CD_O(c.v.thahs || thTHAHS(c))}${thS(c, 6)};</p><p style="text-align:left;margin:0;font-size:11pt">- Lưu: Hồ sơ giúp đỡ người CHXHPT.</p>`; } },
 
             { id: 'M166', ma: 'M166', cMau: 13.41, yMau: 25.6, gd: 1, bo: 'TH', co: TH_CO, boiCanh: thBoiCanh, kyHieu: 'TB', ten: 'Thông báo về thay đổi thông tin địa chỉ cư trú của phạm nhân sắp chấp hành xong hình phạt tù',
               truong: [cdText('kinhGui', 'Kính gửi (trại giam / cơ quan THAHS)', c => thTHAHS(c), true), cdText('soTB', 'Thông báo nhận được: số', () => ''), cdDate('ngayTB', 'Thông báo nhận được: ngày', () => ''), cdText('coQuanTB', 'Do cơ quan nào gửi', c => thTHAHS(c), true),
                   cdText('dangCH', 'Đang chấp hành án phạt tù tại', c => c.th.noiGiam || '', true), cdText('noiTB', 'Thông báo về cư trú tại', () => '', true), cdArea('ketQua', 'Kết quả xác minh (nêu rõ tình trạng cư trú, đã thay đổi địa chỉ hay đã chuyển nơi cư trú)', () => '')],
-              build: c => thMaMau(c, 'M166') + thDauCA(c, 'TB-' + c.maCa) + cdTieuDe('THÔNG BÁO', 'Về thay đổi thông tin địa chỉ về cư trú của phạm nhân sắp chấp hành xong hình phạt tù') + thKinhGui(cdTr(c.v.kinhGui)) +
-                  cdP(`${CD_O(c.ca)} nhận được Thông báo số: ${cdTr(c.v.soTB, '………')} ngày ${thN(c.v.ngayTB)} của ${cdTr(c.v.coQuanTB)} về trường hợp phạm nhân sắp chấp hành xong hình phạt tù sau:`) +
-                  cdDong('Họ tên: ' + thHoa(c.hoTen) + '; Giới tính: ' + cdTr(c.gt, '……') + '; Ngày sinh: ' + cdTr(c.ngaySinh, '……/……/……')) + cdDong('Nơi ĐKTT: ' + cdTr(c.thuongTru)) + cdDong('Đang chấp hành án phạt tù tại: ' + cdTr(c.v.dangCH)) + cdDong('Thông báo về cư trú tại: ' + cdTr(c.v.noiTB)) +
-                  cdP(`${CD_O(c.ca)} đã kiểm tra, xác minh thông tin về cư trú đối với trường hợp trên.`) + thTieuMuc('* Kết quả:') + thNoiDung(c.v.ketQua, 4) +
-                  cdP(`${CD_O(c.ca)} thông báo để ${cdTr(c.v.kinhGui)} xử lý, giải quyết theo quy định./.`) + thKyCA(c, thNoiNhan('Như trên')) },
+              build: c => thMaMau(c, 'M166') + thDauCA(c, 'TB-' + c.maCa, { mk: [1, 2, 3] }) + cdTieuDe('THÔNG BÁO', 'Về thay đổi thông tin địa chỉ về cư trú của phạm nhân sắp chấp hành xong hình phạt tù') + thKinhGui(cdTr(c.v.kinhGui) + thS(c, 4)) +
+                  cdP(`${CD_O(c.ca)}${thS(c, 1)} nhận được Thông báo số: ${cdTr(c.v.soTB, '………')} ngày ${thN(c.v.ngayTB)} của ${cdTr(c.v.coQuanTB)}${thS(c, 4)} về trường hợp phạm nhân sắp chấp hành xong hình phạt tù sau:`) +
+                  cdDong('Họ tên: ' + thHoa(c.hoTen) + thS(c, 5) + '; Giới tính: ' + cdTr(c.gt, '……') + thS(c, 6) + '; Ngày sinh: ' + cdTr(c.ngaySinh, '……/……/……') + thS(c, 7)) + cdDong('Nơi ĐKTT: ' + cdTr(c.thuongTru) + thS(c, 8)) + cdDong('Đang chấp hành án phạt tù tại: ' + cdTr(c.v.dangCH) + thS(c, 9)) + cdDong('Thông báo về cư trú tại: ' + cdTr(c.v.noiTB) + thS(c, 10)) +
+                  cdP(`${CD_O(c.ca)}${thS(c, 1)} đã kiểm tra, xác minh thông tin về cư trú đối với trường hợp trên.`) + thTieuMuc('* Kết quả' + thS(c, 11) + ':') + thNoiDung(c.v.ketQua, 4) +
+                  cdP(`${CD_O(c.ca)}${thS(c, 1)} thông báo để ${cdTr(c.v.kinhGui)}${thS(c, 4)} xử lý, giải quyết theo quy định./.`) + thKyCA(c, thNoiNhan('Như trên')) },
 
             { id: 'M167', ma: 'M167', cMau: 13.41, yMau: 29.7, gd: 1, bo: 'TH', co: TH_CO, boiCanh: thBoiCanh, kyHieu: 'BC', ten: 'Báo cáo về người chấp hành xong hình phạt tù không trình diện',
               truong: [cdText('kinhGui', 'Kính gửi (cơ quan THAHS Công an cấp tỉnh)', c => thTHAHS(c), true), cdText('thucHien', 'Thực hiện (văn bản/chứng nhận làm căn cứ tiếp nhận)', c => 'Chứng nhận chấp hành xong án phạt tù số ' + (c.th.soCN || '……') + ' ngày ' + (c.th.ngayCN ? cdDMY(c.th.ngayCN) : '……/……/……'), true),
                   cdArea('chiTiet', 'Thông tin cụ thể về việc không trình diện đúng thời hạn', () => ''), cdArea('bienPhap', 'Các công việc, biện pháp đã xử lý', () => ''), cdArea('deXuat', 'Đề xuất', () => '')],
-              build: c => thMaMau(c, 'M167') + thDauCA(c, 'BC-' + c.maCa) + cdTieuDe('BÁO CÁO', 'Về người chấp hành xong hình phạt tù không trình diện') + thKinhGui(cdTr(c.v.kinhGui)) +
-                  cdP(`Thực hiện ${cdTr(c.v.thucHien)}, ${CD_O(c.ca)} thực hiện việc tiếp nhận người chấp hành xong hình phạt tù sau:`) + cdDong('Họ tên: ' + thHoa(c.hoTen) + '; Giới tính: ' + cdTr(c.gt, '……') + '; Ngày sinh: ' + cdTr(c.ngaySinh, '……/……/……')) +
-                  cdDong('Nơi về cư trú: ' + cdTr(c.cuTru)) + cdDong('Con ông: ' + cdTr(c.th.cha) + ' và bà: ' + cdTr(c.th.me)) + cdDong(thNhanCHX(c.th) + ': ngày ' + thN(c.th.ngayCHX) + ', tại ' + cdTr(c.th.noiGiam)) +
-                  thTieuMuc('* Kết quả:') + cdP(`Người chấp hành xong án phạt tù/được đặc xá ${thHoa(c.hoTen)} không đến trình diện đúng thời hạn theo quy định.`) + thNoiDung(c.v.chiTiet, 2) +
-                  thTieuMuc('* Các công việc, biện pháp đã xử lý:') + thNoiDung(c.v.bienPhap, 3) + thTieuMuc('* Đề xuất:') + thNoiDung(c.v.deXuat, 3) +
-                  cdP(`${CD_O(c.ca)} báo cáo ${cdTr(c.v.kinhGui)} nắm và xử lý, giải quyết./.`) + thKyCA(c, thNoiNhan('Như trên')) },
+              build: c => thMaMau(c, 'M167') + thDauCA(c, 'BC-' + c.maCa, { mk: [1, 2, 3] }) + cdTieuDe('BÁO CÁO', 'Về người chấp hành xong hình phạt tù không trình diện') + thKinhGui(cdTr(c.v.kinhGui) + thS(c, 4)) +
+                  cdP(`Thực hiện ${cdTr(c.v.thucHien)}, ${CD_O(c.ca)}${thS(c, 1)} thực hiện việc tiếp nhận người chấp hành xong hình phạt tù sau:`) + cdDong('Họ tên: ' + thHoa(c.hoTen) + thS(c, 5) + '; Giới tính: ' + cdTr(c.gt, '……') + thS(c, 6) + '; Ngày sinh: ' + cdTr(c.ngaySinh, '……/……/……') + thS(c, 7)) +
+                  cdDong('Nơi về cư trú: ' + cdTr(c.cuTru) + thS(c, 8)) + cdDong('Con ông: ' + cdTr(c.th.cha) + thS(c, 9) + ' và bà: ' + cdTr(c.th.me) + thS(c, 10)) + cdDong(thNhanCHX(c.th) + ': ngày ' + thN(c.th.ngayCHX) + ', tại ' + cdTr(c.th.noiGiam) + thS(c, 11)) +
+                  thTieuMuc('* Kết quả:') + cdP(`Người chấp hành xong án phạt tù/được đặc xá ${thHoa(c.hoTen)}${thS(c, 5)} không đến trình diện đúng thời hạn theo quy định.${thS(c, 12)}`) + thNoiDung(c.v.chiTiet, 2) +
+                  thTieuMuc('* Các công việc, biện pháp đã xử lý' + thS(c, 13) + ':') + thNoiDung(c.v.bienPhap, 3) + thTieuMuc('* Đề xuất' + thS(c, 14) + ':') + thNoiDung(c.v.deXuat, 3) +
+                  cdP(`${CD_O(c.ca)}${thS(c, 1)} báo cáo ${cdTr(c.v.kinhGui)}${thS(c, 4)} nắm và xử lý, giải quyết./.`) + thKyCA(c, thNoiNhan('Như trên')) },
 
             { id: 'M168', ma: 'M168', cMau: 13.61, yMau: 37.9, gd: 1, bo: 'TH', co: TH_CO, boiCanh: thBoiCanh, khongSo: true, ten: 'Biên bản làm việc với người chấp hành xong hình phạt tù',
               truong: [cdTime('gio', 'Hồi (giờ bắt đầu)', () => ''), cdText('diaDiem', 'Tại (địa điểm làm việc)', c => 'trụ sở ' + c.ca + (c.ch.truSo ? ', ' + c.ch.truSo : ''), true), cdArea('thanhPhan', 'Thành phần khác tham gia (mỗi người một dòng, VD: Ông A – Đại diện UBND phường)', () => ''),
@@ -10749,48 +11056,83 @@ table, td, th { font-family: "Times New Roman", serif; font-size: 13pt; }
               build: c => { const th = c.th, tp = String(c.v.thanhPhan || '').split(/\r?\n/).filter(x => x.trim());
                   const dsTP = tp.length ? tp.map((x, i) => cdDong((3 + i) + ') ' + CD_O(x.trim()) + (i === tp.length - 1 ? '.' : ';'))).join('') : cdDong('3) ………………………………………………………………;') + cdDong('4) ………………………………………………………………….');
                   return thMaMau(c, 'M168') + cdQuocHieu() + cdTieuDe('BIÊN BẢN', 'Làm việc với người chấp hành xong hình phạt tù') +
-                      cdP(`Hôm nay, vào hồi ${cdGio(c.v.gio)} ngày ${thN(c.v.ngay)} tại ${cdTr(c.v.diaDiem)}.`) + cdPL('Chúng tôi gồm:') +
+                      cdP(`Hôm nay, vào hồi ${cdGio(c.v.gio)} ngày ${thN(c.v.ngay)} tại ${cdTr(c.v.diaDiem)}${thS(c, 1)}.`) + cdPL('Chúng tôi gồm' + thS(c, 2) + ':') +
                       cdDong('1) ' + cdTr(c.ch.canBoTen, '………………') + (c.ch.capBac ? ', ' + CD_O(c.ch.capBac) : '') + (c.ch.chucVu ? ', ' + CD_O(c.ch.chucVu) : '')) + cdDong('Đại diện ' + CD_O(c.ca) + ';') +
                       cdDong('2) Người chấp hành xong hình phạt tù: ' + thHoa(c.hoTen) + ';') + dsTP +
                       cdP('Tiến hành lập biên bản ghi nhận làm việc với người chấp hành xong hình phạt tù đối với trường hợp sau:') +
-                      cdDong('Họ tên: ' + thHoa(c.hoTen)) + cdDong('Giới tính: ' + cdTr(c.gt, '……') + '; Ngày sinh: ' + cdTr(c.ngaySinh, '……/……/……')) + cdDong('Nơi ĐKTT: ' + cdTr(c.thuongTru)) + cdDong('Nơi cư trú hiện nay: ' + (c.cuTru && c.cuTru === c.thuongTru ? '(như trên)' : cdTr(c.cuTru))) +
-                      cdDong('Chấp hành xong hình phạt tù từ ngày ' + thN(th.ngayCHX) + ', theo Chứng nhận chấp hành xong án phạt tù số ' + cdTr(th.soCN, '………') + ', ngày ' + thN(th.ngayCN) + ' của ' + cdTr(th.noiCapCN) + '.') +
-                      `<p align="center" style="text-align:center;margin:6pt 0 3pt 0" class="kn"><b>NỘI DUNG</b></p>` + thTieuMuc('1. Ghi nhận nguyện vọng của người chấp hành xong hình phạt tù') + thNoiDung(c.v.nguyenVong, 5) +
-                      thTieuMuc('2. Thực hiện tư vấn, hỗ trợ pháp lý và các biện pháp hỗ trợ khác đối với người chấp hành xong hình phạt tù') + thNoiDung(c.v.tuVan, 5) + thTieuMuc('3. Cam kết của người chấp hành xong hình phạt tù') + thNoiDung(c.v.camKet, 4) +
+                      cdDong('Họ tên: ' + thHoa(c.hoTen) + thS(c, 3)) + cdDong('Giới tính: ' + cdTr(c.gt, '……') + thS(c, 4) + '; Ngày sinh: ' + cdTr(c.ngaySinh, '……/……/……') + thS(c, 5)) + cdDong('Nơi ĐKTT: ' + cdTr(c.thuongTru) + thS(c, 6)) + cdDong('Nơi cư trú hiện nay: ' + (c.cuTru && c.cuTru === c.thuongTru ? '(như trên)' : cdTr(c.cuTru)) + thS(c, 7)) +
+                      cdDong('Chấp hành xong hình phạt tù từ ngày ' + thN(th.ngayCHX) + ', theo Chứng nhận chấp hành xong án phạt tù số ' + cdTr(th.soCN, '………') + ', ngày ' + thN(th.ngayCN) + ' của ' + cdTr(th.noiCapCN) + thS(c, 8) + '.') +
+                      `<p align="center" style="text-align:center;margin:6pt 0 3pt 0" class="kn"><b>NỘI DUNG</b></p>` + thTieuMuc('1. Ghi nhận nguyện vọng của người chấp hành xong hình phạt tù' + thS(c, 9)) + thNoiDung(c.v.nguyenVong, 5) +
+                      thTieuMuc('2. Thực hiện tư vấn, hỗ trợ pháp lý và các biện pháp hỗ trợ khác đối với người chấp hành xong hình phạt tù' + thS(c, 10)) + thNoiDung(c.v.tuVan, 5) + thTieuMuc('3. Cam kết của người chấp hành xong hình phạt tù' + thS(c, 11)) + thNoiDung(c.v.camKet, 4) +
                       cdP(`Biên bản lập xong vào hồi ${cdGio(c.v.gioXong)} cùng ngày; đã đọc cho mọi người cùng nghe, thống nhất, không có ý kiến gì khác và ký tên dưới đây./.`) +
                       cdKyCot([{ tieu: 'NGƯỜI CHẤP HÀNH XONG<br>HÌNH PHẠT TÙ', ghi: '(Ký, ghi rõ họ tên)', ten: c.hoTen }, { tieu: 'CÁN BỘ LÀM VIỆC', ghi: '(Ký, ghi rõ họ tên)', ten: c.ch.canBoTen }], 60) +
                       `<p style="text-align:left;margin:6pt 0 0 0;font-size:12pt"><b><i>Nơi nhận:</i></b></p><p style="text-align:left;margin:0;font-size:11pt">- Lưu: Hồ sơ giúp đỡ người CHXHPT.</p>`; } },
 
             { id: 'M169', ma: 'M169', cMau: 13.83, yMau: 29.0, gd: 2, bo: 'TH', co: TH_CO, boiCanh: thBoiCanh, kyHieu: 'BC-ĐX', ten: 'Báo cáo đề xuất phân công giúp đỡ người chấp hành xong hình phạt tù',
               truong: [cdText('canCu', 'Căn cứ', c => 'Điều 13 ' + c.ch.thCanCu, true)],
-              build: c => thMaMau(c, 'M169') + thDauCA(c, 'BC-ĐX') + cdTieuDe('BÁO CÁO ĐỀ XUẤT', 'Về phân công thực hiện giúp đỡ người chấp hành xong hình phạt tù') + thKinhGui('Chủ tịch ' + CD_O(c.ubndDayDu)) +
-                  cdP(`Căn cứ ${CD_O(c.v.canCu)};`) + cdP(`${CD_O(c.ca)}, thành phố ${cdTr(c.ch.tp)} báo cáo và đề nghị Chủ tịch ${CD_O(c.ubnd)} về phân công cá nhân trực tiếp giúp đỡ người chấp hành xong hình phạt tù sau:`) +
-                  thKhoi(c) + cdDong('- Người giúp đỡ:') + thNguoiGD(c) + cdP(`Đề nghị Chủ tịch ${CD_O(c.ubnd)} ký Quyết định phân công cá nhân thực hiện giúp đỡ đối với người chấp hành xong hình phạt tù trên./.`) + thKyCA(c, thNoiNhan('Như trên')) },
+              build: c => thMaMau(c, 'M169') + thDauCA(c, 'BC-ĐX', { mk: [1, 2, 3] }) + cdTieuDe('BÁO CÁO ĐỀ XUẤT', 'Về phân công thực hiện giúp đỡ người chấp hành xong hình phạt tù') + thKinhGui('Chủ tịch ' + CD_O(c.ubndDayDu) + thS(c, 1)) +
+                  cdP(`Căn cứ ${CD_O(c.v.canCu)};`) + cdP(`${CD_O(c.ca)}, thành phố ${cdTr(c.ch.tp)}${thS(c, 1)} báo cáo và đề nghị Chủ tịch ${CD_O(c.ubnd)} về phân công cá nhân trực tiếp giúp đỡ người chấp hành xong hình phạt tù sau:`) +
+                  thKhoi(c, { mk: [4, 5, 6, 7, 8, 9, 10] }) + cdDong('- Người giúp đỡ' + thS(c, 11) + ':') + thNguoiGD(c) + cdP(`Đề nghị Chủ tịch ${CD_O(c.ubnd)}${thS(c, 1)} ký Quyết định phân công cá nhân thực hiện giúp đỡ đối với người chấp hành xong hình phạt tù trên./.`) + thKyCA(c, thNoiNhan('Như trên')) },
 
             { id: 'M170', ma: 'M170', cMau: 13.92, yMau: 28.4, gd: 2, bo: 'TH', co: TH_CO, boiCanh: thBoiCanh, kyHieu: 'QĐ-UBND', ten: 'Quyết định phân công người trực tiếp giúp đỡ người chấp hành xong hình phạt tù',
-              truong: [cdText('canCu', 'Căn cứ', c => 'Điều 30 ' + c.ch.thCanCu, true), cdText('soBC', 'Báo cáo đề xuất của Công an: số', c => c.th.soBCDX || ''), cdDate('ngayBC', 'Báo cáo đề xuất của Công an: ngày', c => c.th.ngayBCDX || ''), cdSel('xungGD', 'Người được phân công', ['Ông', 'Bà'], c => c.th.gtGD === 'Nữ' ? 'Bà' : 'Ông'), cdText('chuTich', 'Họ tên Chủ tịch UBND (người ký)', c => c.ch.thChuTich || '')],
-              build: c => thMaMau(c, 'M170') + thDauUB(c, 'QĐ-UBND') + cdTieuDe('QUYẾT ĐỊNH', 'Về phân công người trực tiếp giúp đỡ người chấp hành xong hình phạt tù') + `<p align="center" style="text-align:center;margin:0"><b>CHỦ TỊCH</b></p><p align="center" style="text-align:center;margin:0 0 6pt 0"><b>${CD_O(c.ubnd.toUpperCase())}</b></p>` +
-                  cdP(`Căn cứ ${CD_O(c.v.canCu)};`) + cdP(`Theo đề nghị của Trưởng ${CD_O(c.ca)}, tại Báo cáo đề xuất số ${cdTr(c.v.soBC, '…………')}/BC-ĐX ngày ${thN(c.v.ngayBC, '……/……/……')},`) + `<p align="center" style="text-align:center;margin:3pt 0"><b>QUYẾT ĐỊNH:</b></p>` +
-                  cdP('<b>Điều 1.</b> Phân công người có tên sau:') + cdDong(CD_O(c.v.xungGD || 'Ông') + ': ' + thHoa(c.th.nguoiGD) + '; Ngày sinh: ' + cdTr(c.th.ngaySinhGD ? cdDMY(c.th.ngaySinhGD) : '', '……/……/……')) + cdDong('Nơi cư trú: ' + cdTr(c.th.diaChiGD)) + cdDong('Chức vụ, nghề nghiệp, nơi làm việc: ' + cdTr(c.th.chucVuGD)) +
-                  cdDong('Có trách nhiệm thực hiện giúp đỡ người chấp hành xong hình phạt tù sau đây:') + thKhoi(c) + cdDong('* Thời gian thực hiện giúp đỡ từ ngày ' + thN(c.th.ngayBD) + ' đến khi kết thúc việc giúp đỡ hoặc có quyết định thay thế.') +
-                  cdP(`<b>Điều 2.</b> Cá nhân có tên tại Điều 1 có trách nhiệm thực hiện các biện pháp để động viên, giúp đỡ ${thHoa(c.hoTen)} tái hòa nhập cộng đồng.`) +
-                  cdP(`<b>Điều 3.</b> Quyết định này có hiệu lực kể từ ngày ký. ${CD_O(c.ca)} và những người có tên tại Điều 1 chịu trách nhiệm thi hành Quyết định này./.`) + thKyUB(c, thNoiNhan('Như Điều 3')) },
-
+              truong: [cdText('canCu', 'Căn cứ', c => 'Điều 23 ' + c.ch.thCanCu, true), cdText('soBC', 'Báo cáo đề xuất của Công an: số', c => c.th.soBCDX || ''), cdDate('ngayBC', 'Báo cáo đề xuất của Công an: ngày', c => c.th.ngayBCDX || ''), cdSel('xungGD', 'Người được phân công', ['Ông', 'Bà'], c => c.th.gtGD === 'Nữ' ? 'Bà' : 'Ông'), cdText('chuTich', 'Họ tên Chủ tịch UBND (người ký)', c => c.ch.thChuTich || ''),
+                  cdText('toChuc', 'Tên tổ chức trực thuộc của người giúp đỡ (tự động: nữ → Hội Phụ nữ; nam từ 50 tuổi → Hội Cựu chiến binh; nam dưới 50 tuổi → Đoàn Thanh niên)', c => c.th.toChucGD || c.toChuc.tenDayDu, true)],
+              build: c => { const th = c.th, gtGD = th.gtGD || (c.v.xungGD === 'Bà' ? 'Nữ' : 'Nam');
+                  return thMaMau(c, 'M170') + thDauUB(c, 'QĐ-UBND', { mk: [1, 2, 3] }) + cdTieuDe('QUYẾT ĐỊNH', 'Về phân công người trực tiếp giúp đỡ người chấp hành xong hình phạt tù') + `<p align="center" style="text-align:center;margin:0"><b>CHỦ TỊCH</b></p><p align="center" style="text-align:center;margin:0 0 6pt 0"><b>${CD_O(c.ubnd.toUpperCase())}${thS(c, 1)}</b></p>` +
+                  cdP(`Căn cứ ${CD_O(c.v.canCu)};`) + cdP(`Theo đề nghị của ${CD_O(c.ca)}${thS(c, 4)}, tại Báo cáo đề xuất số ${cdTr(c.v.soBC, '…………')}/BC-ĐX ngày ${thN(c.v.ngayBC, '……/……/……')}${thS(c, 5)},`) + `<p align="center" style="text-align:center;margin:3pt 0"><b>QUYẾT ĐỊNH:</b></p>` +
+                  cdP('<b>Điều 1.</b> Phân công người có tên sau:') + cdDong(CD_O(c.v.xungGD || 'Ông') + ': ' + thHoa(th.nguoiGD) + '; Giới tính: ' + CD_O(gtGD) + '; Ngày sinh: ' + cdTr(th.ngaySinhGD ? cdDMY(th.ngaySinhGD) : '', '……/……/……')) +
+                  cdDong('Số CC/CCCD/Hộ chiếu: ' + cdTr(th.cccdGD, '…………………') + '; Ngày cấp: ' + cdTr(th.ngayCapGD ? cdDMY(th.ngayCapGD) : '', '……/……/……') + '; Nơi cấp: ' + cdTr(th.noiCapGD, '………')) +
+                  cdDong('Địa chỉ cư trú: ' + cdTr(th.diaChiGD)) + cdDong('Chức vụ, nghề nghiệp, nơi làm việc: ' + cdTr(th.chucVuGD)) + cdDong('Tên tổ chức trực thuộc: ' + cdTr(c.v.toChuc, '…………………………') + thS(c, 6)) +
+                  cdDong('Có trách nhiệm thực hiện giúp đỡ người chấp hành xong hình phạt tù sau đây:') + thKhoi(c, { mk: [7, 8, 9, 10, 11, 12, 13] }) + cdDong('Thời gian thực hiện giúp đỡ từ ngày ' + thN(th.ngayBD) + thS(c, 14) + ' đến khi kết thúc việc giúp đỡ hoặc có quyết định thay thế.') +
+                  cdP(`<b>Điều 2.</b> Cá nhân có tên tại Điều 1 có trách nhiệm thực hiện các biện pháp để động viên, giúp đỡ ${cdTr(c.hoTen)}${thS(c, 7)} tái hòa nhập cộng đồng.`) +
+                  cdP(`<b>Điều 3.</b> Quyết định này có hiệu lực kể từ ngày ký. ${CD_O(c.ca)}${thS(c, 4)} và những người có tên tại Điều 1 chịu trách nhiệm thi hành Quyết định này./.`) + thKyUB(c, thNoiNhan('Như Điều 3')); } },
             { id: 'M171', ma: 'M171', cMau: 13.06, yMau: 26.7, gd: 2, bo: 'TH', co: TH_CO, boiCanh: thBoiCanh, khongSo: true, ten: 'Báo cáo về kết quả giúp đỡ người chấp hành xong hình phạt tù (quý)',
               truong: [cdDate('tuNgay', 'Báo cáo từ ngày', () => ''), cdDate('denNgay', 'đến ngày', () => ''), cdText('nguoiBC', 'Họ tên người báo cáo (người được phân công giúp đỡ)', c => c.th.nguoiGD || ''), cdText('diaChiBC', 'Nơi cư trú của người báo cáo', c => c.th.diaChiGD || '', true), cdText('chucVuBC', 'Chức vụ, nghề nghiệp, nơi làm việc', c => c.th.chucVuGD || '', true),
                   cdText('soQD', 'Quyết định phân công: số', c => c.th.soQDPC || ''), cdDate('ngayQD', 'Quyết định phân công: ngày', c => c.th.ngayQDPC || ''), cdArea('noiDung', '1. Những nội dung, công việc đã thực hiện giúp đỡ', () => ''), cdArea('nhanXet', '2. Nhận xét, đánh giá về kết quả tái hòa nhập cộng đồng', () => ''),
                   cdArea('phuongHuong', '3. Phương hướng, biện pháp', () => ''), cdArea('deXuat', '4. Ý kiến đề xuất', () => ''), cdArea('danhGia', 'Ý kiến của Công an — 1. Đánh giá chung về việc thực hiện và kết quả giúp đỡ', () => ''), cdSel('loai', 'Ý kiến của Công an — 2. Phân loại', ['', 'A', 'B', 'C', 'D'], () => ''), cdArea('danhGia2', 'Đánh giá, phân loại (nội dung)', () => '')],
               build: c => thMaMau(c, 'M171') + cdQuocHieu() + cdTieuDe('BÁO CÁO', 'Về kết quả giúp đỡ người chấp hành xong hình phạt tù').replace('<p style="margin:0;font-size:14pt;line-height:100%">&nbsp;</p>', '') +
-                  `<p align="center" style="text-align:center;margin:0 0 6pt 0">(Từ ngày ${thN(c.v.tuNgay)} đến ngày ${thN(c.v.denNgay)})</p>` + thKinhGui(CD_O(c.ubnd) + ', thành phố ' + cdTr(c.ch.tp)) +
-                  cdP('Tên tôi là: ' + cdTr(c.v.nguoiBC)) + cdDong('Nơi cư trú: ' + cdTr(c.v.diaChiBC)) + cdDong('Chức vụ, nghề nghiệp và nơi làm việc: ' + cdTr(c.v.chucVuBC)) +
-                  cdP(`Tại Quyết định số ${cdTr(c.v.soQD, '………')}/QĐ-UBND, ngày ${thN(c.v.ngayQD)}, Chủ tịch ${CD_O(c.ubnd)} đã phân công tôi có trách nhiệm trực tiếp giúp đỡ người chấp hành xong hình phạt tù sau:`) + thKhoi(c) +
+                  `<p align="center" style="text-align:center;margin:0 0 6pt 0">(Từ ngày ${thN(c.v.tuNgay)} đến ngày ${thN(c.v.denNgay)})${thS(c, 1)}</p>` + thKinhGui(CD_O(c.ubnd) + thS(c, 2) + ', thành phố ' + cdTr(c.ch.tp)) +
+                  cdP('Tên tôi là: ' + cdTr(c.v.nguoiBC) + thS(c, 3)) + cdDong('Nơi cư trú: ' + cdTr(c.v.diaChiBC) + thS(c, 4)) + cdDong('Chức vụ, nghề nghiệp và nơi làm việc: ' + cdTr(c.v.chucVuBC) + thS(c, 5)) +
+                  cdP(`Tại Quyết định số ${cdTr(c.v.soQD, '………')}/QĐ-UBND, ngày ${thN(c.v.ngayQD)}${thS(c, 6)}, Chủ tịch ${CD_O(c.ubnd)}${thS(c, 2)} đã phân công tôi có trách nhiệm trực tiếp giúp đỡ người chấp hành xong hình phạt tù sau:`) + thKhoi(c, { mk: [8, 9, 10, 11, 12, 13, 14] }) +
                   cdP('Tôi báo cáo, nhận xét về thực hiện giúp đỡ đối với người chấp hành xong hình phạt tù như sau:') +
-                  thTieuMuc('1. Những nội dung, công việc đã thực hiện giúp đỡ') + thNoiDung(c.v.noiDung, 4) + thTieuMuc('2. Nhận xét, đánh giá về kết quả tái hòa nhập cộng đồng của người chấp hành xong hình phạt tù') + thNoiDung(c.v.nhanXet, 4) +
-                  thTieuMuc('3. Phương hướng, biện pháp:') + thNoiDung(c.v.phuongHuong, 3) + thTieuMuc('4. Ý kiến đề xuất:') + thNoiDung(c.v.deXuat, 3) +
+                  thTieuMuc('1. Những nội dung, công việc đã thực hiện giúp đỡ' + thS(c, 15)) + thNoiDung(c.v.noiDung, 4) + thTieuMuc('2. Nhận xét, đánh giá về kết quả tái hòa nhập cộng đồng của người chấp hành xong hình phạt tù' + thS(c, 16)) + thNoiDung(c.v.nhanXet, 4) +
+                  thTieuMuc('3. Phương hướng, biện pháp' + thS(c, 17) + ':') + thNoiDung(c.v.phuongHuong, 3) + thTieuMuc('4. Ý kiến đề xuất' + thS(c, 18) + ':') + thNoiDung(c.v.deXuat, 3) +
                   cdP(`Tôi xin báo cáo ${CD_O(c.ubnd)} để có biện pháp giúp đỡ người chấp hành xong hình phạt tù tái hòa nhập cộng đồng./.`) +
-                  ndHang([{ w: 8 }, { w: 8, a: 'c', h: '<i>' + CD_O(c.ch.diaDanh) + ', ' + (c.v.ngay ? xsNgayChu(c.v.ngay) : 'ngày …… tháng …… năm ……') + '</i>' }], { m: '6pt 0 0 0', kn: 1 }) + ndKyPhai(null, ['NGƯỜI BÁO CÁO'], c.v.nguoiBC ? CD_O(c.v.nguoiBC) : '', { ghi: '(Ký, ghi rõ họ tên)' }) +
-                  `<p align="center" style="text-align:center;margin:6pt 0 3pt 0" class="kn"><b>Ý KIẾN CỦA ${CD_O(c.ca.toUpperCase())}</b></p>` + thTieuMuc('1. Đánh giá chung về việc thực hiện và kết quả giúp đỡ:') + thNoiDung(c.v.danhGia, 3) +
-                  thTieuMuc('2. Đánh giá và phân loại người chấp hành xong hình phạt tù:') + (c.v.loai ? cdDong('Phân loại: <b>Nhóm ' + CD_O(c.v.loai) + '</b>') : '') + thNoiDung(c.v.danhGia2, c.v.loai ? 1 : 2) + thKyCA(c, thNoiNhan('Như trên')) },
+                  ndHang([{ w: 8 }, { w: 8, a: 'c', h: '<i>' + CD_O(c.ch.diaDanh) + ', ' + (c.v.ngay ? xsNgayChu(c.v.ngay) : 'ngày …… tháng …… năm ……') + thS(c, 19) + '</i>' }], { m: '6pt 0 0 0', kn: 1 }) + ndKyPhai(null, ['NGƯỜI BÁO CÁO'], c.v.nguoiBC ? CD_O(c.v.nguoiBC) : '', { ghi: '(Ký, ghi rõ họ tên)' }) +
+                  `<p align="center" style="text-align:center;margin:6pt 0 3pt 0" class="kn"><b>Ý KIẾN CỦA ${CD_O(c.ca.toUpperCase())}${thS(c, 21)}</b></p>` + thTieuMuc('1. Đánh giá chung về việc thực hiện và kết quả giúp đỡ' + thS(c, 22) + ':') + thNoiDung(c.v.danhGia, 3) +
+                  thTieuMuc('2. Đánh giá và phân loại người chấp hành xong hình phạt tù' + thS(c, 23) + ':') + (c.v.loai ? cdDong('Phân loại: <b>Nhóm ' + CD_O(c.v.loai) + '</b>') : '') + thNoiDung(c.v.danhGia2, c.v.loai ? 1 : 2) + thKyCA(c, thNoiNhan('Như trên')) },
+
+            { id: 'KHTH', ma: 'Kế hoạch', gd: 2, bo: 'TH', co: TH_CO, boiCanh: thBoiCanh, khongSo: true, ten: 'Kế hoạch quản lý, giám sát, giáo dục người tái hòa nhập cộng đồng (từng người)',
+              truong: [cdText('canCuLuat', 'Căn cứ (luật)', c => 'Luật Thi hành án hình sự năm 2019', true), cdArea('canCuVB', 'Căn cứ (Thông tư, Quyết định, Kế hoạch cấp trên…) — sửa mặc định ở ⚙️ Thông tin đơn vị', c => c.ch.thKHCanCu || ''),
+                  cdArea('quanTriet', 'Mục đích, yêu cầu — ý đầu (quán triệt kế hoạch cấp trên)', c => c.ch.thKHQuanTriet || 'Quán triệt thực hiện nghiêm túc, có hiệu quả các kế hoạch của cấp trên về công tác thi hành án hình sự tại cộng đồng và tái hòa nhập cộng đồng.'),
+                  cdText('khuVucPT', 'Khu vực phụ trách (câu giao nhiệm vụ)', c => c.ch.khuVucPT || '', true), cdText('nguoiPH', 'Người phối hợp theo dõi (họ tên)', c => c.th.nguoiGD || ''), cdText('chucVuPH', 'Chức vụ người phối hợp', c => c.th.chucVuGD || c.toChuc.chucDanh, true),
+                  cdText('chiHoi', 'Cột ký 1 (tổ chức phối hợp, in hoa — tự động theo giới tính/tuổi)', c => c.toChuc.chiHoiHoa, true), cdText('hoi', 'Cột ký 3 (tổ chức xác nhận, in hoa)', c => (c.toChuc.hoiHoa ? c.toChuc.hoiHoa + ' ' : '') + String(c.ch.tenPhuong || '').toUpperCase(), true)],
+              build: c => {
+                  const th = c.th, ten = CD_O(c.hoTen || '………………'), hang = (a, b) => ndHang([{ w: 10, h: a }, { w: 6, h: b }], { m: '0 0 3pt 0' }), v = c.v, ph = CD_O(c.ch.tenPhuong || '');
+                  const ap = th.anPhat ? CD_O(th.anPhat) + (/tù/i.test(th.anPhat) ? '' : ' tù giam') : '', hp = [ap, th.banAn ? 'theo ' + CD_O(th.banAn) : ''].filter(Boolean).join(' ') || '……………………';
+                  const nam = String(v.ngay || cdHomNay()).slice(0, 4), b = s => cdP('- ' + s), cb = [c.ch.capBac, c.ch.canBoTen].filter(Boolean).map(CD_O).join(' ') || '……………';
+                  const noiNhan = ['BCH ' + CD_O(c.ca) + ' (để chỉ đạo);', 'Tổ CSKV (để phối hợp thực hiện);', 'Lưu: hồ sơ.'];
+                  return cdDauHC(c, { boSo: true, donVi: c.ch.toCSKV, capTren: c.ch.donVi, ngay: v.ngay }).replace(/<b>[^<]*<\/b>(?=<br><b>)/, '') + cdTieuDe('KẾ HOẠCH', 'Quản lý, giám sát, giáo dục người tái hòa nhập cộng đồng<br>đối với ' + ten, 0, true) +
+                      cdP('Căn cứ ' + CD_O(v.canCuLuat || 'Luật Thi hành án hình sự năm 2019') + ';') + (v.canCuVB ? cdP('Căn cứ ' + CD_O(String(v.canCuVB).replace(/^Căn cứ\s+/i, '').replace(/[.;\s]+$/, '')) + '.') : '') +
+                      cdP('Nay Tổ CSKV ' + CD_O(c.ca) + ' xây dựng kế hoạch quản lý, giám sát, giáo dục người tái hòa nhập cộng đồng có lai lịch như sau:') +
+                      hang('Họ tên: <b>' + ten + '</b>', 'Giới tính: ' + cdTr(c.gt, '……')) + hang('Họ tên khác: ' + cdTr(c.tenKhac, '…………'), 'Ngày sinh: ' + cdTr(c.ngaySinh, '……/……/……')) +
+                      cdDong('Nơi ĐKTT: ' + cdTr(c.d.noiThuongTru)) + cdDong('Nơi ở hiện nay: ' + cdTr(c.d.noiOHienTai || c.d.noiThuongTru)) + cdDong('Tội danh: ' + cdTr(th.toiDanh)) + cdDong('Hình phạt chính: ' + hp + '.') +
+                      thTieuMuc('1. Mục đích, yêu cầu') + b(CD_O(String(v.quanTriet || '').trim() || 'Quán triệt thực hiện nghiêm túc, có hiệu quả các kế hoạch của cấp trên về công tác thi hành án hình sự tại cộng đồng và tái hòa nhập cộng đồng.')) +
+                      b('Tổ chức quán triệt, triển khai thực hiện nghiêm túc, hiệu quả Luật Thi hành án hình sự năm 2019 và các văn bản chỉ đạo của các Bộ, ngành có liên quan đến công tác quản lý, giám sát, giáo dục, giúp đỡ người tái hòa nhập cộng đồng.') +
+                      b('Phối hợp các tổ nghiệp vụ ' + CD_O(c.ca) + ' thực hiện các biện pháp nghiệp vụ nhằm theo dõi quản lý, giám sát, giáo dục người tái hòa nhập cộng đồng khi có dấu hiệu tội phạm.') +
+                      b('Chỉ đạo Cảnh sát khu vực phối hợp ban nhân dân khu vực quản lý, theo dõi, giám sát đối tượng nhằm phát huy vai trò, trách nhiệm của ban nhân dân khu vực, đồng thời giúp người tái hòa nhập cộng đồng nhận thức việc chấp hành các chủ trương, chính sách của Đảng, pháp luật của Nhà nước, thực hiện tốt nghĩa vụ chấp hành án, không vi phạm pháp luật, trở thành người có ích cho xã hội.') +
+                      thTieuMuc('2. Nội dung, phương pháp thực hiện') + b('Tiếp nhận và quản lý các loại hồ sơ, tài liệu, giấy tờ về thi hành án hình sự tại cộng đồng của ' + ten + '.') +
+                      b('Tham mưu Ban chỉ huy Công an phường đề xuất Chủ tịch UBND phường phân công ' + c.toChuc.hoiVien.replace(/^(Hội viên|Đoàn viên) /, '$1 ') + ' ' + ph + ' kết hợp CSKV nơi đối tượng ' + ten + ' cư trú để theo dõi, quản lý, giám sát, giáo dục người tái hòa nhập cộng đồng.') +
+                      b('Ban chỉ huy Công an phường phân công cán bộ CSKV kết hợp ' + c.toChuc.chiHoi + ' ' + ph + ' theo dõi, quản lý, giám sát, giáo dục và lập hồ sơ quản lý, giám sát, giáo dục người tái hòa nhập cộng đồng.') +
+                      b('Cảnh sát khu vực có trách nhiệm tham mưu cho Ban chỉ huy Công an phường phụ trách công tác thi hành án hình sự thực hiện các biện pháp quản lý, giám sát, giáo dục đối tượng ' + ten + ' theo quy định của pháp luật.') +
+                      b('Cảnh sát khu vực được phân công có trách nhiệm giúp Chỉ huy Công an phường tham mưu UBND phường hằng tháng định kỳ nhận xét về quá trình chấp hành án hình sự tại cộng đồng, thực hiện việc xét giảm, miễn thời hạn chấp hành án hình sự tại cộng đồng, xử lý người tái hòa nhập cộng đồng vi phạm pháp luật, vi phạm nghĩa vụ chấp hành án.') +
+                      b('Phối hợp các cơ quan, ban ngành, đoàn thể và gia đình bị án thực hiện quản lý, theo dõi, giám sát, giáo dục người chấp hành án.') +
+                      b('Nắm chắc tình hình người chấp hành án và phòng ngừa người chấp hành án vi phạm nghĩa vụ, vi phạm pháp luật; thực hiện điểm danh, kiểm diện người tái hòa nhập cộng đồng.') +
+                      b('Cập nhật thông tin đối tượng theo diện quản lý pháp luật trên phần mềm quản lý dân cư.') + b('Định kỳ hằng quý, năm thực hiện báo cáo, thống kê công tác tái hòa nhập cộng đồng.') +
+                      thTieuMuc('3. Tổ chức thực hiện') + cdP('Giao đồng chí ' + cdTr(v.nguoiPH, '……………') + ', ' + cdTr(v.chucVuPH, '……………') + ' và đồng chí ' + cb + ' - ' + cdTr(c.ch.chucVu, 'Cảnh sát khu vực') + (v.khuVucPT ? ' ' + CD_O(String(v.khuVucPT).replace(/^Cảnh sát khu vực\s*/i, '')) : '') + ', ' + ph + ' tổ chức thực hiện kế hoạch này. Trong quá trình thực hiện nếu có khó khăn, vướng mắc kịp thời báo cáo Ban chỉ huy Công an phường phụ trách để được hướng dẫn.') +
+                      cdP('Trên đây là kế hoạch công tác quản lý, giám sát, giáo dục người tái hòa nhập cộng đồng đối với ' + ten + ' năm ' + CD_O(nam) + '.') +
+                      cdKyCot([{ tieu: thChiaDong(v.chiHoi || c.toChuc.chiHoiHoa), ghi: '', ten: v.nguoiPH }, { tieu: 'CẢNH SÁT<br>KHU VỰC', ghi: '', ten: c.ch.canBoTen }, { tieu: thChiaDong(v.hoi || ''), ghi: '', ten: '' }], 60) +
+                      `<p style="text-align:left;text-indent:0;margin:6pt 0 0 0"><b><i style="font-size:12pt">Nơi nhận:</i></b></p>` + noiNhan.map(x => `<p style="text-align:left;text-indent:0;margin:0;font-size:11pt">- ${x}</p>`).join(''); } },
 
             { id: 'M172', ma: 'M172', cMau: 23.5, yMau: 26.0, gd: 4, bo: 'TH', co: TH_CO, ngang: true, boiCanh: thBoiCanh, kyHieu: 'DS-THNCĐ', ten: 'Danh sách phân loại người chấp hành xong hình phạt tù (theo quý)',
               truong: [cdSel('quy', 'Quý', ['1', '2', '3', '4'], () => String(Math.floor(new Date().getMonth() / 3) + 1)), cdText('nam', 'Năm', () => String(new Date().getFullYear())), cdDate('denNgay', 'Tính đến ngày', () => cdHomNay()), cdText('kinhGui', 'Kính gửi (cơ quan THAHS Công an cấp tỉnh)', c => thTHAHS(c), true), cdText('canCu', 'Căn cứ', c => 'Thông tư số 121/2026/TT-BCA của Bộ trưởng Bộ Công an quy định về phân loại người chấp hành xong hình phạt tù', true)],
@@ -10800,28 +11142,28 @@ table, td, th { font-family: "Times New Roman", serif; font-size: 13pt; }
                   const nh = { A: [], B: [], C: [], D: [] }, chua = [];
                   ds.forEach(x => { const l = thLoaiQuy(x.th || {}, n, q); if (nh[l]) nh[l].push(x); else chua.push(x); });
                   const dx = ds.filter(x => (x.th || {}).loaiCHX === 'Đặc xá').length, tong = ds.length;
-                  const hdr = thMaMau(c, 'M172') + thDauCA(c, 'DS-THNCĐ') + cdTieuDe('DANH SÁCH', 'Phân loại người chấp hành xong hình phạt tù Quý ' + q + ' năm ' + n, 0, true) + `<p align="center" style="text-align:center;margin:0 0 6pt 0">(Tính đến ngày ${thN(c.v.denNgay)})</p>` + thKinhGui(cdTr(c.v.kinhGui));
-                  let h = hdr + cdP(`Căn cứ ${cdTr(c.v.canCu)}, ${CD_O(c.ca)} báo cáo kết quả rà soát người chấp hành xong hình phạt tù Quý ${q}/${n} như sau:`) +
+                  const hdr = thMaMau(c, 'M172') + thDauCA(c, 'DS-THNCĐ', { mk: [1, 2, 3] }) + cdTieuDe('DANH SÁCH', 'Phân loại người chấp hành xong hình phạt tù Quý ' + q + ' năm ' + n + thS(c, 4), 0, true) + `<p align="center" style="text-align:center;margin:0 0 6pt 0">(Tính đến ngày ${thN(c.v.denNgay)})${thS(c, 5)}</p>` + thKinhGui(cdTr(c.v.kinhGui) + thS(c, 6));
+                  let h = hdr + cdP(`Căn cứ ${cdTr(c.v.canCu)}, ${CD_O(c.ca)}${thS(c, 1)} báo cáo kết quả rà soát người chấp hành xong hình phạt tù Quý ${q}/${n}${thS(c, 4)} như sau:`) +
                       cdP(`Tổng số đang quản lý: ${tong} người (CHXAPT: ${tong - dx} người, đặc xá: ${dx} người). Nhóm A: ${nh.A.length} người; Nhóm B: ${nh.B.length} người; Nhóm C: ${nh.C.length} người; Nhóm D: ${nh.D.length} người. Danh sách cụ thể như sau:`);
                   ['A', 'B', 'C', 'D'].forEach((g, i) => { h += thTieuMuc((i + 1) + '. Nhóm ' + g + '. Tổng số: ' + nh[g].length + ' người') + thBangDS(g, nh[g]) + '<p style="margin:0;font-size:4pt">&nbsp;</p>'; });
                   if (chua.length) h += cdPL('<i>Chưa phân loại trong quý này (' + chua.length + ' người): ' + chua.map(x => CD_O(x.hoTen)).join('; ') + '.</i>');
-                  return h + cdKyCot([{ tieu: 'CÁN BỘ LẬP DANH SÁCH', ghi: '(Ký, ghi rõ họ tên)', ten: c.ch.canBoTen }, { tieu: cdChucTruong(c), ghi: '(Ký tên, đóng dấu)', ten: c.ch.truongCA }], 60, null, false, 25.7); } },
+                  return h + cdKyCot([{ tieu: 'CÁN BỘ LẬP DANH SÁCH', ghi: '(Ký, ghi rõ họ tên)', ten: c.ch.canBoTen }, { tieu: cdChucTruong(c) + thS(c, 1), ghi: '(Ký tên, đóng dấu)', ten: c.ch.truongCA }], 60, null, false, 25.7); } },
 
             { id: 'M173', ma: 'M173', cMau: 13.67, yMau: 27.5, gd: 3, bo: 'TH', co: TH_CO, boiCanh: thBoiCanh, kyHieu: 'BC-ĐX', ten: 'Báo cáo đề xuất kết thúc giúp đỡ người chấp hành xong hình phạt tù',
               truong: [cdText('canCu', 'Căn cứ', c => 'Điều 13 ' + c.ch.thCanCu, true), cdSel('thKT', 'Trường hợp kết thúc', TH_KQ, c => c.th.thKT || ''), cdText('thKTkhac', 'Trường hợp kết thúc (ghi tay nếu chọn "Khác")', () => '', true), cdText('vbKT', 'Căn cứ kết thúc: tên văn bản', c => c.th.vbKT || '', true), cdText('soVB', 'Số văn bản', c => c.th.soVBKT || ''), cdDate('ngayVB', 'Ngày văn bản', c => c.th.ngayVBKT || ''), cdText('cqVB', 'Cơ quan ban hành văn bản', c => c.th.cqVBKT || '', true)],
-              build: c => thMaMau(c, 'M173') + thDauCA(c, 'BC-ĐX') + cdTieuDe('BÁO CÁO ĐỀ XUẤT', 'Về việc kết thúc thực hiện giúp đỡ người chấp hành xong hình phạt tù') + thKinhGui('Chủ tịch ' + CD_O(c.ubnd)) +
-                  cdP(`Căn cứ ${CD_O(c.v.canCu)};`) + cdP(`${CD_O(c.ca)} báo cáo và đề nghị Chủ tịch ${CD_O(c.ubnd)} quyết định kết thúc thực hiện giúp đỡ đối với người chấp hành xong hình phạt tù sau:`) +
-                  thKhoi(c) + cdDong('Quyết định phân công thực hiện giúp đỡ số: ' + thQDPC(c)) + cdDong('Người giúp đỡ: ' + cdTr(c.th.nguoiGD)) +
-                  cdDong('Trường hợp kết thúc: ' + (c.v.thKT === 'Khác' ? cdTr(c.v.thKTkhac) : cdTr(c.v.thKT))) + cdDong('Căn cứ kết thúc: ' + cdTr(c.v.vbKT) + ', số ' + cdTr(c.v.soVB, '………') + ' ngày ' + thN(c.v.ngayVB) + ';') + cdDong('của ' + cdTr(c.v.cqVB)) +
-                  cdP(`${CD_O(c.ca)} báo cáo, đề nghị đồng chí Chủ tịch ${CD_O(c.ubnd)} ký Quyết định kết thúc thực hiện giúp đỡ đối với người chấp hành xong hình phạt tù trên./.`) + thKyCA(c, thNoiNhan('Như trên')) },
+              build: c => thMaMau(c, 'M173') + thDauCA(c, 'BC-ĐX', { mk: [1, 2, 3] }) + cdTieuDe('BÁO CÁO ĐỀ XUẤT', 'Về việc kết thúc thực hiện giúp đỡ người chấp hành xong hình phạt tù') + thKinhGui('Chủ tịch ' + CD_O(c.ubnd) + thS(c, 4)) +
+                  cdP(`Căn cứ ${CD_O(c.v.canCu)};`) + cdP(`${CD_O(c.ca)}${thS(c, 1)} báo cáo và đề nghị Chủ tịch ${CD_O(c.ubnd)} quyết định kết thúc thực hiện giúp đỡ đối với người chấp hành xong hình phạt tù sau:`) +
+                  thKhoi(c, { mk: [5, 6, 7, 8, 9, 10, 11] }) + cdDong('Quyết định phân công thực hiện giúp đỡ số: ' + thQDPC(c) + thS(c, 12)) + cdDong('Người giúp đỡ: ' + cdTr(c.th.nguoiGD) + thS(c, 13)) +
+                  cdDong('Trường hợp kết thúc: ' + (c.v.thKT === 'Khác' ? cdTr(c.v.thKTkhac) : cdTr(c.v.thKT)) + thS(c, 14)) + cdDong('Căn cứ kết thúc: ' + cdTr(c.v.vbKT) + thS(c, 15) + ', số ' + cdTr(c.v.soVB, '………') + thS(c, 16) + ' ngày ' + thN(c.v.ngayVB) + thS(c, 17) + ';') + cdDong('của ' + cdTr(c.v.cqVB) + thS(c, 18)) +
+                  cdP(`${CD_O(c.ca)}${thS(c, 1)} báo cáo, đề nghị đồng chí Chủ tịch ${CD_O(c.ubnd)} ký Quyết định kết thúc thực hiện giúp đỡ đối với người chấp hành xong hình phạt tù trên./.`) + thKyCA(c, thNoiNhan('Như trên')) },
 
             { id: 'M174', ma: 'M174', cMau: 13.08, yMau: 26.6, gd: 3, bo: 'TH', co: TH_CO, boiCanh: thBoiCanh, kyHieu: 'QĐ-UBND', ten: 'Quyết định kết thúc thực hiện giúp đỡ người chấp hành xong hình phạt tù',
               truong: [cdText('canCu', 'Căn cứ', c => 'Điều 13 ' + c.ch.thCanCu, true), cdText('soBC', 'Báo cáo đề xuất của Công an: số', c => c.th.soBCKT || ''), cdDate('ngayBC', 'Báo cáo đề xuất của Công an: ngày', c => c.th.ngayBCKT || ''), cdDate('ngayKT', 'Kết thúc giúp đỡ kể từ ngày', c => c.th.ngayKT || cdHomNay()), cdSel('thKT', 'Trường hợp kết thúc', TH_KQ, c => c.th.thKT || ''), cdText('thKTkhac', 'Trường hợp kết thúc (ghi tay nếu chọn "Khác")', () => '', true), cdText('chuTich', 'Họ tên Chủ tịch UBND (người ký)', c => c.ch.thChuTich || '')],
-              build: c => thMaMau(c, 'M174') + thDauUB(c, 'QĐ-UBND') + cdTieuDe('QUYẾT ĐỊNH', 'Về việc kết thúc thực hiện giúp đỡ người chấp hành xong hình phạt tù') + `<p align="center" style="text-align:center;margin:0"><b>CHỦ TỊCH</b></p><p align="center" style="text-align:center;margin:0 0 6pt 0"><b>${CD_O(c.ubnd.toUpperCase())}</b></p>` +
-                  cdP(`Căn cứ ${CD_O(c.v.canCu)};`) + cdP(`Theo đề nghị của Trưởng ${CD_O(c.ca)}, tại Báo cáo số ${cdTr(c.v.soBC, '………')}/BC-ĐX ngày ${thN(c.v.ngayBC)},`) + `<p align="center" style="text-align:center;margin:3pt 0"><b>QUYẾT ĐỊNH:</b></p>` +
-                  cdP(`<b>Điều 1.</b> Kết thúc việc thực hiện giúp đỡ người chấp hành xong hình phạt tù, kể từ ngày ${thN(c.v.ngayKT)} đối với trường hợp sau:`) + thKhoi(c) + cdDong('Quyết định phân công người trực tiếp giúp đỡ số: ' + thQDPC(c)) + cdDong('Người giúp đỡ: ' + cdTr(c.th.nguoiGD)) +
-                  cdDong('Trường hợp kết thúc: ' + (c.v.thKT === 'Khác' ? cdTr(c.v.thKTkhac) : cdTr(c.v.thKT))) +
-                  cdP(`<b>Điều 2.</b> Quyết định này có hiệu lực kể từ ngày ký. ${CD_O(c.ca)} và người có tên tại Điều 1 chịu trách nhiệm thi hành Quyết định này./.`) + thKyUB(c, thNoiNhan('Như Điều 2')) },
+              build: c => thMaMau(c, 'M174') + thDauUB(c, 'QĐ-UBND', { mk: [1, 2, 3] }) + cdTieuDe('QUYẾT ĐỊNH', 'Về việc kết thúc thực hiện giúp đỡ người chấp hành xong hình phạt tù') + `<p align="center" style="text-align:center;margin:0"><b>CHỦ TỊCH</b></p><p align="center" style="text-align:center;margin:0 0 6pt 0"><b>${CD_O(c.ubnd.toUpperCase())}${thS(c, 1)}</b></p>` +
+                  cdP(`Căn cứ ${CD_O(c.v.canCu)};`) + cdP(`Theo đề nghị của Trưởng ${CD_O(c.ca)}${thS(c, 1)}, tại Báo cáo số ${cdTr(c.v.soBC, '………')}/BC-ĐX ngày ${thN(c.v.ngayBC)}${thS(c, 4)},`) + `<p align="center" style="text-align:center;margin:3pt 0"><b>QUYẾT ĐỊNH:</b></p>` +
+                  cdP(`<b>Điều 1.</b> Kết thúc việc thực hiện giúp đỡ người chấp hành xong hình phạt tù, kể từ ngày ${thN(c.v.ngayKT)}${thS(c, 5)} đối với trường hợp sau:`) + thKhoi(c, { mk: [6, 7, 8, 9, 10, 11, 12] }) + cdDong('Quyết định phân công người trực tiếp giúp đỡ số: ' + thQDPC(c) + thS(c, 13)) + cdDong('Người giúp đỡ: ' + cdTr(c.th.nguoiGD) + thS(c, 15)) +
+                  cdDong('Trường hợp kết thúc: ' + (c.v.thKT === 'Khác' ? cdTr(c.v.thKTkhac) : cdTr(c.v.thKT)) + thS(c, 16)) +
+                  cdP(`<b>Điều 2.</b> Quyết định này có hiệu lực kể từ ngày ký. ${CD_O(c.ca)}${thS(c, 1)} và người có tên tại Điều 1 chịu trách nhiệm thi hành Quyết định này./.`) + thKyUB(c, thNoiNhan('Như Điều 2')) },
 
             { id: 'M175', ma: 'M175', cMau: 24.0, yMau: 39.3, fMau: 8, gd: 4, bo: 'TH', co: TH_CO, ngang: true, boiCanh: thBoiCanh, khongSo: true, ten: 'Sổ theo dõi người chấp hành xong hình phạt tù',
               truong: [cdText('quyen', 'Quyển số', () => '01'), cdDate('tuNgay', 'Từ ngày', () => ''), cdDate('denNgay', 'Đến ngày', () => ''), cdText('soDK', 'Số đăng ký', () => ''), cdText('soLT', 'Số lưu trữ', () => ''), cdChk('loc', 'Chỉ liệt kê người có ngày chấp hành xong trong khoảng Từ ngày – Đến ngày', () => false)],
@@ -10829,12 +11171,17 @@ table, td, th { font-family: "Times New Roman", serif; font-size: 13pt; }
                   let ds = c.ds.slice().sort((a, b) => String((a.th || {}).ngayCHX || '').localeCompare(String((b.th || {}).ngayCHX || '')) || String(a.hoTen || '').localeCompare(String(b.hoTen || ''), 'vi'));
                   if (c.v.loc && (c.v.tuNgay || c.v.denNgay)) ds = ds.filter(x => { const t = (x.th || {}).ngayCHX || ''; return (!c.v.tuNgay || t >= c.v.tuNgay) && (!c.v.denNgay || t <= c.v.denNgay); });
                   const qh = (t) => ndHang([{ w: 15, h: '' }, { w: 10.7, h: t }], { m: '0 0 3pt 0' });
-                  const bia = thMaMau(c, 'M175') + '<p align="center" style="text-align:left;margin:0"><b>BỘ CÔNG AN</b></p><p style="text-align:left;margin:0"><b>' + CD_O(c.ch.capTren) + '</b></p><p style="text-align:left;margin:0 0 3pt 0"><b>' + CD_O(c.ch.donVi) + '</b></p><p style="margin:0;font-size:60pt">&nbsp;</p>' +
+                  const bia = thMaMau(c, 'M175') + '<p align="center" style="text-align:left;margin:0"><b>BỘ CÔNG AN</b></p><p style="text-align:left;margin:0"><b>' + CD_O(c.ch.capTren) + thS(c, 1) + '</b></p><p style="text-align:left;margin:0 0 3pt 0"><b>' + CD_O(c.ch.donVi) + thS(c, 2) + '</b></p><p style="margin:0;font-size:60pt">&nbsp;</p>' +
                       `<p align="center" style="text-align:center;margin:0;line-height:110%"><b style="font-size:28pt">SỔ THEO DÕI</b></p><p align="center" style="text-align:center;margin:0 0 6pt 0;line-height:110%"><b style="font-size:20pt">NGƯỜI CHẤP HÀNH XONG HÌNH PHẠT TÙ</b></p><p style="margin:0;font-size:50pt">&nbsp;</p>` +
                       qh('<b>QUYỂN SỐ: ' + cdTr(c.v.quyen, '…') + '</b>') + qh('- Từ ngày: ' + thN(c.v.tuNgay)) + qh('- Đến ngày: ' + thN(c.v.denNgay)) + qh('- Số đăng ký: ' + cdTr(c.v.soDK, '…')) + qh('- Số lưu trữ: ' + cdTr(c.v.soLT, '…'));
                   return bia + '<p style="page-break-before:always;margin:0;font-size:2pt">&nbsp;</p>' + `<p align="center" style="text-align:center;margin:0 0 3pt 0"><b style="font-size:16pt">SỔ THEO DÕI NGƯỜI CHẤP HÀNH XONG HÌNH PHẠT TÙ</b></p>` +
                       `<p align="center" style="text-align:center;margin:0 0 6pt 0;font-size:11pt">(Quyển số ${cdTr(c.v.quyen, '…')}; từ ngày ${thN(c.v.tuNgay)} đến ngày ${thN(c.v.denNgay)})</p>` + thBangSo(ds); } }
         ];
+        // mọi mẫu: ô chọn "kèm số chú thích + hướng dẫn" (mặc định bật) và trang Hướng dẫn sử dụng ở cuối
+        TH_MAU.forEach(m => {
+            m.truong = (m.truong || []).concat(TH_HD[m.id] ? [cdChk('huongDan', 'Kèm số chú thích (1), (2)… và trang "Hướng dẫn sử dụng" của mẫu (bỏ chọn khi in nộp chính thức)', () => true)] : []);
+            const b0 = m.build; m.build = c => b0(c) + thHuongDan(c, m.id);
+        });
         const TH_GD = { 1: '1. Tiếp nhận, lập hồ sơ', 2: '2. Phân công và theo dõi giúp đỡ', 3: '3. Kết thúc giúp đỡ', 4: '4. Danh sách, sổ theo dõi (toàn khu vực)' };
         DT_BO_MAU[TH_DIEN] = { ten: 'Giúp đỡ người chấp hành xong hình phạt tù tái hòa nhập cộng đồng', mau: TH_MAU, gd: TH_GD };
 
@@ -10842,14 +11189,15 @@ table, td, th { font-family: "Times New Roman", serif; font-size: 13pt; }
         const TH_TRUONG = [
             ['--', 'I. Chấp hành án & giấy chứng nhận'],
             ['loaiCHX', 'Loại', 'sel', ['', 'Chấp hành xong án phạt tù', 'Đặc xá']], ['ngayCHX', 'Ngày chấp hành xong án/được đặc xá', 'date'], ['noiGiam', 'Nơi chấp hành án (trại giam, trại tạm giam…)', 'text', 'r'],
-            ['toiDanh', 'Tội danh', 'text'], ['anPhat', 'Án phạt (mức án)', 'text'], ['soCN', 'Số giấy chứng nhận CHXAPT/đặc xá', 'text'], ['ngayCN', 'Ngày cấp giấy chứng nhận', 'date'], ['noiCapCN', 'Nơi cấp giấy chứng nhận', 'text', 'r'],
+            ['toiDanh', 'Tội danh', 'text'], ['anPhat', 'Án phạt (mức án)', 'text'], ['banAn', 'Bản án (số, ngày, Tòa án)', 'text', 'r'], ['soCN', 'Số giấy chứng nhận CHXAPT/đặc xá', 'text'], ['ngayCN', 'Ngày cấp giấy chứng nhận', 'date'], ['noiCapCN', 'Nơi cấp giấy chứng nhận', 'text', 'r'],
             ['ngayLapHS', 'Ngày lập hồ sơ', 'date'], ['ngayXoaAn', 'Ngày được xóa án tích (nếu có)', 'date'],
             ['--', 'II. Thông tin cá nhân & gia đình (Phiếu M165)'],
             ['queQuan', 'Quê quán', 'text', 'r'], ['ngheTruoc', 'Nghề nghiệp trước khi bị án', 'text'], ['ngheHoc', 'Nghề được học khi chấp hành án', 'text'], ['hocVan', 'Học vấn', 'text'],
             ['cha', 'Họ tên cha', 'text'], ['diaChiCha', 'Địa chỉ cha', 'text'], ['me', 'Họ tên mẹ', 'text'], ['diaChiMe', 'Địa chỉ mẹ', 'text'], ['voChong', 'Họ tên vợ/chồng', 'text'], ['diaChiVC', 'Địa chỉ vợ/chồng', 'text'],
             ['con', 'Các con', 'text', 'r'], ['hoanCanh', 'Hoàn cảnh gia đình', 'area'], ['nghiaVu', 'Hình phạt bổ sung, bồi thường, án phí, nghĩa vụ khác còn phải thực hiện', 'area'],
             ['--', 'III. Phân công người trực tiếp giúp đỡ'],
-            ['soQDPC', 'Số Quyết định phân công', 'text'], ['ngayQDPC', 'Ngày Quyết định phân công', 'date'], ['nguoiGD', 'Người trực tiếp giúp đỡ (họ tên)', 'text'], ['ngaySinhGD', 'Ngày sinh', 'date'], ['gtGD', 'Giới tính', 'sel', ['', 'Nam', 'Nữ']],
+            ['soQDPC', 'Số Quyết định phân công', 'text'], ['ngayQDPC', 'Ngày Quyết định phân công', 'date'], ['nguoiGD', 'Người trực tiếp giúp đỡ (họ tên)', 'text'], ['ngaySinhGD', 'Ngày sinh', 'date'], ['gtGD', 'Giới tính', 'sel', ['', 'Nam', 'Nữ']], ['cccdGD', 'Số CC/CCCD/Hộ chiếu của người giúp đỡ', 'text'], ['ngayCapGD', 'Ngày cấp', 'date'], ['noiCapGD', 'Nơi cấp', 'text'],
+            ['toChucGD', 'Tổ chức trực thuộc (để trống = tự động: nữ → Hội Phụ nữ; nam ≥ 50 tuổi → Hội Cựu chiến binh; nam < 50 tuổi → Đoàn Thanh niên)', 'text', 'r'],
             ['diaChiGD', 'Nơi cư trú của người giúp đỡ', 'text', 'r'], ['chucVuGD', 'Chức vụ, cấp bậc, nghề nghiệp, nơi làm việc', 'text', 'r'], ['ngayBD', 'Ngày bắt đầu giúp đỡ', 'date'],
             ['--', 'IV. Kết thúc giúp đỡ'],
             ['ngayKT', 'Ngày kết thúc', 'date'], ['thKT', 'Trường hợp kết thúc', 'sel', ['', 'Đã được xóa án tích', 'Đã chết', 'Đã chuyển nơi cư trú khác', 'Tái phạm, bị bắt/khởi tố', 'Đã hết thời hạn theo dõi', 'Khác']],
@@ -11326,7 +11674,7 @@ ${mau.vien && !choWord ? 'body { border: 3px solid #000; padding: 0.6cm; }' : ''
         // ---- thông tin đơn vị & cán bộ ----
         const CD_CH_TRUONG = [['capTren', 'Cơ quan chủ quản (in hoa)'], ['donVi', 'Tên đơn vị (in hoa)'], ['tenPhuong', 'Tên đơn vị trong câu văn (VD: phường Tân An)'], ['tp', 'Thành phố/tỉnh'], ['diaDanh', 'Địa danh ghi ở ngày tháng'], ['truSo', 'Địa chỉ trụ sở'],
             ['truongCA', 'Họ tên Trưởng Công an'], ['maCa', 'Ký hiệu đơn vị trong số văn bản (VD: CAP)'], ['toCSKV', 'Tên tổ (in hoa)'], ['ttSo', 'Số Thông tư căn cứ'], ['ttNgay', 'Ngày ban hành Thông tư'],
-            ['thTTSo', 'Mẫu tái hòa nhập: số Thông tư ban hành mẫu (M164–M175)'], ['thCanCu', 'Mẫu tái hòa nhập: văn bản căn cứ (Nghị định…)'], ['thTHAHS', 'Cơ quan THAHS Công an cấp tỉnh (nơi nhận báo cáo)'], ['thChuTich', 'Họ tên Chủ tịch UBND (ký Quyết định)'],
+            ['thTTSo', 'Mẫu tái hòa nhập: số Thông tư ban hành mẫu (M164–M175)'], ['thCanCu', 'Mẫu tái hòa nhập: văn bản căn cứ (Nghị định…)'], ['thTHAHS', 'Cơ quan THAHS Công an cấp tỉnh (nơi nhận báo cáo)'], ['thChuTich', 'Họ tên Chủ tịch UBND (ký Quyết định)'], ['thKHCanCu', 'Kế hoạch tái hòa nhập: các văn bản căn cứ (Thông tư, Quyết định, Kế hoạch…)'], ['thKHQuanTriet', 'Kế hoạch tái hòa nhập: ý đầu mục “Mục đích, yêu cầu” (quán triệt kế hoạch cấp trên)'],
             ['canBoTen', 'Họ tên cán bộ quản lý (CSKV)'], ['capBac', 'Cấp bậc'], ['chucVu', 'Chức vụ'], ['donViCB', 'Đơn vị công tác của cán bộ'], ['khuVucPT', 'Khu vực phụ trách (VD: Cảnh sát khu vực 7)'], ['sdtCB', 'Số điện thoại cán bộ']];
         async function cdMoCauHinh() {
             await cdTaiHoSoCanBo();
@@ -13905,7 +14253,7 @@ ${kySo ? '' : `<p style="font-size:10pt;color:#555;margin-top:12pt"><i>Dự th�
         //  - File sao lưu có mã kiểm tra SHA-256 (phát hiện file hỏng/sửa nhầm) và có thể đặt mật khẩu (AES-GCM) vì chứa CCCD.
         //  - Khôi phục: chỉ Admin; mặc định chỉ THÊM bản ghi chưa có, ghi đè phải gõ xác nhận.
         // ======================================================================================================
-        const PHIEN_BAN_APP = '2026.11.20';
+        const PHIEN_BAN_APP = '2026.11.22';
         const SB_NHOM = [
             { k: 'households', nhan: 'Hộ gia đình & nhân khẩu', lay: () => layDuLieuTrongPhamViDuocGiao() },
             { k: 'doi_tuong_quan_ly', nhan: 'Đối tượng quản lý (KV3)', lay: () => anDoiTuongTrongPham() },
@@ -14140,7 +14488,7 @@ ${kySo ? '' : `<p style="font-size:10pt;color:#555;margin-top:12pt"><i>Dự th�
         function sbAnCanhBao() { sbDangCanhBao = false; const el = document.getElementById('sbCanhBaoRanh'); if (el) el.remove(); }
 
         // ---- thông báo có bản mới (so ETag/Last-Modified của chính trang; không cần file phụ) ----
-        let sbDauVetGoc = null, sbDaBao = false;
+        let sbDaBao = false;
         async function sbLayDauVet() {
             try {
                 const r = await fetch(location.href.split('#')[0], { method: 'HEAD', cache: 'no-store' });
@@ -14148,30 +14496,40 @@ ${kySo ? '' : `<p style="font-size:10pt;color:#555;margin-top:12pt"><i>Dự th�
                 return r.headers.get('etag') || r.headers.get('last-modified') || null;
             } catch (e) { return null; }
         }
+        // So PHIÊN BẢN ghi trong chính phần mềm đang chạy với bản đang đặt trên máy chủ (không dùng ETag: sau khi lỡ bấm F5 mà trình duyệt vẫn nạp bản cũ từ bộ nhớ đệm
+        // thì ETag lấy lúc đó đã là của bản mới, nên không bao giờ báo "có bản mới"). Địa chỉ kèm tham số ngẫu nhiên để vượt bộ nhớ đệm của trình duyệt/CDN.
+        async function sbLayPhienBanMay() {
+            try {
+                const r = await fetch(location.href.split('#')[0].split('?')[0] + '?_kt=' + Date.now(), { cache: 'no-store' });
+                if (!r.ok) return null;
+                const m = (await r.text()).match(/const PHIEN_BAN_APP = '([^']+)'/); return m ? m[1] : null;
+            } catch (e) { return null; }
+        }
         async function sbKhoiTaoBanMoi() {
             if (!location.protocol.startsWith('http')) return;
-            sbDauVetGoc = await sbLayDauVet();
-            setInterval(() => sbKiemTraBanMoi(false), 30 * 60000);
+            setTimeout(() => sbKiemTraBanMoi(false), 4000);
+            setInterval(() => sbKiemTraBanMoi(false), 15 * 60000);
             document.addEventListener('visibilitychange', () => { if (!document.hidden) sbKiemTraBanMoi(false); });
         }
         async function sbKiemTraBanMoi(thuCong) {
             const kq = document.getElementById('sbKetQuaBanMoi');
-            if (!sbDauVetGoc) { if (thuCong && kq) kq.innerText = 'Không kiểm tra được lúc này (đang offline hoặc chạy từ file cục bộ).'; return; }
-            const moi = await sbLayDauVet();
-            if (moi && moi !== sbDauVetGoc) { sbHienBanMoi(); if (thuCong && kq) kq.innerText = '🔄 Có bản mới — bấm "Cập nhật ngay" ở thanh phía trên.'; }
-            else if (thuCong && kq) kq.innerText = moi ? '✅ Đang dùng bản mới nhất.' : 'Không kiểm tra được lúc này.';
+            if (!location.protocol.startsWith('http')) { if (thuCong && kq) kq.innerText = 'Đang chạy từ file cục bộ, không kiểm tra được.'; return; }
+            const moi = await sbLayPhienBanMay();
+            if (moi && moi !== PHIEN_BAN_APP) { sbHienBanMoi(moi); if (thuCong && kq) kq.innerText = '🔄 Có bản mới ' + moi + ' — bấm "Cập nhật ngay" ở thanh phía trên.'; }
+            else if (thuCong && kq) kq.innerText = moi ? '✅ Đang dùng bản mới nhất (' + moi + ').' : 'Không kiểm tra được lúc này (offline?).';
         }
-        function sbHienBanMoi() {
+        function sbHienBanMoi(ban) {
             if (sbDaBao || document.getElementById('sbBanMoi')) return; sbDaBao = true;
             const el = document.createElement('div'); el.id = 'sbBanMoi';
             el.style.cssText = 'position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9998;background:#0c4a6e;border:1px solid #38bdf8;border-radius:10px;padding:8px 12px;color:#fff;font-size:12px;display:flex;gap:10px;align-items:center;box-shadow:0 6px 20px rgba(0,0,0,.5);max-width:94vw';
-            el.innerHTML = '<span>🔄 Có bản cập nhật mới của phần mềm.</span><button id="sbCapNhat" style="background:#0ea5e9;border:0;color:#fff;border-radius:6px;padding:4px 10px;font-weight:700;cursor:pointer">Cập nhật ngay</button><button id="sbDeSau" style="background:transparent;border:1px solid #7dd3fc;color:#bae6fd;border-radius:6px;padding:4px 8px;cursor:pointer">Để sau</button>';
+            el.innerHTML = '<span>🔄 Có bản cập nhật mới' + (ban ? ' <b>' + escHtml(ban) + '</b> (đang dùng ' + escHtml(PHIEN_BAN_APP) + ')' : '') + '.</span><button id="sbCapNhat" style="background:#0ea5e9;border:0;color:#fff;border-radius:6px;padding:4px 10px;font-weight:700;cursor:pointer">Cập nhật ngay</button><button id="sbDeSau" style="background:transparent;border:1px solid #7dd3fc;color:#fff;border-radius:6px;padding:4px 10px;cursor:pointer">Để sau</button>';
             document.body.appendChild(el);
-            el.querySelector('#sbDeSau').addEventListener('click', () => el.remove());
+            el.querySelector('#sbDeSau').addEventListener('click', () => { el.remove(); setTimeout(() => { sbDaBao = false; }, 15 * 60000); });
             el.querySelector('#sbCapNhat').addEventListener('click', async () => {
                 if (!confirm('Tải lại phần mềm để dùng bản mới? Nếu đang nhập dở dữ liệu chưa lưu thì sẽ mất.')) return;
+                try { if (navigator.serviceWorker) { const rs = await navigator.serviceWorker.getRegistrations(); await Promise.all(rs.map(r => r.unregister())); } } catch (e) { }
                 try { if (window.caches) { const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); } } catch (e) { }
-                location.reload();
+                location.replace(location.href.split('#')[0].split('?')[0] + '?cap_nhat=' + Date.now());
             });
         }
         // Nhãn phiên bản nhỏ góc dưới (không chặn thao tác) + khởi động các cơ chế nền
@@ -14618,6 +14976,7 @@ ${kySo ? '' : `<p style="font-size:10pt;color:#555;margin-top:12pt"><i>Dự th�
     if (st.b) x += '<w:b/><w:bCs/>'; if (st.i) x += '<w:i/><w:iCs/>'; if (st.u) x += '<w:u w:val="single"/>';
     if (st.color) x += '<w:color w:val="' + st.color + '"/>';
     if (st.sz) x += '<w:sz w:val="' + st.sz + '"/><w:szCs w:val="' + st.sz + '"/>';
+    if (st.sup) x += '<w:vertAlign w:val="superscript"/>';
     return x ? '<w:rPr>' + x + '</w:rPr>' : '';
   }
   function run(text, st) { return text === '' ? '' : '<w:r>' + rPr(st) + '<w:t xml:space="preserve">' + esc(text) + '</w:t></w:r>'; }
@@ -14638,7 +14997,7 @@ ${kySo ? '' : `<p style="font-size:10pt;color:#555;margin-top:12pt"><i>Dự th�
           var n = Object.assign({}, st);
           if (tag === 'b' || tag === 'strong' || tag === 'th') n.b = true;
           if (tag === 'i' || tag === 'em') n.i = true;
-          if (tag === 'u') n.u = true;
+          if (tag === 'u') n.u = true; if (tag === 'sup') n.sup = true;
           n = chuTuStyle(n, docKhai(c.getAttribute('style')));
           out += noiDung(c, n, ctx);
         }
