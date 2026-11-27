@@ -10618,7 +10618,7 @@ table, td, th { font-family: "Times New Roman", serif; font-size: 13pt; }
             let a = now.getFullYear() - y; if (now.getMonth() + 1 < mo || (now.getMonth() + 1 === mo && now.getDate() < d)) a--;
             return a >= 0 && a < 120 ? a : null;
         }
-        // Tổ chức giúp đỡ theo người tái hòa nhập: nữ → Hội Liên hiệp Phụ nữ; nam từ 50 tuổi → Hội Cựu chiến binh; nam dưới 50 tuổi → Đoàn Thanh niên
+        // Tổ chức giúp đỡ theo người tái hòa nhập: nữ → Hội Liên hiệp Phụ nữ; nam từ 40 tuổi → Hội Cựu chiến binh; nam dưới 40 tuổi → Đoàn Thanh niên
         const TH_TOCHUC = {
             CCB: { ma: 'CCB', ten: 'Hội Cựu chiến binh Việt Nam', chiHoi: 'Chi hội Cựu chiến binh khu vực', chucDanh: 'Chi hội trưởng Chi hội Cựu chiến binh khu vực', hoiHoa: 'HỘI CỰU CHIẾN BINH', chiHoiHoa: 'CHI HỘI CỰU CHIẾN BINH KHU VỰC', hoiVien: 'Hội viên Chi hội Cựu chiến binh' },
             DTN: { ma: 'DTN', ten: 'Đoàn Thanh niên Cộng sản Hồ Chí Minh', chiHoi: 'Chi đoàn khu vực', chucDanh: 'Bí thư Chi đoàn khu vực', hoiHoa: 'ĐOÀN THANH NIÊN CỘNG SẢN HỒ CHÍ MINH', chiHoiHoa: 'CHI ĐOÀN KHU VỰC', hoiVien: 'Đoàn viên Chi đoàn' },
@@ -10627,7 +10627,7 @@ table, td, th { font-family: "Times New Roman", serif; font-size: 13pt; }
         function thToChuc(c) {
             const gt = String(c.gt || '').trim(), tuoi = thTuoi(c.d && c.d.sinhNgay, c.v && c.v.ngay);
             let o = null;
-            if (/^nữ$/i.test(gt)) o = TH_TOCHUC.PN; else if (tuoi != null) o = tuoi >= 50 ? TH_TOCHUC.CCB : TH_TOCHUC.DTN;
+            if (/^nữ$/i.test(gt)) o = TH_TOCHUC.PN; else if (tuoi != null) o = tuoi >= 40 ? TH_TOCHUC.CCB : TH_TOCHUC.DTN;
             o = Object.assign({ ma: '', ten: '', chiHoi: 'Chi hội khu vực', chucDanh: '', hoiHoa: '', chiHoiHoa: 'CHI HỘI KHU VỰC', hoiVien: 'Hội viên' }, o || {});
             const ph = String(c.ch.tenPhuong || '');
             o.tenDayDu = o.ten ? o.ten + ' ' + ph + (c.ch.tp ? ', thành phố ' + c.ch.tp : '') : '';
@@ -11076,7 +11076,7 @@ table, td, th { font-family: "Times New Roman", serif; font-size: 13pt; }
 
             { id: 'M170', ma: 'M170', cMau: 13.92, yMau: 28.4, gd: 2, bo: 'TH', co: TH_CO, boiCanh: thBoiCanh, kyHieu: 'QĐ-UBND', ten: 'Quyết định phân công người trực tiếp giúp đỡ người chấp hành xong hình phạt tù',
               truong: [cdText('canCu', 'Căn cứ', c => 'Điều 23 ' + c.ch.thCanCu, true), cdText('soBC', 'Báo cáo đề xuất của Công an: số', c => c.th.soBCDX || ''), cdDate('ngayBC', 'Báo cáo đề xuất của Công an: ngày', c => c.th.ngayBCDX || ''), cdSel('xungGD', 'Người được phân công', ['Ông', 'Bà'], c => c.th.gtGD === 'Nữ' ? 'Bà' : 'Ông'), cdText('chuTich', 'Họ tên Chủ tịch UBND (người ký)', c => c.ch.thChuTich || ''),
-                  cdText('toChuc', 'Tên tổ chức trực thuộc của người giúp đỡ (tự động: nữ → Hội Phụ nữ; nam từ 50 tuổi → Hội Cựu chiến binh; nam dưới 50 tuổi → Đoàn Thanh niên)', c => c.th.toChucGD || c.toChuc.tenDayDu, true)],
+                  cdText('toChuc', 'Tên tổ chức trực thuộc của người giúp đỡ (tự động: nữ → Hội Phụ nữ; nam từ 40 tuổi → Hội Cựu chiến binh; nam dưới 40 tuổi → Đoàn Thanh niên)', c => c.th.toChucGD || c.toChuc.tenDayDu, true)],
               build: c => { const th = c.th, gtGD = th.gtGD || (c.v.xungGD === 'Bà' ? 'Nữ' : 'Nam');
                   return thMaMau(c, 'M170') + thDauUB(c, 'QĐ-UBND', { mk: [1, 2, 3] }) + cdTieuDe('QUYẾT ĐỊNH', 'Về phân công người trực tiếp giúp đỡ người chấp hành xong hình phạt tù') + `<p align="center" style="text-align:center;margin:0"><b>CHỦ TỊCH</b></p><p align="center" style="text-align:center;margin:0 0 6pt 0"><b>${CD_O(c.ubnd.toUpperCase())}${thS(c, 1)}</b></p>` +
                   cdP(`Căn cứ ${CD_O(c.v.canCu)};`) + cdP(`Theo đề nghị của ${CD_O(c.ca)}${thS(c, 4)}, tại Báo cáo đề xuất số ${cdTr(c.v.soBC, '…………')}/BC-ĐX ngày ${thN(c.v.ngayBC, '……/……/……')}${thS(c, 5)},`) + `<p align="center" style="text-align:center;margin:3pt 0"><b>QUYẾT ĐỊNH:</b></p>` +
@@ -11197,7 +11197,7 @@ table, td, th { font-family: "Times New Roman", serif; font-size: 13pt; }
             ['con', 'Các con', 'text', 'r'], ['hoanCanh', 'Hoàn cảnh gia đình', 'area'], ['nghiaVu', 'Hình phạt bổ sung, bồi thường, án phí, nghĩa vụ khác còn phải thực hiện', 'area'],
             ['--', 'III. Phân công người trực tiếp giúp đỡ'],
             ['soQDPC', 'Số Quyết định phân công', 'text'], ['ngayQDPC', 'Ngày Quyết định phân công', 'date'], ['nguoiGD', 'Người trực tiếp giúp đỡ (họ tên)', 'text'], ['ngaySinhGD', 'Ngày sinh', 'date'], ['gtGD', 'Giới tính', 'sel', ['', 'Nam', 'Nữ']], ['cccdGD', 'Số CC/CCCD/Hộ chiếu của người giúp đỡ', 'text'], ['ngayCapGD', 'Ngày cấp', 'date'], ['noiCapGD', 'Nơi cấp', 'text'],
-            ['toChucGD', 'Tổ chức trực thuộc (để trống = tự động: nữ → Hội Phụ nữ; nam ≥ 50 tuổi → Hội Cựu chiến binh; nam < 50 tuổi → Đoàn Thanh niên)', 'text', 'r'],
+            ['toChucGD', 'Tổ chức trực thuộc (để trống = tự động: nữ → Hội Phụ nữ; nam ≥ 40 tuổi → Hội Cựu chiến binh; nam < 40 tuổi → Đoàn Thanh niên)', 'text', 'r'],
             ['diaChiGD', 'Nơi cư trú của người giúp đỡ', 'text', 'r'], ['chucVuGD', 'Chức vụ, cấp bậc, nghề nghiệp, nơi làm việc', 'text', 'r'], ['ngayBD', 'Ngày bắt đầu giúp đỡ', 'date'],
             ['--', 'IV. Kết thúc giúp đỡ'],
             ['ngayKT', 'Ngày kết thúc', 'date'], ['thKT', 'Trường hợp kết thúc', 'sel', ['', 'Đã được xóa án tích', 'Đã chết', 'Đã chuyển nơi cư trú khác', 'Tái phạm, bị bắt/khởi tố', 'Đã hết thời hạn theo dõi', 'Khác']],
@@ -14253,7 +14253,7 @@ ${kySo ? '' : `<p style="font-size:10pt;color:#555;margin-top:12pt"><i>Dự th�
         //  - File sao lưu có mã kiểm tra SHA-256 (phát hiện file hỏng/sửa nhầm) và có thể đặt mật khẩu (AES-GCM) vì chứa CCCD.
         //  - Khôi phục: chỉ Admin; mặc định chỉ THÊM bản ghi chưa có, ghi đè phải gõ xác nhận.
         // ======================================================================================================
-        const PHIEN_BAN_APP = '2026.11.22';
+        const PHIEN_BAN_APP = '2026.11.23';
         const SB_NHOM = [
             { k: 'households', nhan: 'Hộ gia đình & nhân khẩu', lay: () => layDuLieuTrongPhamViDuocGiao() },
             { k: 'doi_tuong_quan_ly', nhan: 'Đối tượng quản lý (KV3)', lay: () => anDoiTuongTrongPham() },
