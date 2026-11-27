@@ -11069,10 +11069,10 @@ table, td, th { font-family: "Times New Roman", serif; font-size: 13pt; }
                       `<p style="text-align:left;margin:6pt 0 0 0;font-size:12pt"><b><i>Nơi nhận:</i></b></p><p style="text-align:left;margin:0;font-size:11pt">- Lưu: Hồ sơ giúp đỡ người CHXHPT.</p>`; } },
 
             { id: 'M169', ma: 'M169', cMau: 13.83, yMau: 29.0, gd: 2, bo: 'TH', co: TH_CO, boiCanh: thBoiCanh, kyHieu: 'BC-ĐX', ten: 'Báo cáo đề xuất phân công giúp đỡ người chấp hành xong hình phạt tù',
-              truong: [cdText('canCu', 'Căn cứ', c => 'Điều 13 ' + c.ch.thCanCu, true)],
+              truong: [cdText('canCu', 'Căn cứ', c => 'Điều 13 ' + c.ch.thCanCu, true), cdSel('nguoiKy', 'Người ký', ['Phó Trưởng Công an (KT. Trưởng Công an)', 'Trưởng Công an'], () => 'Phó Trưởng Công an (KT. Trưởng Công an)'), cdText('tenKy', 'Họ tên người ký (để trống nếu ký tay)', () => '')],
               build: c => thMaMau(c, 'M169') + thDauCA(c, 'BC-ĐX', { mk: [1, 2, 3] }) + cdTieuDe('BÁO CÁO ĐỀ XUẤT', 'Về phân công thực hiện giúp đỡ người chấp hành xong hình phạt tù') + thKinhGui('Chủ tịch ' + CD_O(c.ubndDayDu) + thS(c, 1)) +
                   cdP(`Căn cứ ${CD_O(c.v.canCu)};`) + cdP(`${CD_O(c.ca)}, thành phố ${cdTr(c.ch.tp)}${thS(c, 1)} báo cáo và đề nghị Chủ tịch ${CD_O(c.ubnd)} về phân công cá nhân trực tiếp giúp đỡ người chấp hành xong hình phạt tù sau:`) +
-                  thKhoi(c, { mk: [4, 5, 6, 7, 8, 9, 10] }) + cdDong('- Người giúp đỡ' + thS(c, 11) + ':') + thNguoiGD(c) + cdP(`Đề nghị Chủ tịch ${CD_O(c.ubnd)}${thS(c, 1)} ký Quyết định phân công cá nhân thực hiện giúp đỡ đối với người chấp hành xong hình phạt tù trên./.`) + thKyCA(c, thNoiNhan('Như trên')) },
+                  thKhoi(c, { mk: [4, 5, 6, 7, 8, 9, 10] }) + cdDong('- Người giúp đỡ' + thS(c, 11) + ':') + thNguoiGD(c) + cdP(`Đề nghị Chủ tịch ${CD_O(c.ubnd)}${thS(c, 1)} ký Quyết định phân công cá nhân thực hiện giúp đỡ đối với người chấp hành xong hình phạt tù trên./.`) + ndKyPhai(['Như trên;', 'Lưu: Hồ sơ giúp đỡ người CHXHPT.'], /^Trưởng/.test(c.v.nguoiKy || '') ? ['TRƯỞNG CÔNG AN'] : ['KT. TRƯỞNG CÔNG AN', 'PHÓ TRƯỞNG CÔNG AN'], c.v.tenKy ? CD_O(c.v.tenKy) : '', { ghi: '<i style="font-size:11pt">(Ký ghi cấp hàm, tên, đóng dấu)</i>' }) },
 
             { id: 'M170', ma: 'M170', cMau: 13.92, yMau: 28.4, gd: 2, bo: 'TH', co: TH_CO, boiCanh: thBoiCanh, kyHieu: 'QĐ-UBND', ten: 'Quyết định phân công người trực tiếp giúp đỡ người chấp hành xong hình phạt tù',
               truong: [cdText('canCu', 'Căn cứ', c => 'Điều 23 ' + c.ch.thCanCu, true), cdText('soBC', 'Báo cáo đề xuất của Công an: số', c => c.th.soBCDX || ''), cdDate('ngayBC', 'Báo cáo đề xuất của Công an: ngày', c => c.th.ngayBCDX || ''), cdSel('xungGD', 'Người được phân công', ['Ông', 'Bà'], c => c.th.gtGD === 'Nữ' ? 'Bà' : 'Ông'), cdText('chuTich', 'Họ tên Chủ tịch UBND (người ký)', c => c.ch.thChuTich || ''),
@@ -14253,7 +14253,7 @@ ${kySo ? '' : `<p style="font-size:10pt;color:#555;margin-top:12pt"><i>Dự th�
         //  - File sao lưu có mã kiểm tra SHA-256 (phát hiện file hỏng/sửa nhầm) và có thể đặt mật khẩu (AES-GCM) vì chứa CCCD.
         //  - Khôi phục: chỉ Admin; mặc định chỉ THÊM bản ghi chưa có, ghi đè phải gõ xác nhận.
         // ======================================================================================================
-        const PHIEN_BAN_APP = '2026.11.23';
+        const PHIEN_BAN_APP = '2026.11.24';
         const SB_NHOM = [
             { k: 'households', nhan: 'Hộ gia đình & nhân khẩu', lay: () => layDuLieuTrongPhamViDuocGiao() },
             { k: 'doi_tuong_quan_ly', nhan: 'Đối tượng quản lý (KV3)', lay: () => anDoiTuongTrongPham() },
