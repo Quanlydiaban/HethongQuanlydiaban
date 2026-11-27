@@ -1708,6 +1708,7 @@ button.dt-chip{cursor:pointer}
                 <select id="locNhomDoiTuong" onchange="renderDanhSachDoiTuong()" class="bg-gray-900 border border-gray-700 rounded px-2 py-1.5 text-white"><option value="">-- Cả 2 nhóm --</option><option value="phap_luat">⚖️ Quản lý theo pháp luật</option><option value="nghiep_vu">🎯 Quản lý theo nghiệp vụ</option></select>
                 <button onclick="moFormDoiTuong(null)" class="bg-rose-600 hover:bg-rose-700 px-3 py-1.5 rounded font-bold">➕ Thêm Đối Tượng</button>
                 <button onclick="xuatMucLucDoiTuongExcel()" class="bg-emerald-700 hover:bg-emerald-600 px-3 py-1.5 rounded font-medium">📊 Xuất Mục Lục Excel (KV3)</button>
+                <button onclick="thMoThongKe()" class="bg-teal-700 hover:bg-teal-600 px-3 py-1.5 rounded font-medium">🤝 Tái hòa nhập: thống kê &amp; lập tự động</button>
             </div>
 
             <div id="noiDungDanhSachDoiTuong" class="overflow-x-auto max-h-[60vh] overflow-y-auto"></div>
@@ -1787,8 +1788,9 @@ button.dt-chip{cursor:pointer}
                             <div id="cd_kdHan" class="text-amber-300 mt-1"></div><div id="cd_kdDs" class="mt-1"></div>
                             <p class="text-[10px] text-gray-500 mt-1">Chu kỳ do cơ quan ra Lệnh/Quyết định hoặc Trưởng Công an yêu cầu, anh tự nhập. Phần mềm nhắc ở mục Việc cần làm hôm nay, lịch .ics và tự điền Phiếu CĐ13.</p>
                         </div>
-                        <div id="dtBoMau"></div>
                     </div>
+                    <div id="dtTH" class="hidden cd-khung" style="border-color:rgba(16,185,129,.4);background:rgba(6,78,59,.15)"></div>
+                    <div id="dtBoMau"></div>
                 </div>
                 <div><label class="text-gray-400 block mb-0.5">Số hồ sơ (nếu có)</label><input id="dt_soHoSo" class="w-full bg-gray-900 border border-gray-700 rounded px-2 py-1.5 text-white"></div>
                 <div class="flex items-end gap-2">
@@ -9928,7 +9930,7 @@ table, td, th { font-family: "Times New Roman", serif; font-size: 13pt; }
         // Gợi ý diện từ nội dung ghi chú (chỉ GỢI Ý — cán bộ xác nhận). Dùng văn bản đã bỏ dấu, chữ thường.
         const DT_TU_KHOA = [
             { re: /tha tu (truoc (thoi )?han|co dieu kien)/, dien: 'Tha tù trước thời hạn có điều kiện (thời gian thử thách)', luuY: 'Quản lý theo pháp luật trong thời gian thử thách; hết thử thách thì chuyển sang diện nghiệp vụ.' },
-            { re: /\b(tu tha|moi ra tu|vua ra tu|ra tu|tai hoa nhap|chap hanh xong an|dac xa|mai man tu)\b/, dien: 'Chấp hành xong án phạt tù / đặc xá trở về địa phương', luuY: 'Nếu người này đang được tha tù trước thời hạn có điều kiện (còn thời gian thử thách) thì chọn diện pháp luật tương ứng.' },
+            { re: /\b(tu tha|moi ra tu|vua ra tu|ra tu|tai hoa nhap|chap hanh xong an|dac xa|mai man tu|man han tu|chap hanh xong hinh phat tu|tu trai giam ve|moi duoc tha)\b/, dien: 'Chấp hành xong án phạt tù / đặc xá trở về địa phương', luuY: 'Nếu người này đang được tha tù trước thời hạn có điều kiện (còn thời gian thử thách) thì chọn diện pháp luật tương ứng.' },
             { re: /\ban treo\b/, dien: 'Án treo (trong thời gian thử thách)' },
             { re: /(quan che|cam cu tru|cai tao khong giam giu)/, dien: 'Cải tạo không giam giữ / Cấm cư trú / Quản chế' },
             { re: /cam di khoi noi cu tru/, dien: 'Cấm đi khỏi nơi cư trú' },
@@ -10133,7 +10135,7 @@ table, td, th { font-family: "Times New Roman", serif; font-size: 13pt; }
                 if (gy.length) h += '<div class="dt-gy">📌 Ghi chú của hộ có nhắc: <b>' + escHtml(gy.map(g => '“' + g.tuKhoa + '”').join(', ')) + '</b> — chưa gắn diện quản lý.' +
                     gy.map(g => `<div class="dt-gy-d"><span class="dt-chip ${DT_NHOM[g.nhom].cls}">${DT_NHOM[g.nhom].icon} ${DT_NHOM[g.nhom].ngan}</span> ${escHtml(g.dien)}` +
                         (g.luuY ? `<div class="dt-ly">${escHtml(g.luuY)}</div>` : '') +
-                        ` <button type="button" class="dt-link" onclick="dtMoGan(null, '${g.dien.replace(/'/g, "\\'")}')">Gắn diện này ▸</button></div>`).join('') + '</div>';
+                        ` <button type="button" class="dt-link" onclick="dtMoGan(null, '${g.dien.replace(/'/g, "\\'")}')">Gắn diện này ▸</button>` + (g.dien === TH_DIEN ? ` <button type="button" class="dt-link" onclick="thTaoNhanhTuHo()">⚡ Lập hồ sơ tự động ▸</button>` : '') + `</div>`).join('') + '</div>';
             }
             kh.innerHTML = h;
         }
@@ -10226,7 +10228,7 @@ table, td, th { font-family: "Times New Roman", serif; font-size: 13pt; }
             const k = dtNhomCuaDien(document.getElementById('dt_dienDoiTuong').value);
             e.className = 'dt-nhomhien' + (k ? ' ' + DT_NHOM[k].cls : '');
             e.innerText = k ? DT_NHOM[k].icon + ' Thuộc nhóm: ' + DT_NHOM[k].nhan : 'Chọn diện để xem thuộc nhóm nào.';
-            try { const kc = document.getElementById('dtCD'); kc.classList.toggle('hidden', document.getElementById('dt_dienDoiTuong').value !== CD_DIEN); dtVeBoMau(); } catch (e2) { }
+            try { const kc = document.getElementById('dtCD'); kc.classList.toggle('hidden', document.getElementById('dt_dienDoiTuong').value !== CD_DIEN); { const kt = document.getElementById('dtTH'); if (kt) { const on = document.getElementById('dt_dienDoiTuong').value === TH_DIEN; if (on) thVeKhungNhap(); kt.classList.toggle('hidden', !on); } } dtVeBoMau(); } catch (e2) { }
         }
         function dtLamMoiLienKet() { try { _dtChiMucDT = null; _dtChiMucHo = null; if (!document.getElementById('detailModal').classList.contains('hidden')) dtVeKhungHo(); } catch (e) { } }
 
@@ -10260,7 +10262,9 @@ table, td, th { font-family: "Times New Roman", serif; font-size: 13pt; }
                 diaDanh: ten, truSo: laTanAn ? 'số 02 Nguyễn Tri Phương, phường Tân An, thành phố Cần Thơ' : '', truongCA: '',
                 canBoTen: hs.hoTen || '', capBac: '', chucVu: hs.chucVu || 'Cán bộ',
                 donViCB: hs.donVi || ('Công an ' + xsPhThuong()), sdtCB: hs.sdt || '',
-                khuVucPT: kv, toCSKV: 'TỔ CẢNH SÁT KHU VỰC', ttSo: '56/2026/TT-BCA', ttNgay: '15/5/2026', maCa: xsMaCa()
+                khuVucPT: kv, toCSKV: 'TỔ CẢNH SÁT KHU VỰC', ttSo: '56/2026/TT-BCA', ttNgay: '15/5/2026', maCa: xsMaCa(),
+                thTTSo: '129/2026/TT-BCA', thCanCu: 'Nghị định số 247/2026/NĐ-CP ngày 29 tháng 6 năm 2026 của Chính phủ quy định về công tác tái hòa nhập cộng đồng',
+                thTHAHS: laTanAn ? 'Cơ quan thi hành án hình sự Công an thành phố Cần Thơ' : '', thChuTich: ''
             };
         }
         function cdCauHinh() {
@@ -10288,7 +10292,7 @@ table, td, th { font-family: "Times New Roman", serif; font-size: 13pt; }
             const goc = id ? (danhSachDoiTuong.find(x => x.id === id) || {}) : {};
             const d = Object.assign({}, goc);
             ['hoTen', 'gioiTinh', 'tenGoiKhac', 'sinhNgay', 'quocTich', 'danToc', 'tonGiao', 'soDinhDanh', 'ngayCap', 'noiCap', 'noiThuongTru', 'noiOHienTai', 'ngheNghiep', 'dienDoiTuong', 'tuNgayQL', 'denNgayQL'].forEach(k => { d[k] = g(k); });
-            d.id = id; d.cd = cdDocForm(goc.cd);
+            d.id = id; d.cd = cdDocForm(goc.cd); d.th = thDocForm(goc.th); { const e = document.getElementById('dt_soHoSo'); if (e) d.soHoSo = (e.value || '').trim(); }
             return d;
         }
         function cdDocForm(cu) {
@@ -10342,13 +10346,13 @@ table, td, th { font-family: "Times New Roman", serif; font-size: 13pt; }
         function cdDauHC(c, o) {
             // o: {kyHieu, so, ngay, toCSKV, boSo} — thể thức NĐ 30/2020/NĐ-CP: cơ quan chủ quản (thường), tên cơ quan (đậm, in hoa), đường kẻ dưới tên cơ quan; KHÔNG dùng bảng
             const capTren = o.capTren || c.ch.capTren, donVi = o.donVi || c.ch.donVi;
-            return ndDauVB({ kieu: 'cd', capTren: capTren ? CD_O(capTren) : '', donVi: CD_O(donVi), toCSKV: o.toCSKV ? CD_O(c.ch.toCSKV) : '',
+            return ndDauVB({ kieu: 'cd', cRight: c.cRight, capTren: capTren ? CD_O(capTren) : '', donVi: CD_O(donVi), toCSKV: o.toCSKV ? CD_O(c.ch.toCSKV) : '',
                 so: o.boSo ? '' : 'Số: ' + (o.so ? CD_O(o.so) : '.............') + '/' + CD_O(o.kyHieu), ngay: CD_O(c.ch.diaDanh) + ', ' + (o.ngay ? xsNgayChu(o.ngay) : 'ngày …… tháng …… năm ……') });
         }
-        function cdTieuDe(ten, trichYeu, kyDuong) {
+        function cdTieuDe(ten, trichYeu, kyDuong, giuNguyen) {
             // Tên loại (đậm, in hoa 14pt) + trích yếu "Về việc …" (đậm, in thường 14pt) + đường kẻ dưới trích yếu
             let ty = String(trichYeu || '').trim();
-            if (ty && !/^(Về việc|V\/v)/i.test(ty)) { ty = ty.replace(/^Việc\s+/i, ''); ty = 'Về việc ' + ty.charAt(0).toLowerCase() + ty.slice(1); }
+            if (!giuNguyen && ty && !/^(Về |V\/v)/i.test(ty)) { ty = ty.replace(/^Việc\s+/i, ''); ty = 'Về việc ' + ty.charAt(0).toLowerCase() + ty.slice(1); }
             return `<p align="center" style="text-align:center;margin:10pt 0 0 0;line-height:100%"><b style="font-size:14pt">${ten}</b></p>` + (ty ? `<p align="center" style="text-align:center;margin:0;line-height:100%"><b style="font-size:14pt">${ty}</b></p>` + cdDuongKe(33) : '') + '<p style="margin:0;font-size:14pt;line-height:100%">&nbsp;</p>';
         }
         const cdP = s => `<p class="tl">${s}</p>`, cdPL = s => `<p style="text-align:left;margin:0 0 3pt 0">${s}</p>`;
@@ -10375,7 +10379,7 @@ table, td, th { font-family: "Times New Roman", serif; font-size: 13pt; }
                 cdDong('Số CCCD/CC/Hộ chiếu: ' + cdTr(c.cccd, '…………………') + cdGiaN(2) + 'Ngày cấp: ' + cdTr(c.ngayCap, '……/……/……') + cdGiaN(2) + 'Nơi cấp: ' + cdTr(c.noiCap, '………'));
         }
         function cdKyPhai(c, chucDanh, noiNhan, tenKy) { return ndKyPhai(noiNhan, [chucDanh], tenKy ? CD_O(tenKy) : ''); }
-        function cdKyCot(cot, cao) { return ndKyCot(cot.map(x => ({ tieu: cdRutTieu(x.tieu), ghi: x.ghi || '(Ký, ghi rõ họ tên)', ten: x.ten ? CD_O(x.ten) : '' })), cao); }
+        function cdKyCot(cot, cao, ghiMD, noi, rong) { return ndKyCot(cot.map(x => ({ tieu: cdRutTieu(x.tieu), ghi: x.ghi || '(Ký, ghi rõ họ tên)', ten: x.ten ? CD_O(x.ten) : '' })), cao, ghiMD, noi, rong); }
         const cdTruongCA = c => 'TRƯỞNG ' + c.ch.donVi.replace(/^CÔNG AN\s*/i, 'CÔNG AN ');
         const cdChucTruong = c => 'TRƯỞNG CÔNG AN ' + String(c.ch.tenPhuong || '').toUpperCase().split(' ')[0];
         const cdBienBanKet = c => `<p class="tl">Biên bản lập xong vào hồi ${cdGio(c.v.gioXong)} cùng ngày, đã đọc cho những người có tên trên nghe, công nhận đúng và cùng ký tên dưới đây. Biên bản được lưu hồ sơ quản lý, theo dõi người bị cấm đi khỏi nơi cư trú./.</p>`;
@@ -10583,6 +10587,494 @@ table, td, th { font-family: "Times New Roman", serif; font-size: 13pt; }
         const CD_GD = { 1: '1. Mở hồ sơ và phân công', 2: '2. Trong thời gian quản lý, theo dõi', 3: '3. Kết thúc quản lý' };
         const DT_BO_MAU = { [CD_DIEN]: { ten: 'Cấm đi khỏi nơi cư trú', mau: CD_MAU, gd: CD_GD } };
 
+        // ================== BỘ MẪU: GIÚP ĐỠ NGƯỜI CHẤP HÀNH XONG HÌNH PHẠT TÙ TÁI HÒA NHẬP CỘNG ĐỒNG (M164–M175) ==================
+        // Căn cứ: các mẫu M164–M175 ban hành kèm Thông tư số 129/2026/TT-BCA của Bộ Công an (phân loại theo Thông tư số 121/2026/TT-BCA) và
+        // Nghị định số 247/2026/NĐ-CP ngày 29/6/2026 của Chính phủ về công tác tái hòa nhập cộng đồng. Số văn bản căn cứ để trong
+        // "Thông tin đơn vị & cán bộ" (sửa được). Thể thức theo Nghị định 30/2020/NĐ-CP: đầu văn bản, thông tin người, chữ ký bố cục bằng
+        // ĐOẠN VĂN + TAB (không bảng); bảng thật chỉ dùng cho phần mà chính mẫu là bảng dữ liệu (phân loại theo quý M165, danh sách M172, sổ M175).
+        const TH_DIEN = 'Chấp hành xong án phạt tù / đặc xá trở về địa phương';
+        const TH_CO = 13;   // cỡ chữ thân văn bản (NĐ 30: 13–14)
+        const thN = (s, g) => cdTr(cdDMY(s), g || '……/……/……');
+        const thHoa = s => (s && String(s).trim()) ? CD_O(String(s).trim().toUpperCase()) : '……………………';
+        const thNhanCHX = th => th.loaiCHX === 'Đặc xá' ? 'Ngày được đặc xá' : th.loaiCHX === 'Chấp hành xong án phạt tù' ? 'Ngày chấp hành xong án phạt tù' : 'Ngày chấp hành xong án phạt tù/được đặc xá';
+        const thNoiNhan = (...them) => them.concat(['Lưu: Hồ sơ giúp đỡ người CHXHPT']);
+        const thGhiKy = '(Ký, ghi rõ họ tên, đóng dấu)';
+        // dòng chấm viết tay (tab dẫn chấm tới lề phải) — dùng khi chưa có nội dung để in ra điền tay
+        const thCham = n => { let h = ''; for (let i = 0; i < (n || 1); i++) h += ndHang([{ w: 16, a: 'r', ld: 1, h: '' }], { m: '0 0 3pt 0' }); return h; };
+        const thNoiDung = (txt, n) => { const t = String(txt || '').trim(); return t ? t.split(/\r?\n/).filter(x => x.trim()).map(x => cdP(CD_O(x.trim()))).join('') : thCham(n); };
+        const thTieuMuc = s => `<p style="text-align:left;text-indent:0;margin:3pt 0 3pt 0" class="kn"><b>${s}</b></p>`;
+
+        function thBoiCanh(d, v) {
+            const c = cdBoiCanh(d, v), th = d.th || {}, ch = c.ch;
+            c.th = th;
+            c.tenUB = String(ch.tenPhuong || '').toUpperCase();
+            c.ubnd = 'Ủy ban nhân dân ' + ch.tenPhuong;
+            c.ubndDayDu = c.ubnd + ', thành phố ' + cdTr(ch.tp);
+            c.cuTru = d.noiOHienTai || d.noiThuongTru || '';
+            c.soHS = d.soHoSo || '';
+            c.ds = d.__ds || ((typeof danhSachDoiTuong !== 'undefined' ? danhSachDoiTuong : []).filter(x => x.dienDoiTuong === TH_DIEN));
+            return c;
+        }
+        // khối "Mẫu Mxxx / Ban hành theo TT số …" ở lề trên trang đầu (Word: tiêu đề trang đầu)
+        function thMaMau(c, ma) {
+            const y0 = Math.max(0, (c.yMau || 13.1) - 13.1).toFixed(1), t = (x, m) => ndHang([{ w: c.cMau || 14.6 }, { w: 0, a: 'c', h: `<span style="font-size:${c.fMau || 6}pt">${x}</span>` }], { m: (m || '0') + ' -3cm 0 0', lh: '100%' });
+            return '<div class="mau-wrap">' + t('Mẫu ' + CD_O(ma), y0 + 'pt') + t('Ban hành theo TT số ' + CD_O(c.ch.thTTSo)) + '</div>';
+        }
+        const thDauCA = (c, kyHieu, o) => cdDauHC(c, Object.assign({ kyHieu, so: c.v.so, ngay: c.v.ngay }, o || {}));
+        const thDauUB = (c, kyHieu) => cdDauHC(c, { capTren: 'ỦY BAN NHÂN DÂN', donVi: c.tenUB, kyHieu, so: c.v.so, ngay: c.v.ngay });
+        const thKinhGui = s => `<p align="center" style="text-align:center;margin:0 0 6pt 0">Kính gửi: ${s}</p>`;
+        const thKyCA = (c, noiNhan) => ndKyPhai(noiNhan, [cdChucTruong(c)], c.ch.truongCA ? CD_O(c.ch.truongCA) : '', { ghi: thGhiKy });
+        const thKyUB = (c, noiNhan) => ndKyPhai(noiNhan, ['CHỦ TỊCH'], c.v.chuTich ? CD_O(c.v.chuTich) : '', { ghi: thGhiKy });
+        const thCanCuND = (c, dieu) => `Căn cứ ${dieu} ${CD_O(c.ch.thCanCu)};`;
+        // khối thông tin người chấp hành xong hình phạt tù (M169, M170, M171, M173, M174, M167)
+        function thKhoi(c, o) {
+            o = o || {}; const th = c.th;
+            let h = cdDong('Họ tên: ' + thHoa(c.hoTen) + '; Giới tính: ' + cdTr(c.gt, '……') + '; Ngày sinh: ' + cdTr(c.ngaySinh, '……/……/……'));
+            h += cdDong((o.noiVe ? 'Nơi về cư trú: ' : 'Nơi cư trú: ') + cdTr(c.cuTru));
+            if (o.cha !== false) h += cdDong('Con ông: ' + cdTr(th.cha) + ' và bà: ' + cdTr(th.me));
+            return h + cdDong(thNhanCHX(th) + ': ngày ' + thN(th.ngayCHX) + ', tại ' + cdTr(th.noiGiam));
+        }
+        const thNguoiGD = c => cdDong('Họ tên: ' + cdTr(c.th.nguoiGD)) + cdDong('Địa chỉ cư trú: ' + cdTr(c.th.diaChiGD)) + cdDong('Chức vụ, nghề nghiệp, nơi làm việc: ' + cdTr(c.th.chucVuGD));
+        const thQDPC = c => (c.th.soQDPC || c.th.ngayQDPC) ? CD_O(c.th.soQDPC || '……') + (c.th.ngayQDPC ? ', ngày ' + cdDMY(c.th.ngayQDPC) : '') : '………………………';
+        const thTHAHS = c => c.ch.thTHAHS || 'Cơ quan thi hành án hình sự Công an ……';
+
+        // --- bảng phân loại theo quý trong M165 (bảng dữ liệu của mẫu) ---
+        function thBangPhanLoai(c) {
+            const pl = (c.th.phanLoai || []).slice(), nam = {};
+            pl.forEach(x => { (nam[x.nam] = nam[x.nam] || { q: {}, gc: [] }); nam[x.nam].q[x.q] = x.loai; if (x.ghiChu) nam[x.nam].gc.push(x.ghiChu); });
+            let ys = Object.keys(nam).sort(); while (ys.length < 4) ys.push('');
+            const td = (t, al) => `<td${al ? ' align="center"' : ''}>${t || '&nbsp;'}</td>`;
+            return '<table class="luoi" border="1" cellspacing="0" cellpadding="3" width="100%"><tr><th width="16%">Năm</th><th width="14%">Quý I</th><th width="14%">Quý II</th><th width="14%">Quý III</th><th width="14%">Quý IV</th><th width="28%">Ghi chú</th></tr>' +
+                ys.map(y => '<tr>' + td(y ? CD_O(y) : '20……', 1) + [1, 2, 3, 4].map(q => td(y && nam[y] ? CD_O(nam[y].q[q] || '') : '', 1)).join('') + td(y && nam[y] ? CD_O(nam[y].gc.join('; ')) : '') + '</tr>').join('') + '</table>';
+        }
+        // loại (A/B/C/D) của một người trong quý q năm n: ưu tiên đúng quý; nếu chưa có thì lấy quý gần nhất trước đó
+        function thLoaiQuy(th, n, q) {
+            const pl = (th.phanLoai || []).filter(x => x.loai), k = n * 4 + q; let tot = null, kt = -1;
+            pl.forEach(x => { const kx = (+x.nam) * 4 + (+x.q); if (kx === k) { tot = x; kt = 1e9; } else if (kx < k && kx > kt) { tot = x; kt = kx; } });
+            return tot ? tot.loai : '';
+        }
+
+        // --- bảng danh sách M172 và sổ M175 ---
+        const thThC = (t, o) => `<th${o && o.rs ? ' rowspan="' + o.rs + '"' : ''}${o && o.cs ? ' colspan="' + o.cs + '"' : ''}${o && o.w ? ' width="' + o.w + '%"' : ''} align="center" valign="middle" style="font-size:9pt">${t}</th>`;
+        const thTdC = (t, al) => `<td${al ? ' align="center"' : ''} valign="top" style="font-size:9pt">${t || '&nbsp;'}</td>`;
+        const thHoTenCell = (x) => thHoa(x.hoTen) + (x.tenGoiKhac ? '<br>(' + CD_O(x.tenGoiKhac) + ')' : '');
+        const thChungNhan = th => [th.soCN ? 'Số ' + CD_O(th.soCN) : '', th.ngayCN ? 'ngày ' + cdDMY(th.ngayCN) : '', th.noiCapCN ? CD_O(th.noiCapCN) : ''].filter(Boolean).join(', ');
+        const thToiAn = th => [th.toiDanh ? CD_O(th.toiDanh) : '', th.anPhat ? CD_O(th.anPhat) : ''].filter(Boolean).join('<br>');
+        function thBangDS(nhom, ds) {
+            if (!ds.length) return '<p style="margin:0 0 3pt 0"><i>Không có.</i></p>';
+            const colTT = nhom === 'D' ? 'HÀNH VI VI PHẠM,<br>NƠI ĐANG QUẢN LÝ NGƯỜI TÁI PHẠM' : 'TÌNH TRẠNG<br>TÁI HÒA NHẬP CỘNG ĐỒNG';
+            let h = '<table class="luoi" border="1" cellspacing="0" cellpadding="3" width="100%"><tr>' + thThC('STT', { rs: 2, w: 4 }) + thThC('HỌ VÀ TÊN<br>(Tên khác)', { rs: 2, w: 12 }) + thThC('GIỚI<br>TÍNH', { rs: 2, w: 5 }) + thThC('NGÀY<br>SINH', { rs: 2, w: 8 }) + thThC('NƠI CƯ TRÚ', { rs: 2, w: 16 }) +
+                thThC('CHẤP HÀNH XONG HÌNH PHẠT TÙ', { cs: 3 }) + thThC(colTT, { rs: 2, w: 13 }) + thThC('GHI CHÚ', { rs: 2, w: 10 }) + '</tr><tr>' + thThC('Ngày tháng') + thThC('Chứng nhận<br>(Số, ngày, nơi cấp)') + thThC('Tội danh,<br>Án phạt') + '</tr><tr>' +
+                [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => thTdC('<i>' + n + '</i>', 1)).join('') + '</tr>';
+            ds.forEach((x, i) => { const th = x.th || {};
+                h += '<tr>' + thTdC(String(i + 1), 1) + thTdC(thHoTenCell(x)) + thTdC(CD_O(x.gioiTinh || ''), 1) + thTdC(thN(x.sinhNgay, ''), 1) + thTdC(CD_O(x.noiOHienTai || x.noiThuongTru || '')) + thTdC(cdDMY(th.ngayCHX), 1) + thTdC(thChungNhan(th)) + thTdC(thToiAn(th)) + thTdC(CD_O(th.tinhTrang || '')) + thTdC(CD_O(th.thongTinKhac || '')) + '</tr>'; });
+            if (!ds.length) h += '<tr>' + thTdC('&nbsp;') + thTdC('') + thTdC('') + thTdC('') + thTdC('') + thTdC('') + thTdC('') + thTdC('') + thTdC('') + thTdC('') + '</tr>';
+            return h + '</table>';
+        }
+        function thBangSo(ds) {
+            let h = '<table class="luoi" border="1" cellspacing="0" cellpadding="3" width="100%"><tr>' + thThC('STT', { rs: 2, w: 3.5 }) + thThC('HỌ VÀ TÊN<br>(Tên khác)', { rs: 2, w: 10 }) + thThC('SỐ CC/CCCD/<br>HỘ CHIẾU', { rs: 2, w: 8 }) + thThC('GIỚI<br>TÍNH', { rs: 2, w: 4 }) + thThC('NGÀY<br>SINH', { rs: 2, w: 7 }) + thThC('NƠI ĐKTT<br>NƠI VỀ CƯ TRÚ', { rs: 2, w: 13 }) +
+                thThC('CHẤP HÀNH XONG HÌNH PHẠT TÙ', { cs: 3 }) + thThC('KẾT THÚC TÁI HÒA NHẬP CỘNG ĐỒNG', { cs: 2 }) + thThC('GHI CHÚ', { rs: 2, w: 9.5 }) + '</tr><tr>' +
+                thThC('Ngày tháng năm') + thThC('Chứng nhận<br>(Số, ngày, nơi cấp)') + thThC('Tội danh,<br>Án phạt') + thThC('Ngày, trường hợp, văn bản căn cứ kết thúc') + thThC('Tóm tắt kết quả tái hòa nhập cộng đồng') + '</tr><tr>' +
+                [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(n => thTdC('<i>' + n + '</i>', 1)).join('') + '</tr>';
+            ds.forEach((x, i) => { const th = x.th || {};
+                const kt = [th.ngayKT ? cdDMY(th.ngayKT) : '', th.thKT ? CD_O(th.thKT) : '', th.vbKT ? CD_O(th.vbKT) + (th.soVBKT ? ' số ' + CD_O(th.soVBKT) : '') + (th.ngayVBKT ? ' ngày ' + cdDMY(th.ngayVBKT) : '') + (th.cqVBKT ? ' của ' + CD_O(th.cqVBKT) : '') : ''].filter(Boolean).join('<br>');
+                h += '<tr>' + thTdC(String(i + 1), 1) + thTdC(thHoTenCell(x)) + thTdC(CD_O(x.soDinhDanh || ''), 1) + thTdC(CD_O(x.gioiTinh || ''), 1) + thTdC(thN(x.sinhNgay, ''), 1) +
+                    thTdC(CD_O(x.noiThuongTru || '') + ((x.noiOHienTai && x.noiOHienTai !== x.noiThuongTru) ? '<br>' + CD_O(x.noiOHienTai) : (x.noiThuongTru ? '<br>(như trên)' : ''))) + thTdC(cdDMY(th.ngayCHX), 1) + thTdC(thChungNhan(th)) + thTdC(thToiAn(th)) + thTdC(kt) + thTdC(CD_O(th.tomTatKQ || '')) + thTdC(CD_O(th.chuY || '')) + '</tr>'; });
+            if (!ds.length) h += '<tr>' + [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(() => thTdC('&nbsp;')).join('') + '</tr>';
+            return h + '</table>';
+        }
+
+        // --- danh mục mẫu ---
+        const TH_KQ = ['', 'Đã được xóa án tích', 'Đã chết', 'Đã chuyển nơi cư trú khác', 'Tái phạm, bị bắt/khởi tố', 'Đã hết thời hạn theo dõi', 'Khác'];
+        const TH_MAU = [
+            { id: 'M164', ma: 'M164', cMau: 15.05, yMau: 58.1, fMau: 7, gd: 1, bo: 'TH', co: TH_CO, vien: true, boiCanh: thBoiCanh, khongSo: true, macNgay: c => c.th.ngayLapHS || cdHomNay(), ten: 'Bìa hồ sơ giúp đỡ người chấp hành xong hình phạt tù', truong: [],
+              build: c => { const th = c.th, c14 = s => `<p align="center" style="text-align:center;margin:0 0 3pt 0"><b style="font-size:14pt">${s}</b></p>`;
+                  const hang = (a, b) => ndHang([{ w: 10, h: a }, { w: 6, h: b }], { m: '0 0 6pt 0' });
+                  return thMaMau(c, 'M164') + cdQuocHieu() + '<p style="margin:0;font-size:16pt">&nbsp;</p>' + c14(CD_O(c.ch.capTren || '')) + c14(CD_O(c.ch.donVi)) + '<p style="margin:0;font-size:14pt">&nbsp;</p>' +
+                      `<p align="center" style="text-align:center;margin:0 0 3pt 0"><b>SỐ HỒ SƠ: ${cdTr(c.soHS, '…………………')}</b></p><p align="center" style="text-align:center;margin:0 0 3pt 0">Ngày lập hồ sơ: ${thN(c.v.ngay)}</p>` +
+                      '<p style="margin:0;font-size:28pt">&nbsp;</p>' + `<p align="center" style="text-align:center;margin:0 0 6pt 0;line-height:100%"><b style="font-size:44pt">HỒ SƠ</b></p>` +
+                      `<p align="center" style="text-align:center;margin:0;line-height:110%"><b style="font-size:18pt">GIÚP ĐỠ NGƯỜI CHẤP HÀNH XONG HÌNH PHẠT TÙ</b></p><p align="center" style="text-align:center;margin:0 0 6pt 0;line-height:110%"><b style="font-size:18pt">TÁI HÒA NHẬP CỘNG ĐỒNG</b></p><p style="margin:0;font-size:24pt">&nbsp;</p>` +
+                      hang('Họ tên: <b>' + thHoa(c.hoTen) + '</b>', 'Giới tính: ' + cdTr(c.gt, '……')) + hang('Họ tên khác: ' + cdTr(c.tenKhac, '…………'), 'Ngày sinh: ' + cdTr(c.ngaySinh, '……/……/……')) +
+                      cdDong('Nơi cư trú: ' + cdTr(c.cuTru)) + cdDong('Số CC/CCCD/Hộ chiếu: ' + cdTr(c.cccd, '…………………') + '; ngày cấp: ' + cdTr(c.ngayCap, '……/……/……') + '; nơi cấp: ' + cdTr(c.noiCap, '………')) +
+                      cdDong('Chấp hành xong án phạt/được đặc xá từ ngày: ' + thN(th.ngayCHX)) +
+                      cdDong('Tại: ' + cdTr(th.noiGiam)) + cdDong('Ngày kết thúc: ' + thN(th.ngayKT)) + cdDong('Trường hợp kết thúc: ' + cdTr(th.thKT)) +
+                      `<p style="text-align:left;margin:6pt 0 3pt 0"><b>Thông tin cần chú ý:</b></p>` + thNoiDung(th.chuY, 4); } },
+
+            { id: 'M165', ma: 'M165', cMau: 12.99, yMau: 27.1, gd: 1, bo: 'TH', co: TH_CO, boiCanh: thBoiCanh, khongSo: true, ten: 'Phiếu thông tin người chấp hành xong hình phạt tù',
+              truong: [cdText('thahs', 'Cơ quan THAHS Công an cấp tỉnh (nơi nhận)', c => thTHAHS(c), true)],
+              build: c => { const th = c.th;
+                  return thMaMau(c, 'M165') + ndDauVB({ kieu: 'cd', capTren: c.ch.capTren ? CD_O(c.ch.capTren) : '', donVi: CD_O(c.ch.donVi), so: '', ngay: '' }) +
+                      cdTieuDe('PHIẾU THÔNG TIN', 'NGƯỜI CHẤP HÀNH XONG HÌNH PHẠT TÙ', 0, true) +
+                      `<p align="center" style="text-align:center;margin:0 0 6pt 0">(Đối tượng: Chấp hành xong hình phạt tù; Số hồ sơ: ${cdTr(c.soHS, '………….')})</p>` +
+                      cdDong('1. Họ tên: <b>' + thHoa(c.hoTen) + '</b>') + cdDong('2. Tên gọi khác: ' + CD_O(c.tenKhac)) + cdDong('3. Giới tính: ' + cdTr(c.gt, '……') + '; 4. Ngày sinh: ' + cdTr(c.ngaySinh, '……/……/……')) +
+                      cdDong('5. Số CC/CCCD/Hộ chiếu: ' + cdTr(c.cccd, '…………………') + '; ngày cấp: ' + cdTr(c.ngayCap, '……/……/……') + '; nơi cấp: ' + cdTr(c.noiCap, '………')) +
+                      cdDong('6. Thông tin cư trú:') + cdDong('- Quê quán: ' + cdTr(th.queQuan)) + cdDong('- Nơi ĐKTT: ' + cdTr(c.thuongTru)) + cdDong('- Nơi cư trú hiện nay: ' + cdTr(c.cuTru)) +
+                      cdDong('7. Dân tộc: ' + cdTr(c.danToc, '………') + '; 8. Tôn giáo: ' + cdTr(c.tonGiao, '………') + '; 9. Học vấn: ' + cdTr(th.hocVan, '………')) +
+                      cdDong('10. Nghề nghiệp') + cdDong('- Nghề trước khi bị bắt: ' + cdTr(th.ngheTruoc)) + cdDong('- Nghề được học khi chấp hành án: ' + cdTr(th.ngheHoc)) +
+                      cdDong('11. Họ tên cha: ' + cdTr(th.cha, '…………') + '; Địa chỉ: ' + cdTr(th.diaChiCha)) + cdDong('12. Họ tên mẹ: ' + cdTr(th.me, '…………') + '; Địa chỉ: ' + cdTr(th.diaChiMe)) +
+                      cdDong('13. Họ tên vợ/chồng: ' + cdTr(th.voChong, '…………') + '; Địa chỉ: ' + cdTr(th.diaChiVC)) + cdDong('14. Các con: ' + cdTr(th.con)) + cdDong('15. Hoàn cảnh gia đình: ' + cdTr(th.hoanCanh)) +
+                      cdDong('16. Chấp hành xong án phạt tù/được đặc xá ngày ' + thN(th.ngayCHX) + ',') +
+                      cdDong('Chứng nhận CHXAPT/đặc xá số ' + cdTr(th.soCN, '………') + ', ngày ' + thN(th.ngayCN) + ';') + cdDong('Nơi cấp giấy: ' + cdTr(th.noiCapCN)) +
+                      cdDong('17. Hình phạt bổ sung, bồi thường dân sự, án phí và nghĩa vụ dân sự khác còn phải thực hiện: ' + cdTr(th.nghiaVu)) + cdDong('18. Ngày sẽ được xoá án tích: ' + thN(th.ngayXoaAn)) +
+                      cdDong('19. Quyết định phân công người trực tiếp giúp đỡ số: ' + cdTr(th.soQDPC, '………') + ', ngày ' + thN(th.ngayQDPC) + ';') + cdDong('Người trực tiếp giúp đỡ: ' + cdTr(th.nguoiGD)) + cdDong('Nơi cư trú: ' + cdTr(th.diaChiGD)) + cdDong('Chức vụ, cấp bậc, nghề nghiệp, nơi làm việc: ' + cdTr(th.chucVuGD)) +
+                      thTieuMuc('20. Phân loại:') + thBangPhanLoai(c) + '<p style="margin:0;font-size:6pt">&nbsp;</p>' +
+                      cdDong('21. Kết thúc giúp đỡ: Ngày tháng: ' + thN(th.ngayKT)) + cdDong('- Trường hợp kết thúc: ' + cdTr(th.thKT)) + cdDong('- Văn bản số: ' + cdTr(th.soVBKT, '………') + ' ngày ' + thN(th.ngayVBKT)) + cdDong('- Nơi cấp: ' + cdTr(th.cqVBKT)) +
+                      cdDong('22. Thông tin khác:') + thNoiDung(th.thongTinKhac, 3) +
+                      ndHang([{ w: 8 }, { w: 8, a: 'c', h: '<i>' + CD_O(c.ch.diaDanh) + ', ' + (c.v.ngay ? xsNgayChu(c.v.ngay) : 'ngày …… tháng …… năm ……') + '</i>' }], { m: '6pt 0 0 0', kn: 1 }) +
+                      cdKyCot([{ tieu: 'CÁN BỘ LẬP PHIẾU', ghi: '(Ký, ghi rõ cấp hàm, họ tên)', ten: c.ch.canBoTen }, { tieu: cdChucTruong(c), ghi: thGhiKy, ten: c.ch.truongCA }], 60) +
+                      `<p style="text-align:left;margin:6pt 0 0 0;font-size:12pt"><b><i>Nơi nhận:</i></b></p><p style="text-align:left;margin:0;font-size:11pt">- Cơ quan THAHS Công an: ${CD_O(c.v.thahs || thTHAHS(c))};</p><p style="text-align:left;margin:0;font-size:11pt">- Lưu: Hồ sơ giúp đỡ người CHXHPT.</p>`; } },
+
+            { id: 'M166', ma: 'M166', cMau: 13.41, yMau: 25.6, gd: 1, bo: 'TH', co: TH_CO, boiCanh: thBoiCanh, kyHieu: 'TB', ten: 'Thông báo về thay đổi thông tin địa chỉ cư trú của phạm nhân sắp chấp hành xong hình phạt tù',
+              truong: [cdText('kinhGui', 'Kính gửi (trại giam / cơ quan THAHS)', c => thTHAHS(c), true), cdText('soTB', 'Thông báo nhận được: số', () => ''), cdDate('ngayTB', 'Thông báo nhận được: ngày', () => ''), cdText('coQuanTB', 'Do cơ quan nào gửi', c => thTHAHS(c), true),
+                  cdText('dangCH', 'Đang chấp hành án phạt tù tại', c => c.th.noiGiam || '', true), cdText('noiTB', 'Thông báo về cư trú tại', () => '', true), cdArea('ketQua', 'Kết quả xác minh (nêu rõ tình trạng cư trú, đã thay đổi địa chỉ hay đã chuyển nơi cư trú)', () => '')],
+              build: c => thMaMau(c, 'M166') + thDauCA(c, 'TB-' + c.maCa) + cdTieuDe('THÔNG BÁO', 'Về thay đổi thông tin địa chỉ về cư trú của phạm nhân sắp chấp hành xong hình phạt tù') + thKinhGui(cdTr(c.v.kinhGui)) +
+                  cdP(`${CD_O(c.ca)} nhận được Thông báo số: ${cdTr(c.v.soTB, '………')} ngày ${thN(c.v.ngayTB)} của ${cdTr(c.v.coQuanTB)} về trường hợp phạm nhân sắp chấp hành xong hình phạt tù sau:`) +
+                  cdDong('Họ tên: ' + thHoa(c.hoTen) + '; Giới tính: ' + cdTr(c.gt, '……') + '; Ngày sinh: ' + cdTr(c.ngaySinh, '……/……/……')) + cdDong('Nơi ĐKTT: ' + cdTr(c.thuongTru)) + cdDong('Đang chấp hành án phạt tù tại: ' + cdTr(c.v.dangCH)) + cdDong('Thông báo về cư trú tại: ' + cdTr(c.v.noiTB)) +
+                  cdP(`${CD_O(c.ca)} đã kiểm tra, xác minh thông tin về cư trú đối với trường hợp trên.`) + thTieuMuc('* Kết quả:') + thNoiDung(c.v.ketQua, 4) +
+                  cdP(`${CD_O(c.ca)} thông báo để ${cdTr(c.v.kinhGui)} xử lý, giải quyết theo quy định./.`) + thKyCA(c, thNoiNhan('Như trên')) },
+
+            { id: 'M167', ma: 'M167', cMau: 13.41, yMau: 29.7, gd: 1, bo: 'TH', co: TH_CO, boiCanh: thBoiCanh, kyHieu: 'BC', ten: 'Báo cáo về người chấp hành xong hình phạt tù không trình diện',
+              truong: [cdText('kinhGui', 'Kính gửi (cơ quan THAHS Công an cấp tỉnh)', c => thTHAHS(c), true), cdText('thucHien', 'Thực hiện (văn bản/chứng nhận làm căn cứ tiếp nhận)', c => 'Chứng nhận chấp hành xong án phạt tù số ' + (c.th.soCN || '……') + ' ngày ' + (c.th.ngayCN ? cdDMY(c.th.ngayCN) : '……/……/……'), true),
+                  cdArea('chiTiet', 'Thông tin cụ thể về việc không trình diện đúng thời hạn', () => ''), cdArea('bienPhap', 'Các công việc, biện pháp đã xử lý', () => ''), cdArea('deXuat', 'Đề xuất', () => '')],
+              build: c => thMaMau(c, 'M167') + thDauCA(c, 'BC-' + c.maCa) + cdTieuDe('BÁO CÁO', 'Về người chấp hành xong hình phạt tù không trình diện') + thKinhGui(cdTr(c.v.kinhGui)) +
+                  cdP(`Thực hiện ${cdTr(c.v.thucHien)}, ${CD_O(c.ca)} thực hiện việc tiếp nhận người chấp hành xong hình phạt tù sau:`) + cdDong('Họ tên: ' + thHoa(c.hoTen) + '; Giới tính: ' + cdTr(c.gt, '……') + '; Ngày sinh: ' + cdTr(c.ngaySinh, '……/……/……')) +
+                  cdDong('Nơi về cư trú: ' + cdTr(c.cuTru)) + cdDong('Con ông: ' + cdTr(c.th.cha) + ' và bà: ' + cdTr(c.th.me)) + cdDong(thNhanCHX(c.th) + ': ngày ' + thN(c.th.ngayCHX) + ', tại ' + cdTr(c.th.noiGiam)) +
+                  thTieuMuc('* Kết quả:') + cdP(`Người chấp hành xong án phạt tù/được đặc xá ${thHoa(c.hoTen)} không đến trình diện đúng thời hạn theo quy định.`) + thNoiDung(c.v.chiTiet, 2) +
+                  thTieuMuc('* Các công việc, biện pháp đã xử lý:') + thNoiDung(c.v.bienPhap, 3) + thTieuMuc('* Đề xuất:') + thNoiDung(c.v.deXuat, 3) +
+                  cdP(`${CD_O(c.ca)} báo cáo ${cdTr(c.v.kinhGui)} nắm và xử lý, giải quyết./.`) + thKyCA(c, thNoiNhan('Như trên')) },
+
+            { id: 'M168', ma: 'M168', cMau: 13.61, yMau: 37.9, gd: 1, bo: 'TH', co: TH_CO, boiCanh: thBoiCanh, khongSo: true, ten: 'Biên bản làm việc với người chấp hành xong hình phạt tù',
+              truong: [cdTime('gio', 'Hồi (giờ bắt đầu)', () => ''), cdText('diaDiem', 'Tại (địa điểm làm việc)', c => 'trụ sở ' + c.ca + (c.ch.truSo ? ', ' + c.ch.truSo : ''), true), cdArea('thanhPhan', 'Thành phần khác tham gia (mỗi người một dòng, VD: Ông A – Đại diện UBND phường)', () => ''),
+                  cdArea('nguyenVong', '1. Nguyện vọng của người chấp hành xong hình phạt tù', () => ''), cdArea('tuVan', '2. Nội dung tư vấn, hỗ trợ pháp lý và các biện pháp hỗ trợ khác', () => ''), cdArea('camKet', '3. Cam kết của người chấp hành xong hình phạt tù', () => ''), cdTime('gioXong', 'Lập xong vào hồi', () => '')],
+              build: c => { const th = c.th, tp = String(c.v.thanhPhan || '').split(/\r?\n/).filter(x => x.trim());
+                  const dsTP = tp.length ? tp.map((x, i) => cdDong((3 + i) + ') ' + CD_O(x.trim()) + (i === tp.length - 1 ? '.' : ';'))).join('') : cdDong('3) ………………………………………………………………;') + cdDong('4) ………………………………………………………………….');
+                  return thMaMau(c, 'M168') + cdQuocHieu() + cdTieuDe('BIÊN BẢN', 'Làm việc với người chấp hành xong hình phạt tù') +
+                      cdP(`Hôm nay, vào hồi ${cdGio(c.v.gio)} ngày ${thN(c.v.ngay)} tại ${cdTr(c.v.diaDiem)}.`) + cdPL('Chúng tôi gồm:') +
+                      cdDong('1) ' + cdTr(c.ch.canBoTen, '………………') + (c.ch.capBac ? ', ' + CD_O(c.ch.capBac) : '') + (c.ch.chucVu ? ', ' + CD_O(c.ch.chucVu) : '')) + cdDong('Đại diện ' + CD_O(c.ca) + ';') +
+                      cdDong('2) Người chấp hành xong hình phạt tù: ' + thHoa(c.hoTen) + ';') + dsTP +
+                      cdP('Tiến hành lập biên bản ghi nhận làm việc với người chấp hành xong hình phạt tù đối với trường hợp sau:') +
+                      cdDong('Họ tên: ' + thHoa(c.hoTen)) + cdDong('Giới tính: ' + cdTr(c.gt, '……') + '; Ngày sinh: ' + cdTr(c.ngaySinh, '……/……/……')) + cdDong('Nơi ĐKTT: ' + cdTr(c.thuongTru)) + cdDong('Nơi cư trú hiện nay: ' + (c.cuTru && c.cuTru === c.thuongTru ? '(như trên)' : cdTr(c.cuTru))) +
+                      cdDong('Chấp hành xong hình phạt tù từ ngày ' + thN(th.ngayCHX) + ', theo Chứng nhận chấp hành xong án phạt tù số ' + cdTr(th.soCN, '………') + ', ngày ' + thN(th.ngayCN) + ' của ' + cdTr(th.noiCapCN) + '.') +
+                      `<p align="center" style="text-align:center;margin:6pt 0 3pt 0" class="kn"><b>NỘI DUNG</b></p>` + thTieuMuc('1. Ghi nhận nguyện vọng của người chấp hành xong hình phạt tù') + thNoiDung(c.v.nguyenVong, 5) +
+                      thTieuMuc('2. Thực hiện tư vấn, hỗ trợ pháp lý và các biện pháp hỗ trợ khác đối với người chấp hành xong hình phạt tù') + thNoiDung(c.v.tuVan, 5) + thTieuMuc('3. Cam kết của người chấp hành xong hình phạt tù') + thNoiDung(c.v.camKet, 4) +
+                      cdP(`Biên bản lập xong vào hồi ${cdGio(c.v.gioXong)} cùng ngày; đã đọc cho mọi người cùng nghe, thống nhất, không có ý kiến gì khác và ký tên dưới đây./.`) +
+                      cdKyCot([{ tieu: 'NGƯỜI CHẤP HÀNH XONG<br>HÌNH PHẠT TÙ', ghi: '(Ký, ghi rõ họ tên)', ten: c.hoTen }, { tieu: 'CÁN BỘ LÀM VIỆC', ghi: '(Ký, ghi rõ họ tên)', ten: c.ch.canBoTen }], 60) +
+                      `<p style="text-align:left;margin:6pt 0 0 0;font-size:12pt"><b><i>Nơi nhận:</i></b></p><p style="text-align:left;margin:0;font-size:11pt">- Lưu: Hồ sơ giúp đỡ người CHXHPT.</p>`; } },
+
+            { id: 'M169', ma: 'M169', cMau: 13.83, yMau: 29.0, gd: 2, bo: 'TH', co: TH_CO, boiCanh: thBoiCanh, kyHieu: 'BC-ĐX', ten: 'Báo cáo đề xuất phân công giúp đỡ người chấp hành xong hình phạt tù',
+              truong: [cdText('canCu', 'Căn cứ', c => 'Điều 13 ' + c.ch.thCanCu, true)],
+              build: c => thMaMau(c, 'M169') + thDauCA(c, 'BC-ĐX') + cdTieuDe('BÁO CÁO ĐỀ XUẤT', 'Về phân công thực hiện giúp đỡ người chấp hành xong hình phạt tù') + thKinhGui('Chủ tịch ' + CD_O(c.ubndDayDu)) +
+                  cdP(`Căn cứ ${CD_O(c.v.canCu)};`) + cdP(`${CD_O(c.ca)}, thành phố ${cdTr(c.ch.tp)} báo cáo và đề nghị Chủ tịch ${CD_O(c.ubnd)} về phân công cá nhân trực tiếp giúp đỡ người chấp hành xong hình phạt tù sau:`) +
+                  thKhoi(c) + cdDong('- Người giúp đỡ:') + thNguoiGD(c) + cdP(`Đề nghị Chủ tịch ${CD_O(c.ubnd)} ký Quyết định phân công cá nhân thực hiện giúp đỡ đối với người chấp hành xong hình phạt tù trên./.`) + thKyCA(c, thNoiNhan('Như trên')) },
+
+            { id: 'M170', ma: 'M170', cMau: 13.92, yMau: 28.4, gd: 2, bo: 'TH', co: TH_CO, boiCanh: thBoiCanh, kyHieu: 'QĐ-UBND', ten: 'Quyết định phân công người trực tiếp giúp đỡ người chấp hành xong hình phạt tù',
+              truong: [cdText('canCu', 'Căn cứ', c => 'Điều 30 ' + c.ch.thCanCu, true), cdText('soBC', 'Báo cáo đề xuất của Công an: số', c => c.th.soBCDX || ''), cdDate('ngayBC', 'Báo cáo đề xuất của Công an: ngày', c => c.th.ngayBCDX || ''), cdSel('xungGD', 'Người được phân công', ['Ông', 'Bà'], c => c.th.gtGD === 'Nữ' ? 'Bà' : 'Ông'), cdText('chuTich', 'Họ tên Chủ tịch UBND (người ký)', c => c.ch.thChuTich || '')],
+              build: c => thMaMau(c, 'M170') + thDauUB(c, 'QĐ-UBND') + cdTieuDe('QUYẾT ĐỊNH', 'Về phân công người trực tiếp giúp đỡ người chấp hành xong hình phạt tù') + `<p align="center" style="text-align:center;margin:0"><b>CHỦ TỊCH</b></p><p align="center" style="text-align:center;margin:0 0 6pt 0"><b>${CD_O(c.ubnd.toUpperCase())}</b></p>` +
+                  cdP(`Căn cứ ${CD_O(c.v.canCu)};`) + cdP(`Theo đề nghị của Trưởng ${CD_O(c.ca)}, tại Báo cáo đề xuất số ${cdTr(c.v.soBC, '…………')}/BC-ĐX ngày ${thN(c.v.ngayBC, '……/……/……')},`) + `<p align="center" style="text-align:center;margin:3pt 0"><b>QUYẾT ĐỊNH:</b></p>` +
+                  cdP('<b>Điều 1.</b> Phân công người có tên sau:') + cdDong(CD_O(c.v.xungGD || 'Ông') + ': ' + thHoa(c.th.nguoiGD) + '; Ngày sinh: ' + cdTr(c.th.ngaySinhGD ? cdDMY(c.th.ngaySinhGD) : '', '……/……/……')) + cdDong('Nơi cư trú: ' + cdTr(c.th.diaChiGD)) + cdDong('Chức vụ, nghề nghiệp, nơi làm việc: ' + cdTr(c.th.chucVuGD)) +
+                  cdDong('Có trách nhiệm thực hiện giúp đỡ người chấp hành xong hình phạt tù sau đây:') + thKhoi(c) + cdDong('* Thời gian thực hiện giúp đỡ từ ngày ' + thN(c.th.ngayBD) + ' đến khi kết thúc việc giúp đỡ hoặc có quyết định thay thế.') +
+                  cdP(`<b>Điều 2.</b> Cá nhân có tên tại Điều 1 có trách nhiệm thực hiện các biện pháp để động viên, giúp đỡ ${thHoa(c.hoTen)} tái hòa nhập cộng đồng.`) +
+                  cdP(`<b>Điều 3.</b> Quyết định này có hiệu lực kể từ ngày ký. ${CD_O(c.ca)} và những người có tên tại Điều 1 chịu trách nhiệm thi hành Quyết định này./.`) + thKyUB(c, thNoiNhan('Như Điều 3')) },
+
+            { id: 'M171', ma: 'M171', cMau: 13.06, yMau: 26.7, gd: 2, bo: 'TH', co: TH_CO, boiCanh: thBoiCanh, khongSo: true, ten: 'Báo cáo về kết quả giúp đỡ người chấp hành xong hình phạt tù (quý)',
+              truong: [cdDate('tuNgay', 'Báo cáo từ ngày', () => ''), cdDate('denNgay', 'đến ngày', () => ''), cdText('nguoiBC', 'Họ tên người báo cáo (người được phân công giúp đỡ)', c => c.th.nguoiGD || ''), cdText('diaChiBC', 'Nơi cư trú của người báo cáo', c => c.th.diaChiGD || '', true), cdText('chucVuBC', 'Chức vụ, nghề nghiệp, nơi làm việc', c => c.th.chucVuGD || '', true),
+                  cdText('soQD', 'Quyết định phân công: số', c => c.th.soQDPC || ''), cdDate('ngayQD', 'Quyết định phân công: ngày', c => c.th.ngayQDPC || ''), cdArea('noiDung', '1. Những nội dung, công việc đã thực hiện giúp đỡ', () => ''), cdArea('nhanXet', '2. Nhận xét, đánh giá về kết quả tái hòa nhập cộng đồng', () => ''),
+                  cdArea('phuongHuong', '3. Phương hướng, biện pháp', () => ''), cdArea('deXuat', '4. Ý kiến đề xuất', () => ''), cdArea('danhGia', 'Ý kiến của Công an — 1. Đánh giá chung về việc thực hiện và kết quả giúp đỡ', () => ''), cdSel('loai', 'Ý kiến của Công an — 2. Phân loại', ['', 'A', 'B', 'C', 'D'], () => ''), cdArea('danhGia2', 'Đánh giá, phân loại (nội dung)', () => '')],
+              build: c => thMaMau(c, 'M171') + cdQuocHieu() + cdTieuDe('BÁO CÁO', 'Về kết quả giúp đỡ người chấp hành xong hình phạt tù').replace('<p style="margin:0;font-size:14pt;line-height:100%">&nbsp;</p>', '') +
+                  `<p align="center" style="text-align:center;margin:0 0 6pt 0">(Từ ngày ${thN(c.v.tuNgay)} đến ngày ${thN(c.v.denNgay)})</p>` + thKinhGui(CD_O(c.ubnd) + ', thành phố ' + cdTr(c.ch.tp)) +
+                  cdP('Tên tôi là: ' + cdTr(c.v.nguoiBC)) + cdDong('Nơi cư trú: ' + cdTr(c.v.diaChiBC)) + cdDong('Chức vụ, nghề nghiệp và nơi làm việc: ' + cdTr(c.v.chucVuBC)) +
+                  cdP(`Tại Quyết định số ${cdTr(c.v.soQD, '………')}/QĐ-UBND, ngày ${thN(c.v.ngayQD)}, Chủ tịch ${CD_O(c.ubnd)} đã phân công tôi có trách nhiệm trực tiếp giúp đỡ người chấp hành xong hình phạt tù sau:`) + thKhoi(c) +
+                  cdP('Tôi báo cáo, nhận xét về thực hiện giúp đỡ đối với người chấp hành xong hình phạt tù như sau:') +
+                  thTieuMuc('1. Những nội dung, công việc đã thực hiện giúp đỡ') + thNoiDung(c.v.noiDung, 4) + thTieuMuc('2. Nhận xét, đánh giá về kết quả tái hòa nhập cộng đồng của người chấp hành xong hình phạt tù') + thNoiDung(c.v.nhanXet, 4) +
+                  thTieuMuc('3. Phương hướng, biện pháp:') + thNoiDung(c.v.phuongHuong, 3) + thTieuMuc('4. Ý kiến đề xuất:') + thNoiDung(c.v.deXuat, 3) +
+                  cdP(`Tôi xin báo cáo ${CD_O(c.ubnd)} để có biện pháp giúp đỡ người chấp hành xong hình phạt tù tái hòa nhập cộng đồng./.`) +
+                  ndHang([{ w: 8 }, { w: 8, a: 'c', h: '<i>' + CD_O(c.ch.diaDanh) + ', ' + (c.v.ngay ? xsNgayChu(c.v.ngay) : 'ngày …… tháng …… năm ……') + '</i>' }], { m: '6pt 0 0 0', kn: 1 }) + ndKyPhai(null, ['NGƯỜI BÁO CÁO'], c.v.nguoiBC ? CD_O(c.v.nguoiBC) : '', { ghi: '(Ký, ghi rõ họ tên)' }) +
+                  `<p align="center" style="text-align:center;margin:6pt 0 3pt 0" class="kn"><b>Ý KIẾN CỦA ${CD_O(c.ca.toUpperCase())}</b></p>` + thTieuMuc('1. Đánh giá chung về việc thực hiện và kết quả giúp đỡ:') + thNoiDung(c.v.danhGia, 3) +
+                  thTieuMuc('2. Đánh giá và phân loại người chấp hành xong hình phạt tù:') + (c.v.loai ? cdDong('Phân loại: <b>Nhóm ' + CD_O(c.v.loai) + '</b>') : '') + thNoiDung(c.v.danhGia2, c.v.loai ? 1 : 2) + thKyCA(c, thNoiNhan('Như trên')) },
+
+            { id: 'M172', ma: 'M172', cMau: 23.5, yMau: 26.0, gd: 4, bo: 'TH', co: TH_CO, ngang: true, boiCanh: thBoiCanh, kyHieu: 'DS-THNCĐ', ten: 'Danh sách phân loại người chấp hành xong hình phạt tù (theo quý)',
+              truong: [cdSel('quy', 'Quý', ['1', '2', '3', '4'], () => String(Math.floor(new Date().getMonth() / 3) + 1)), cdText('nam', 'Năm', () => String(new Date().getFullYear())), cdDate('denNgay', 'Tính đến ngày', () => cdHomNay()), cdText('kinhGui', 'Kính gửi (cơ quan THAHS Công an cấp tỉnh)', c => thTHAHS(c), true), cdText('canCu', 'Căn cứ', c => 'Thông tư số 121/2026/TT-BCA của Bộ trưởng Bộ Công an quy định về phân loại người chấp hành xong hình phạt tù', true)],
+              build: c => {
+                  const q = parseInt(c.v.quy, 10) || 1, n = parseInt(c.v.nam, 10) || new Date().getFullYear();
+                  const ds = c.ds.filter(x => !((x.th || {}).ngayKT));
+                  const nh = { A: [], B: [], C: [], D: [] }, chua = [];
+                  ds.forEach(x => { const l = thLoaiQuy(x.th || {}, n, q); if (nh[l]) nh[l].push(x); else chua.push(x); });
+                  const dx = ds.filter(x => (x.th || {}).loaiCHX === 'Đặc xá').length, tong = ds.length;
+                  const hdr = thMaMau(c, 'M172') + thDauCA(c, 'DS-THNCĐ') + cdTieuDe('DANH SÁCH', 'Phân loại người chấp hành xong hình phạt tù Quý ' + q + ' năm ' + n, 0, true) + `<p align="center" style="text-align:center;margin:0 0 6pt 0">(Tính đến ngày ${thN(c.v.denNgay)})</p>` + thKinhGui(cdTr(c.v.kinhGui));
+                  let h = hdr + cdP(`Căn cứ ${cdTr(c.v.canCu)}, ${CD_O(c.ca)} báo cáo kết quả rà soát người chấp hành xong hình phạt tù Quý ${q}/${n} như sau:`) +
+                      cdP(`Tổng số đang quản lý: ${tong} người (CHXAPT: ${tong - dx} người, đặc xá: ${dx} người). Nhóm A: ${nh.A.length} người; Nhóm B: ${nh.B.length} người; Nhóm C: ${nh.C.length} người; Nhóm D: ${nh.D.length} người. Danh sách cụ thể như sau:`);
+                  ['A', 'B', 'C', 'D'].forEach((g, i) => { h += thTieuMuc((i + 1) + '. Nhóm ' + g + '. Tổng số: ' + nh[g].length + ' người') + thBangDS(g, nh[g]) + '<p style="margin:0;font-size:4pt">&nbsp;</p>'; });
+                  if (chua.length) h += cdPL('<i>Chưa phân loại trong quý này (' + chua.length + ' người): ' + chua.map(x => CD_O(x.hoTen)).join('; ') + '.</i>');
+                  return h + cdKyCot([{ tieu: 'CÁN BỘ LẬP DANH SÁCH', ghi: '(Ký, ghi rõ họ tên)', ten: c.ch.canBoTen }, { tieu: cdChucTruong(c), ghi: '(Ký tên, đóng dấu)', ten: c.ch.truongCA }], 60, null, false, 25.7); } },
+
+            { id: 'M173', ma: 'M173', cMau: 13.67, yMau: 27.5, gd: 3, bo: 'TH', co: TH_CO, boiCanh: thBoiCanh, kyHieu: 'BC-ĐX', ten: 'Báo cáo đề xuất kết thúc giúp đỡ người chấp hành xong hình phạt tù',
+              truong: [cdText('canCu', 'Căn cứ', c => 'Điều 13 ' + c.ch.thCanCu, true), cdSel('thKT', 'Trường hợp kết thúc', TH_KQ, c => c.th.thKT || ''), cdText('thKTkhac', 'Trường hợp kết thúc (ghi tay nếu chọn "Khác")', () => '', true), cdText('vbKT', 'Căn cứ kết thúc: tên văn bản', c => c.th.vbKT || '', true), cdText('soVB', 'Số văn bản', c => c.th.soVBKT || ''), cdDate('ngayVB', 'Ngày văn bản', c => c.th.ngayVBKT || ''), cdText('cqVB', 'Cơ quan ban hành văn bản', c => c.th.cqVBKT || '', true)],
+              build: c => thMaMau(c, 'M173') + thDauCA(c, 'BC-ĐX') + cdTieuDe('BÁO CÁO ĐỀ XUẤT', 'Về việc kết thúc thực hiện giúp đỡ người chấp hành xong hình phạt tù') + thKinhGui('Chủ tịch ' + CD_O(c.ubnd)) +
+                  cdP(`Căn cứ ${CD_O(c.v.canCu)};`) + cdP(`${CD_O(c.ca)} báo cáo và đề nghị Chủ tịch ${CD_O(c.ubnd)} quyết định kết thúc thực hiện giúp đỡ đối với người chấp hành xong hình phạt tù sau:`) +
+                  thKhoi(c) + cdDong('Quyết định phân công thực hiện giúp đỡ số: ' + thQDPC(c)) + cdDong('Người giúp đỡ: ' + cdTr(c.th.nguoiGD)) +
+                  cdDong('Trường hợp kết thúc: ' + (c.v.thKT === 'Khác' ? cdTr(c.v.thKTkhac) : cdTr(c.v.thKT))) + cdDong('Căn cứ kết thúc: ' + cdTr(c.v.vbKT) + ', số ' + cdTr(c.v.soVB, '………') + ' ngày ' + thN(c.v.ngayVB) + ';') + cdDong('của ' + cdTr(c.v.cqVB)) +
+                  cdP(`${CD_O(c.ca)} báo cáo, đề nghị đồng chí Chủ tịch ${CD_O(c.ubnd)} ký Quyết định kết thúc thực hiện giúp đỡ đối với người chấp hành xong hình phạt tù trên./.`) + thKyCA(c, thNoiNhan('Như trên')) },
+
+            { id: 'M174', ma: 'M174', cMau: 13.08, yMau: 26.6, gd: 3, bo: 'TH', co: TH_CO, boiCanh: thBoiCanh, kyHieu: 'QĐ-UBND', ten: 'Quyết định kết thúc thực hiện giúp đỡ người chấp hành xong hình phạt tù',
+              truong: [cdText('canCu', 'Căn cứ', c => 'Điều 13 ' + c.ch.thCanCu, true), cdText('soBC', 'Báo cáo đề xuất của Công an: số', c => c.th.soBCKT || ''), cdDate('ngayBC', 'Báo cáo đề xuất của Công an: ngày', c => c.th.ngayBCKT || ''), cdDate('ngayKT', 'Kết thúc giúp đỡ kể từ ngày', c => c.th.ngayKT || cdHomNay()), cdSel('thKT', 'Trường hợp kết thúc', TH_KQ, c => c.th.thKT || ''), cdText('thKTkhac', 'Trường hợp kết thúc (ghi tay nếu chọn "Khác")', () => '', true), cdText('chuTich', 'Họ tên Chủ tịch UBND (người ký)', c => c.ch.thChuTich || '')],
+              build: c => thMaMau(c, 'M174') + thDauUB(c, 'QĐ-UBND') + cdTieuDe('QUYẾT ĐỊNH', 'Về việc kết thúc thực hiện giúp đỡ người chấp hành xong hình phạt tù') + `<p align="center" style="text-align:center;margin:0"><b>CHỦ TỊCH</b></p><p align="center" style="text-align:center;margin:0 0 6pt 0"><b>${CD_O(c.ubnd.toUpperCase())}</b></p>` +
+                  cdP(`Căn cứ ${CD_O(c.v.canCu)};`) + cdP(`Theo đề nghị của Trưởng ${CD_O(c.ca)}, tại Báo cáo số ${cdTr(c.v.soBC, '………')}/BC-ĐX ngày ${thN(c.v.ngayBC)},`) + `<p align="center" style="text-align:center;margin:3pt 0"><b>QUYẾT ĐỊNH:</b></p>` +
+                  cdP(`<b>Điều 1.</b> Kết thúc việc thực hiện giúp đỡ người chấp hành xong hình phạt tù, kể từ ngày ${thN(c.v.ngayKT)} đối với trường hợp sau:`) + thKhoi(c) + cdDong('Quyết định phân công người trực tiếp giúp đỡ số: ' + thQDPC(c)) + cdDong('Người giúp đỡ: ' + cdTr(c.th.nguoiGD)) +
+                  cdDong('Trường hợp kết thúc: ' + (c.v.thKT === 'Khác' ? cdTr(c.v.thKTkhac) : cdTr(c.v.thKT))) +
+                  cdP(`<b>Điều 2.</b> Quyết định này có hiệu lực kể từ ngày ký. ${CD_O(c.ca)} và người có tên tại Điều 1 chịu trách nhiệm thi hành Quyết định này./.`) + thKyUB(c, thNoiNhan('Như Điều 2')) },
+
+            { id: 'M175', ma: 'M175', cMau: 24.0, yMau: 39.3, fMau: 8, gd: 4, bo: 'TH', co: TH_CO, ngang: true, boiCanh: thBoiCanh, khongSo: true, ten: 'Sổ theo dõi người chấp hành xong hình phạt tù',
+              truong: [cdText('quyen', 'Quyển số', () => '01'), cdDate('tuNgay', 'Từ ngày', () => ''), cdDate('denNgay', 'Đến ngày', () => ''), cdText('soDK', 'Số đăng ký', () => ''), cdText('soLT', 'Số lưu trữ', () => ''), cdChk('loc', 'Chỉ liệt kê người có ngày chấp hành xong trong khoảng Từ ngày – Đến ngày', () => false)],
+              build: c => {
+                  let ds = c.ds.slice().sort((a, b) => String((a.th || {}).ngayCHX || '').localeCompare(String((b.th || {}).ngayCHX || '')) || String(a.hoTen || '').localeCompare(String(b.hoTen || ''), 'vi'));
+                  if (c.v.loc && (c.v.tuNgay || c.v.denNgay)) ds = ds.filter(x => { const t = (x.th || {}).ngayCHX || ''; return (!c.v.tuNgay || t >= c.v.tuNgay) && (!c.v.denNgay || t <= c.v.denNgay); });
+                  const qh = (t) => ndHang([{ w: 15, h: '' }, { w: 10.7, h: t }], { m: '0 0 3pt 0' });
+                  const bia = thMaMau(c, 'M175') + '<p align="center" style="text-align:left;margin:0"><b>BỘ CÔNG AN</b></p><p style="text-align:left;margin:0"><b>' + CD_O(c.ch.capTren) + '</b></p><p style="text-align:left;margin:0 0 3pt 0"><b>' + CD_O(c.ch.donVi) + '</b></p><p style="margin:0;font-size:60pt">&nbsp;</p>' +
+                      `<p align="center" style="text-align:center;margin:0;line-height:110%"><b style="font-size:28pt">SỔ THEO DÕI</b></p><p align="center" style="text-align:center;margin:0 0 6pt 0;line-height:110%"><b style="font-size:20pt">NGƯỜI CHẤP HÀNH XONG HÌNH PHẠT TÙ</b></p><p style="margin:0;font-size:50pt">&nbsp;</p>` +
+                      qh('<b>QUYỂN SỐ: ' + cdTr(c.v.quyen, '…') + '</b>') + qh('- Từ ngày: ' + thN(c.v.tuNgay)) + qh('- Đến ngày: ' + thN(c.v.denNgay)) + qh('- Số đăng ký: ' + cdTr(c.v.soDK, '…')) + qh('- Số lưu trữ: ' + cdTr(c.v.soLT, '…'));
+                  return bia + '<p style="page-break-before:always;margin:0;font-size:2pt">&nbsp;</p>' + `<p align="center" style="text-align:center;margin:0 0 3pt 0"><b style="font-size:16pt">SỔ THEO DÕI NGƯỜI CHẤP HÀNH XONG HÌNH PHẠT TÙ</b></p>` +
+                      `<p align="center" style="text-align:center;margin:0 0 6pt 0;font-size:11pt">(Quyển số ${cdTr(c.v.quyen, '…')}; từ ngày ${thN(c.v.tuNgay)} đến ngày ${thN(c.v.denNgay)})</p>` + thBangSo(ds); } }
+        ];
+        const TH_GD = { 1: '1. Tiếp nhận, lập hồ sơ', 2: '2. Phân công và theo dõi giúp đỡ', 3: '3. Kết thúc giúp đỡ', 4: '4. Danh sách, sổ theo dõi (toàn khu vực)' };
+        DT_BO_MAU[TH_DIEN] = { ten: 'Giúp đỡ người chấp hành xong hình phạt tù tái hòa nhập cộng đồng', mau: TH_MAU, gd: TH_GD };
+
+        // ================== NHẬP LIỆU: KHU VỰC "TÁI HÒA NHẬP CỘNG ĐỒNG" TRÊN HỒ SƠ KV3 ==================
+        const TH_TRUONG = [
+            ['--', 'I. Chấp hành án & giấy chứng nhận'],
+            ['loaiCHX', 'Loại', 'sel', ['', 'Chấp hành xong án phạt tù', 'Đặc xá']], ['ngayCHX', 'Ngày chấp hành xong án/được đặc xá', 'date'], ['noiGiam', 'Nơi chấp hành án (trại giam, trại tạm giam…)', 'text', 'r'],
+            ['toiDanh', 'Tội danh', 'text'], ['anPhat', 'Án phạt (mức án)', 'text'], ['soCN', 'Số giấy chứng nhận CHXAPT/đặc xá', 'text'], ['ngayCN', 'Ngày cấp giấy chứng nhận', 'date'], ['noiCapCN', 'Nơi cấp giấy chứng nhận', 'text', 'r'],
+            ['ngayLapHS', 'Ngày lập hồ sơ', 'date'], ['ngayXoaAn', 'Ngày được xóa án tích (nếu có)', 'date'],
+            ['--', 'II. Thông tin cá nhân & gia đình (Phiếu M165)'],
+            ['queQuan', 'Quê quán', 'text', 'r'], ['ngheTruoc', 'Nghề nghiệp trước khi bị án', 'text'], ['ngheHoc', 'Nghề được học khi chấp hành án', 'text'], ['hocVan', 'Học vấn', 'text'],
+            ['cha', 'Họ tên cha', 'text'], ['diaChiCha', 'Địa chỉ cha', 'text'], ['me', 'Họ tên mẹ', 'text'], ['diaChiMe', 'Địa chỉ mẹ', 'text'], ['voChong', 'Họ tên vợ/chồng', 'text'], ['diaChiVC', 'Địa chỉ vợ/chồng', 'text'],
+            ['con', 'Các con', 'text', 'r'], ['hoanCanh', 'Hoàn cảnh gia đình', 'area'], ['nghiaVu', 'Hình phạt bổ sung, bồi thường, án phí, nghĩa vụ khác còn phải thực hiện', 'area'],
+            ['--', 'III. Phân công người trực tiếp giúp đỡ'],
+            ['soQDPC', 'Số Quyết định phân công', 'text'], ['ngayQDPC', 'Ngày Quyết định phân công', 'date'], ['nguoiGD', 'Người trực tiếp giúp đỡ (họ tên)', 'text'], ['ngaySinhGD', 'Ngày sinh', 'date'], ['gtGD', 'Giới tính', 'sel', ['', 'Nam', 'Nữ']],
+            ['diaChiGD', 'Nơi cư trú của người giúp đỡ', 'text', 'r'], ['chucVuGD', 'Chức vụ, cấp bậc, nghề nghiệp, nơi làm việc', 'text', 'r'], ['ngayBD', 'Ngày bắt đầu giúp đỡ', 'date'],
+            ['--', 'IV. Kết thúc giúp đỡ'],
+            ['ngayKT', 'Ngày kết thúc', 'date'], ['thKT', 'Trường hợp kết thúc', 'sel', ['', 'Đã được xóa án tích', 'Đã chết', 'Đã chuyển nơi cư trú khác', 'Tái phạm, bị bắt/khởi tố', 'Đã hết thời hạn theo dõi', 'Khác']],
+            ['vbKT', 'Văn bản căn cứ kết thúc', 'text'], ['soVBKT', 'Số văn bản', 'text'], ['ngayVBKT', 'Ngày văn bản', 'date'], ['cqVBKT', 'Cơ quan ban hành', 'text'],
+            ['soBCKT', 'Số báo cáo kết thúc', 'text'], ['ngayBCKT', 'Ngày báo cáo kết thúc', 'date'], ['soBCDX', 'Số báo cáo đề xuất', 'text'], ['ngayBCDX', 'Ngày báo cáo đề xuất', 'date'],
+            ['--', 'V. Theo dõi, ghi chú'],
+            ['tinhTrang', 'Tình trạng tái hòa nhập hiện nay', 'text', 'r'], ['tomTatKQ', 'Tóm tắt kết quả tái hòa nhập', 'area'], ['thongTinKhac', 'Thông tin khác', 'area'], ['chuY', 'Thông tin cần chú ý (in trên bìa hồ sơ)', 'area']
+        ];
+        window._thPhanLoai = [];
+        function thVeKhungNhap() {
+            const el = document.getElementById('dtTH'); if (!el || el.dataset.da) return; el.dataset.da = '1';
+            let h = '<div class="cd-bm-t">🤝 Giúp đỡ người chấp hành xong hình phạt tù tái hòa nhập cộng đồng</div><p class="cd-gc" style="margin:0 0 6px 0">Nhập một lần — phần mềm tự điền vào 12 mẫu M164–M175 (cột bên dưới). Họ tên, ngày sinh, nơi cư trú, số CCCD lấy từ hồ sơ phía trên.</p><div class="cd-luoi-f">';
+            TH_TRUONG.forEach(t => {
+                if (t[0] === '--') { h += `<div class="cd-f cd-r" style="font-weight:700;color:#fbbf24;margin-top:4px">${CD_O(t[1])}</div>`; return; }
+                const rong = (t[3] === 'r' || t[2] === 'area') ? ' cd-r' : '', id = 'th_' + t[0];
+                let inp;
+                if (t[2] === 'sel') inp = `<select id="${id}" class="cd-o">${t[3].map(o => `<option>${CD_O(o)}</option>`).join('')}</select>`;
+                else if (t[2] === 'area') inp = `<textarea id="${id}" rows="2" class="cd-o"></textarea>`;
+                else inp = `<input type="${t[2] === 'date' ? 'date' : 'text'}" id="${id}" class="cd-o">`;
+                h += `<div class="cd-f${t[2] === 'sel' && t[3] ? (rong) : rong}"><label for="${id}">${CD_O(t[1])}</label>${inp}</div>`;
+            });
+            h += `</div><div class="cd-f cd-r" style="margin-top:8px"><div style="font-weight:700;color:#fbbf24">Phân loại theo quý (A/B/C/D — Thông tư 121/2026/TT-BCA)</div>
+                <div class="grid grid-cols-2 md:grid-cols-5 gap-2 items-end"><input id="th_plNam" type="number" min="2000" max="2100" placeholder="Năm" class="cd-o"><select id="th_plQ" class="cd-o"><option value="1">Quý I</option><option value="2">Quý II</option><option value="3">Quý III</option><option value="4">Quý IV</option></select>
+                <select id="th_plLoai" class="cd-o"><option>A</option><option>B</option><option>C</option><option>D</option></select><input id="th_plGC" placeholder="Ghi chú" class="cd-o"><button type="button" onclick="thThemPhanLoai()" class="bg-indigo-700 hover:bg-indigo-600 rounded px-2 py-1.5">➕ Ghi phân loại</button></div><div id="th_plDs" class="mt-1"></div></div>`;
+            el.innerHTML = h;
+        }
+        function thVePhanLoai() {
+            const e = document.getElementById('th_plDs'); if (!e) return;
+            const l = window._thPhanLoai.slice().sort((a, b) => (a.nam - b.nam) || (a.q - b.q));
+            e.innerHTML = l.length ? l.map(x => `<span style="display:inline-block;margin:2px 6px 2px 0;padding:2px 8px;border:1px solid #4b5563;border-radius:6px">Quý ${['', 'I', 'II', 'III', 'IV'][x.q]}/${CD_O(x.nam)}: <b>${CD_O(x.loai)}</b>${x.ghiChu ? ' (' + CD_O(x.ghiChu) + ')' : ''} <a href="#" onclick="thXoaPhanLoai(${x.nam},${x.q});return false" style="color:#f87171">✕</a></span>`).join('') : '<span class="text-gray-500">Chưa có phân loại.</span>';
+        }
+        function thThemPhanLoai() {
+            const nam = parseInt(document.getElementById('th_plNam').value, 10) || new Date().getFullYear(), q = parseInt(document.getElementById('th_plQ').value, 10), loai = document.getElementById('th_plLoai').value, ghiChu = (document.getElementById('th_plGC').value || '').trim();
+            window._thPhanLoai = window._thPhanLoai.filter(x => !(x.nam === nam && x.q === q)).concat([{ nam, q, loai, ghiChu }]); document.getElementById('th_plGC').value = ''; thVePhanLoai();
+        }
+        function thXoaPhanLoai(nam, q) { window._thPhanLoai = window._thPhanLoai.filter(x => !(x.nam === nam && x.q === q)); thVePhanLoai(); }
+        function thDocForm(cu) {
+            const th = Object.assign({}, cu || {});
+            if (!document.getElementById('dtTH') || !document.getElementById('dtTH').dataset.da) return th;
+            TH_TRUONG.forEach(t => { if (t[0] === '--') return; const e = document.getElementById('th_' + t[0]); if (e) th[t[0]] = (e.value || '').trim(); });
+            th.phanLoai = (window._thPhanLoai || []).map(x => Object.assign({}, x)); return th;
+        }
+        function thNapForm(d) {
+            thVeKhungNhap(); const th = (d && d.th) || {};
+            TH_TRUONG.forEach(t => { if (t[0] === '--') return; const e = document.getElementById('th_' + t[0]); if (e) e.value = th[t[0]] || ''; });
+            window._thPhanLoai = ((th.phanLoai) || []).map(x => Object.assign({}, x)); const n = document.getElementById('th_plNam'); if (n && !n.value) n.value = new Date().getFullYear();
+            thVePhanLoai();
+        }
+
+        // ================== TỰ ĐỘNG: THỐNG KÊ & LẬP HỒ SƠ TÁI HÒA NHẬP TỪ "GHI CHÚ" CỦA HỘ ==================
+        // Cán bộ chỉ ghi chú ở hộ (VD: "Nguyễn Văn A mới ra tù ngày 01/04/2026 tại trại giam Kênh 7, án 5 năm") — phần mềm quét toàn bộ hộ,
+        // tự nhận đúng nhân khẩu, tự lấy ngày/nơi giam/tội danh/án phạt trong ghi chú, rồi lập hồ sơ KV3 hàng loạt (cán bộ chỉ tích chọn & kiểm tra).
+        // Chỉ GỢI Ý: không tự ghi vào dữ liệu khi cán bộ chưa bấm xác nhận.
+        const thQuyHienTai = () => { const n = new Date(); return { nam: n.getFullYear(), q: Math.floor(n.getMonth() / 3) + 1 }; };
+        const thDSQL = () => ((typeof anDoiTuongTrongPham === 'function' ? anDoiTuongTrongPham() : danhSachDoiTuong) || []).filter(d => d.dienDoiTuong === TH_DIEN);
+        const thHoatDong = d => !((d.th || {}).ngayKT);
+        function thHopLeNgay(y, m, d) { const t = new Date(y, m - 1, d); return t.getFullYear() === y && t.getMonth() === m - 1 && t.getDate() === d; }
+        function thTrichGhiChu(text) {
+            const r = {}, t = String(text || '');
+            const m = t.match(/(\d{1,2})[\/\-.](\d{1,2})[\/\-.]((?:19|20)\d{2})/);
+            if (m && thHopLeNgay(+m[3], +m[2], +m[1])) r.ngayCHX = m[3] + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0');
+            const g = t.match(/((?:trại (?:tạm )?giam|nhà tạm giữ|trại giam)[^,.;()\n]{0,60})/i); if (g) r.noiGiam = g[1].trim();
+            const td = t.match(/(?:phạm\s+)?tội\s+([^,.;()\n]{2,60})/i); if (td) r.toiDanh = td[1].trim();
+            const ap = t.match(/(?:án|mức án|bị phạt|phạt tù)\s*(?:phạt tù\s*)?(\d+\s*(?:năm|tháng)(?:\s*\d+\s*tháng)?)/i); if (ap) r.anPhat = ap[1].trim();
+            r.loaiCHX = /đặc xá/i.test(t) ? 'Đặc xá' : 'Chấp hành xong án phạt tù';
+            return r;
+        }
+        // nhận người trong hộ mà ghi chú nhắc tới: ưu tiên họ tên đầy đủ; rồi đến tên gọi (duy nhất trong hộ); rồi hộ chỉ có 1 người đang cư trú
+        function thChonNguoi(ho, text) {
+            const tvs = ho.thanhVien || [], t = ' ' + dtChuanTen(text) + ' ', song = [];
+            tvs.forEach((tv, i) => { if (!tv.trangThaiBienDong || tv.trangThaiBienDong === 'Đang cư trú') song.push(i); });
+            const day = song.filter(i => { const n = dtChuanTen(tvs[i].hoTen); return n.split(' ').length >= 2 && t.includes(' ' + n + ' '); });
+            if (day.length) return { chon: day, chac: true };
+            const ten = song.filter(i => { const w = dtChuanTen(tvs[i].hoTen).split(' '), l = w[w.length - 1]; return l && l.length >= 2 && t.includes(' ' + l + ' ') && song.filter(j => { const x = dtChuanTen(tvs[j].hoTen).split(' '); return x[x.length - 1] === l; }).length === 1; });
+            if (ten.length) return { chon: ten, chac: true };
+            if (song.length === 1) return { chon: song, chac: true };
+            return { chon: [], chac: false, song };
+        }
+        function thQuetHo() {
+            const kq = [], boQua = { daCo: 0, khac: 0 };
+            (danhSachHoGiaDinh || []).forEach((ho, idx) => {
+                const text = String(ho.ghiChu || ''); if (!text.trim()) return;
+                if (!dtGoiYTuVanBan(text).some(g => g.dien === TH_DIEN)) return;
+                const cn = thChonNguoi(ho, text), tvs = ho.thanhVien || [], tk = thTrichGhiChu(text);
+                if (cn.chon.length) {
+                    cn.chon.forEach(i => {
+                        const co = dtDoiTuongCuaNguoi(ho, tvs[i])[0];
+                        if (co) { if (co.dienDoiTuong === TH_DIEN) boQua.daCo++; else boQua.khac++; return; }
+                        kq.push({ ho, idx, tv: i, chac: cn.chac, text, tk });
+                    });
+                } else {
+                    const hoCo = dtDoiTuongCuaHo(ho).filter(d => d.dienDoiTuong === TH_DIEN);
+                    if (hoCo.length) { boQua.daCo++; return; }
+                    kq.push({ ho, idx, tv: -1, chac: false, text, tk, song: cn.song || [] });
+                }
+            });
+            kq.boQua = boQua; return kq;
+        }
+        const thModal = () => { let m = document.getElementById('thTkModal'); if (!m) { m = document.createElement('div'); m.id = 'thTkModal'; m.className = 'fixed inset-0 bg-black/85 hidden flex items-center justify-center p-3 z-[70]'; document.body.appendChild(m); } return m; };
+        window._thPLNam = thQuyHienTai().nam; window._thPLQ = thQuyHienTai().q;
+        function thMoThongKe() {
+            const m = thModal(); m.classList.remove('hidden'); thVeThongKe();
+        }
+        function thDongThongKe() { thModal().classList.add('hidden'); }
+        function thVeThongKe() {
+            const m = thModal(), ds = thDSQL(), hd = ds.filter(thHoatDong), n = window._thPLNam, q = window._thPLQ, dem = { A: 0, B: 0, C: 0, D: 0, '': 0 };
+            hd.forEach(d => { dem[thLoaiQuy(d.th || {}, n, q) || '']++; });
+            const dx = hd.filter(d => (d.th || {}).loaiCHX === 'Đặc xá').length, thieu = hd.filter(d => !(d.th || {}).ngayCHX).length, chuaHo = hd.filter(d => dtTimHoCuaDoiTuong(d) < 0).length;
+            const ung = thQuetHo(), bq = ung.boQua;
+            const kpi = (t, v, c) => `<div style="flex:1 1 130px;border:1px solid #374151;border-radius:8px;padding:6px 10px;background:#0b1220"><div style="color:#9ca3af;font-size:11px">${t}</div><div style="font-size:20px;font-weight:700;color:${c || '#fff'}">${v}</div></div>`;
+            let h = `<div class="glass-card w-full max-w-6xl rounded-xl shadow-2xl p-4 space-y-3 border border-emerald-800 text-xs max-h-[92vh] overflow-y-auto">
+                <div class="flex justify-between items-center border-b border-gray-700 pb-2"><h3 class="font-bold text-emerald-400">🤝 Người chấp hành xong hình phạt tù tái hòa nhập cộng đồng — thống kê &amp; lập hồ sơ tự động</h3><button onclick="thDongThongKe()" class="text-gray-300 hover:text-white font-bold text-xl">&times;</button></div>
+                <div style="display:flex;flex-wrap:wrap;gap:8px">${kpi('Đang giúp đỡ', hd.length, '#34d399')}${kpi('Chấp hành xong án', hd.length - dx)}${kpi('Đặc xá', dx)}${kpi('Đã kết thúc giúp đỡ', ds.length - hd.length)}${kpi('Nhóm A (' + n + '/Q' + q + ')', dem.A)}${kpi('Nhóm B', dem.B)}${kpi('Nhóm C', dem.C, '#fbbf24')}${kpi('Nhóm D', dem.D, '#f87171')}${kpi('Chưa phân loại', dem[''], dem[''] ? '#fbbf24' : '#fff')}${kpi('Thiếu ngày CHX', thieu, thieu ? '#fbbf24' : '#fff')}${kpi('Chưa gắn hộ', chuaHo, chuaHo ? '#fbbf24' : '#fff')}</div>`;
+            // 1) phát hiện từ ghi chú hộ
+            h += `<div style="border:1px solid #065f46;border-radius:10px;padding:8px;background:rgba(6,78,59,.15)"><div style="font-weight:700;color:#34d399">① Hộ có ghi chú nhắc tới người tái hòa nhập nhưng CHƯA lập hồ sơ: ${ung.length}</div>
+                <p class="text-gray-400" style="margin:2px 0 6px 0">Phần mềm đọc ô <b>Ghi chú</b> của tất cả các hộ, nhận người theo họ tên trong ghi chú, tự lấy ngày/nơi giam/tội danh/án phạt. Anh/chị kiểm tra, sửa ô nào sai rồi bấm <b>Tạo hồ sơ</b> — một lần cho tất cả.${bq.daCo || bq.khac ? ` (Đã bỏ qua ${bq.daCo} người đã có hồ sơ tái hòa nhập${bq.khac ? ', ' + bq.khac + ' người đã có hồ sơ KV3 diện khác — mở hồ sơ để đổi diện nếu cần' : ''}.)` : ''}</p>`;
+            if (ung.length) {
+                h += `<div style="overflow-x:auto"><table class="w-full" style="border-collapse:collapse"><thead><tr style="color:#9ca3af;text-align:left"><th><input type="checkbox" checked onclick="document.querySelectorAll('#thUng input.thc:not(:disabled)').forEach(e=>e.checked=this.checked)"></th><th>Hộ / địa chỉ</th><th>Người</th><th>Loại</th><th>Ngày CHX/đặc xá</th><th>Nơi chấp hành án</th><th>Tội danh</th><th>Án phạt</th><th>Phân loại ${n}/Q${q}</th></tr></thead><tbody id="thUng">` +
+                    ung.map((u, k) => {
+                        const tvs = u.ho.thanhVien || [], op = tvs.map((tv, i) => `<option value="${i}"${i === u.tv ? ' selected' : ''}>${escHtml(tv.hoTen || '(chưa tên)')}${tv.ngaySinh ? ' — ' + escHtml(tv.ngaySinh) : ''}</option>`).join('');
+                        const tk = u.tk, inp = (id, v, w, ph) => `<input id="${id}_${k}" value="${escHtml(v || '')}" placeholder="${ph || ''}" class="cd-o" style="min-width:${w}px;padding:3px 5px">`;
+                        return `<tr style="border-top:1px solid #1f2937;vertical-align:top"><td><input type="checkbox" class="thc" id="thc_${k}" ${u.tv >= 0 ? 'checked' : ''}></td>
+                            <td style="min-width:170px"><b>${escHtml(u.ho.chuHo || '')}</b><div class="text-gray-400">${escHtml(u.ho.diaChi || '')}</div><div class="text-amber-300" style="font-size:11px">“${escHtml(u.text.length > 90 ? u.text.slice(0, 90) + '…' : u.text)}”</div></td>
+                            <td><select id="thn_${k}" class="cd-o" style="padding:3px 5px" onchange="document.getElementById('thc_${k}').checked=this.value!==''">${u.tv < 0 ? '<option value="">— chọn người —</option>' : ''}${op}</select>${u.chac ? '' : '<div class="text-amber-300" style="font-size:10px">ghi chú không nêu rõ tên</div>'}</td>
+                            <td><select id="thl_${k}" class="cd-o" style="padding:3px 5px"><option${tk.loaiCHX === 'Chấp hành xong án phạt tù' ? ' selected' : ''}>Chấp hành xong án phạt tù</option><option${tk.loaiCHX === 'Đặc xá' ? ' selected' : ''}>Đặc xá</option></select></td>
+                            <td><input type="date" id="thd_${k}" value="${escHtml(tk.ngayCHX || '')}" class="cd-o" style="padding:3px 5px"></td><td>${inp('thg', tk.noiGiam, 150)}</td><td>${inp('tht', tk.toiDanh, 110)}</td><td>${inp('tha', tk.anPhat, 80)}</td>
+                            <td><select id="thp_${k}" class="cd-o" style="padding:3px 5px"><option value="">—</option><option>A</option><option>B</option><option>C</option><option>D</option></select></td></tr>`;
+                    }).join('') + `</tbody></table></div><div style="margin-top:6px"><button type="button" onclick="thTaoHangLoat()" class="bg-emerald-700 hover:bg-emerald-600 rounded px-3 py-1.5 font-bold">⚡ Tạo hồ sơ KV3 cho các dòng đã chọn</button> <span class="text-gray-400">Hồ sơ mới tự gắn hộ, tự đánh số hồ sơ; các thông tin còn thiếu (giấy chứng nhận, người giúp đỡ…) bổ sung sau trong hồ sơ.</span></div>`;
+            } else h += '<p class="text-emerald-300">✓ Không có hộ nào cần lập thêm.</p>';
+            h += '</div>';
+            // 2) phân loại theo quý
+            h += `<div style="border:1px solid #92400e;border-radius:10px;padding:8px;background:rgba(120,53,15,.12)"><div class="flex flex-wrap gap-2 items-center"><span style="font-weight:700;color:#fbbf24">② Phân loại A/B/C/D theo quý (TT 121/2026/TT-BCA)</span>
+                <input id="thPLNam" type="number" value="${n}" min="2000" max="2100" class="cd-o" style="width:80px;padding:3px 5px" onchange="window._thPLNam=parseInt(this.value,10)||${n};thVeThongKe()"><select id="thPLQ" class="cd-o" style="width:90px;padding:3px 5px" onchange="window._thPLQ=parseInt(this.value,10);thVeThongKe()">${[1, 2, 3, 4].map(i => `<option value="${i}"${i === q ? ' selected' : ''}>Quý ${['', 'I', 'II', 'III', 'IV'][i]}</option>`).join('')}</select>
+                <button type="button" onclick="thLuuPhanLoaiQuy()" class="bg-amber-700 hover:bg-amber-600 rounded px-3 py-1">💾 Lưu phân loại quý này</button><button type="button" onclick="thLapMauDS('M172')" class="bg-indigo-700 hover:bg-indigo-600 rounded px-3 py-1">📄 Lập M172 (danh sách quý)</button><button type="button" onclick="thLapMauDS('M175')" class="bg-indigo-700 hover:bg-indigo-600 rounded px-3 py-1">📒 Lập M175 (sổ theo dõi)</button></div>`;
+            if (hd.length) {
+                h += `<div style="overflow-x:auto;margin-top:6px"><table class="w-full" style="border-collapse:collapse"><thead><tr style="color:#9ca3af;text-align:left"><th>Họ tên</th><th>Khu vực</th><th>Ngày CHX</th><th>Loại</th><th>Phân loại</th><th></th></tr></thead><tbody>` +
+                    hd.slice().sort((a, b) => String(a.hoTen || '').localeCompare(String(b.hoTen || ''), 'vi')).map(d => {
+                        const th = d.th || {}, ex = (th.phanLoai || []).some(x => +x.nam === n && +x.q === q), cur = thLoaiQuy(th, n, q);
+                        return `<tr style="border-top:1px solid #1f2937"><td><b>${escHtml(d.hoTen || '')}</b></td><td>${escHtml(d.khuVuc || '')}</td><td>${th.ngayCHX ? escHtml(dtFmtNgay(th.ngayCHX)) : '<span class="text-amber-300">thiếu</span>'}</td><td>${escHtml(th.loaiCHX || '')}</td>
+                            <td><select class="cd-o thpl" data-id="${escHtml(d.id)}" style="width:80px;padding:3px 5px"><option value="">—</option>${['A', 'B', 'C', 'D'].map(x => `<option${x === cur ? ' selected' : ''}>${x}</option>`).join('')}</select> ${cur && !ex ? '<span class="text-gray-500" style="font-size:10px">(kế thừa quý trước)</span>' : ''}</td>
+                            <td><button type="button" class="dt-link" onclick="thDongThongKe();dtMoKV3('${escHtml(d.id)}')">Mở hồ sơ ▸</button></td></tr>`;
+                    }).join('') + '</tbody></table></div>';
+            } else h += '<p class="text-gray-400" style="margin-top:6px">Chưa có người nào đang được giúp đỡ.</p>';
+            m.innerHTML = h + '</div></div>';
+        }
+        function thCoQuyenGhi() {
+            if (currentUser.role === 'can_bo_du_lieu_tp') { alert('👁️ Tài khoản Cán bộ dữ liệu PC06 chỉ được XEM, không có quyền sửa hồ sơ đối tượng.'); return false; }
+            if (!dbFirestore) { alert('Quản lý đối tượng chỉ khả dụng khi đã kết nối máy chủ.'); return false; }
+            return true;
+        }
+        async function thTaoHangLoat() {
+            if (!thCoQuyenGhi()) return;
+            const ung = thQuetHo(), email = (currentUser.email || '').toLowerCase(), bay = new Date().toISOString(), homNay = bay.slice(0, 10), nam = new Date().getFullYear();
+            const ts = (typeof firebase !== 'undefined' && firebase.firestore) ? firebase.firestore.FieldValue.serverTimestamp() : new Date();
+            const nhom = dtNhomCuaDien(TH_DIEN), g = id => { const e = document.getElementById(id); return e ? (e.value || '').trim() : ''; };
+            let seq = thDSQL().length; const moi = [], daChon = new Set();
+            ung.forEach((u, k) => {
+                const c = document.getElementById('thc_' + k); if (!c || !c.checked) return;
+                const ti = parseInt(g('thn_' + k), 10); if (isNaN(ti)) return;
+                const tv = (u.ho.thanhVien || [])[ti]; if (!tv || !(tv.hoTen || '').trim()) return;
+                const key = (u.ho.id || u.idx) + '|' + ti; if (daChon.has(key)) return; daChon.add(key);
+                const noiO = tv.noiOHienTai || u.ho.diaChi || '', ngayCHX = g('thd_' + k); seq++;
+                const th = { ngayLapHS: homNay, loaiCHX: g('thl_' + k), ngayCHX, noiGiam: g('thg_' + k), toiDanh: g('tht_' + k), anPhat: g('tha_' + k), queQuan: tv.queQuan || '', thongTinKhac: 'Nguồn: ghi chú hộ — ' + u.text, phanLoai: [] };
+                const pl = g('thp_' + k); if (pl) th.phanLoai.push({ nam: window._thPLNam, q: window._thPLQ, loai: pl, ghiChu: '' });
+                const duLieu = {
+                    phuong: u.ho.phuong || khuVucHienTai, hoTen: (tv.hoTen || '').trim(), gioiTinh: tv.gioiTinh || 'Nam', sinhNgay: dtNgaySinhISO(tv.ngaySinh), quocTich: 'Việt Nam', danToc: tv.danToc || '', tonGiao: tv.tonGiao || '',
+                    soDinhDanh: (tv.cccd || '').trim(), queQuan: tv.queQuan || '', noiThuongTru: u.ho.diaChi || '', noiOHienTai: noiO, soDienThoai: tv.sdt || '', ngheNghiep: tv.ngheNghiep || '',
+                    canBoQuanLy: [], nguoiTao: email, anhBase64: '', dienDoiTuong: TH_DIEN, nhom, tuNgayQL: ngayCHX, denNgayQL: '', quyetDinh: '', hoId: u.ho.id || '', soHoSo: seq + '/' + nam, th,
+                    khuVuc: khuVucQuanLyHopLe(u.ho.khuVuc || layNhanKhuVucTuDiaChi(u.ho.diaChi || noiO, u.ho.phuong || khuVucHienTai) || donViMacDinhTheoLoaiHinh(khuVucHienTai), u.ho),
+                    lichSuDien: [{ tu: '', den: TH_DIEN, nhom, luc: bay, boi: email }], capNhatLuc: ts, capNhatBoi: email
+                };
+                if (cskvCoO()) duLieu.o = u.ho.o || layODangNhap(); else if (u.ho.o) duLieu.o = u.ho.o;
+                moi.push({ duLieu, ho: u.ho });
+            });
+            if (!moi.length) return alert('Chưa chọn dòng nào (hoặc dòng chưa chọn người).');
+            if (!confirm('Tạo ' + moi.length + ' hồ sơ KV3 diện “Chấp hành xong án phạt tù / đặc xá” từ ghi chú của hộ?')) return;
+            try {
+                for (let i = 0; i < moi.length; i += 400) {
+                    const b = dbFirestore.batch(), phan = moi.slice(i, i + 400);
+                    phan.forEach(x => { x.ref = dbFirestore.collection('doi_tuong_quan_ly').doc(); b.set(x.ref, x.duLieu); });
+                    await b.commit();
+                    phan.forEach(x => danhSachDoiTuong.push(Object.assign({ id: x.ref.id }, x.duLieu, { capNhatLuc: null })));
+                }
+                _dtChiMucDT = null;
+                ghiNhatKy('Lập hàng loạt hồ sơ tái hòa nhập cộng đồng từ ghi chú hộ', moi.length + ' hồ sơ: ' + moi.map(x => x.duLieu.hoTen).join(', ').slice(0, 300));
+                try { dtLamMoiLienKet(); } catch (e) { }
+                thVeThongKe(); alert('✅ Đã tạo ' + moi.length + ' hồ sơ. Bổ sung giấy chứng nhận, người trực tiếp giúp đỡ… trong từng hồ sơ (nút “Mở hồ sơ”).');
+            } catch (err) { alert('❌ Lỗi lưu: ' + (err.message || err.code)); }
+        }
+        async function thLuuPhanLoaiQuy() {
+            if (!thCoQuyenGhi()) return;
+            const n = window._thPLNam, q = window._thPLQ, sel = [...document.querySelectorAll('#thTkModal select.thpl')], email = (currentUser.email || '').toLowerCase();
+            const ts = (typeof firebase !== 'undefined' && firebase.firestore) ? firebase.firestore.FieldValue.serverTimestamp() : new Date();
+            const thayDoi = [];
+            sel.forEach(s => {
+                const d = danhSachDoiTuong.find(x => x.id === s.dataset.id); if (!d || !s.value) return;
+                const pl = ((d.th || {}).phanLoai || []).filter(x => !(+x.nam === n && +x.q === q));
+                const cu = ((d.th || {}).phanLoai || []).find(x => +x.nam === n && +x.q === q);
+                pl.push({ nam: n, q, loai: s.value, ghiChu: (cu && cu.ghiChu) || '' }); thayDoi.push({ d, pl });
+            });
+            if (!thayDoi.length) return alert('Chưa chọn phân loại cho ai.');
+            try {
+                for (let i = 0; i < thayDoi.length; i += 400) {
+                    const b = dbFirestore.batch(), phan = thayDoi.slice(i, i + 400);
+                    phan.forEach(x => b.set(dbFirestore.collection('doi_tuong_quan_ly').doc(x.d.id), { th: { phanLoai: x.pl }, capNhatLuc: ts, capNhatBoi: email }, { merge: true }));
+                    await b.commit();
+                }
+                thayDoi.forEach(x => { x.d.th = Object.assign({}, x.d.th || {}, { phanLoai: x.pl }); });
+                ghiNhatKy('Phân loại người tái hòa nhập quý ' + q + '/' + n, thayDoi.length + ' người');
+                thVeThongKe(); alert('✅ Đã lưu phân loại quý ' + q + '/' + n + ' cho ' + thayDoi.length + ' người.');
+            } catch (err) { alert('❌ Lỗi lưu: ' + (err.message || err.code)); }
+        }
+        // mở mẫu toàn khu vực (M172/M175) — các mẫu này tự gom tất cả người cùng diện, chỉ cần mở qua một hồ sơ bất kỳ
+        function thLapMauDS(id) {
+            const ds = thDSQL(); if (!ds.length) return alert('Chưa có hồ sơ tái hòa nhập nào để lập mẫu.');
+            thDongThongKe(); moFormDoiTuong(ds[0].id); setTimeout(() => { try { cdMoLap(id); } catch (e) { alert('Không mở được mẫu: ' + e.message); } }, 250);
+        }
+        // trong chi tiết hộ: tạo nhanh hồ sơ cho người được ghi chú nhắc tới
+        async function thTaoNhanhTuHo() {
+            const ho = danhSachHoGiaDinh[currentSelectedHoIndex]; if (!ho) return;
+            thMoThongKe();
+            const u = thQuetHo().findIndex(x => x.ho === ho);
+            if (u >= 0) { const e = document.getElementById('thc_' + u); if (e && e.closest('tr')) e.closest('tr').scrollIntoView({ block: 'center' }); if (e && e.closest('tr')) e.closest('tr').style.outline = '2px solid #34d399'; }
+        }
+
         // ---- Thể thức trang chung theo NĐ 30/2020/NĐ-CP cho mọi văn bản Word/in của phần mềm ----
         // ===== Bố cục thể thức NĐ 30/2020 bằng ĐOẠN VĂN + TAB (không dùng bảng) — dùng chung cho mọi văn bản =====
         // Mỗi "hàng" là MỘT đoạn văn có các điểm dừng tab (Word: sửa trực tiếp, không phải chỉnh bảng). Rộng toàn dòng = 16 cm (A4, lề trái 3 cm, phải 2 cm).
@@ -10592,9 +11084,9 @@ p.tab > span.t:last-child { flex: 1 1 0; min-width: 0; white-space: normal; }`;
         const ND_JC = { l: 'flex-start', c: 'center', r: 'flex-end' }, ND_TA = { l: 'left', c: 'center', r: 'right' };
         function ndHang(cols, o) {
             o = o || {};
-            const dm = cols.map(c => c.w + ':' + (c.a || 'l')).join('|'), off = o.off || 0;
+            const dm = cols.map(c => c.w + ':' + (c.a || 'l') + (c.ld ? ':ld' : '')).join('|'), off = o.off || 0;
             return `<p class="tab${o.kn ? ' kn' : ''}" data-cols="${dm}" style="margin:${o.m || '0'};text-indent:0;text-align:left${o.lh ? ';line-height:' + o.lh : ''}">` +
-                cols.map((c, i) => `<span class="t" style="width:${+(c.w + (i === 0 ? off : 0)).toFixed(2)}cm;justify-content:${ND_JC[c.a || 'l']};text-align:${ND_TA[c.a || 'l']}"><span>${c.h || '&nbsp;'}</span></span>`).join('') + '</p>';
+                cols.map((c, i) => `<span class="t" style="width:${+(c.w + (i === 0 ? off : 0)).toFixed(2)}cm;justify-content:${ND_JC[c.a || 'l']};text-align:${ND_TA[c.a || 'l']}${c.ld ? ';border-bottom:1px dotted #000' : ''}"><span>${c.h || '&nbsp;'}</span></span>`).join('') + '</p>';
         }
         // đường kẻ ngang dưới tên cơ quan: bắt đầu cách lề trái `trai` cm, dài `rong` cm
         const ndDongKe = (trai, rong) => `<p class="kn" style="margin:2pt ${(16 - trai - rong).toFixed(2)}cm 0 ${trai}cm;font-size:2pt;line-height:2pt;text-indent:0;border:none;border-bottom:solid windowtext .75pt;padding:0cm 0cm 1pt 0cm;mso-border-bottom-alt:solid windowtext .75pt">&nbsp;</p>`;
@@ -10602,12 +11094,13 @@ p.tab > span.t:last-child { flex: 1 1 0; min-width: 0; white-space: normal; }`;
         function ndDauVB(o) {
             if (o.kieu === 'cd') {
                 // Bố cục theo mẫu textbox của CSKV: chữ 13pt; tâm cột trái cách lề 2,82 cm, tâm cột phải cách lề 11,5 cm (tab giữa, lề thụt âm để chữ vượt lề như textbox)
-                const K = { m: '0 -1cm 0 -0.5cm', off: 0.5, lh: '15pt' }, C = [{ w: 5.64, a: 'c' }, { w: 11.72, a: 'c' }];
+                const K = { m: '0 -1cm 0 -0.5cm', off: 0.5, lh: '15pt' }, C = [{ w: 5.64, a: 'c' }, { w: +(((o.cRight || 11.5) - 5.64) * 2).toFixed(2), a: 'c' }];
                 const cot = (a, b) => ndHang([{ w: C[0].w, a: 'c', h: a }, { w: C[1].w, a: 'c', h: b }], Object.assign({ kn: 1 }, K));
                 let h = cot(o.capTren ? `<span style="font-size:13pt">${o.capTren}</span>` : '', '<b style="font-size:13pt">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</b>');
                 h += cot(`<b style="font-size:13pt">${o.donVi}</b>`, '<b style="font-size:14pt"><u>Độc lập - Tự do - Hạnh phúc</u></b>');
                 if (o.toCSKV) h += cot(`<b style="font-size:13pt">${o.toCSKV}</b>`, '');
                 h += ndDongKe(1.62, 2.4);
+                if (!o.so && !o.ngay) return h;
                 return h + ndHang([{ w: C[0].w, a: 'c', h: o.so ? `<span style="font-size:14pt">${o.so}</span>` : '' }, { w: C[1].w, a: 'c', h: o.ngay ? '<i style="font-size:14pt">' + o.ngay + '</i>' : '' }], Object.assign({}, K, { m: '5pt -1cm 0 -0.5cm', lh: '111%' }));
             }
             let h = ndHang([{ w: 7, a: 'c', h: o.capTren ? `<span style="font-size:12pt">${o.capTren}</span>` : '' }, { w: 9, a: 'c', h: '<b style="font-size:12pt">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</b>' }], { kn: 1 });
@@ -10630,8 +11123,8 @@ p.tab > span.t:last-child { flex: 1 1 0; min-width: 0; white-space: normal; }`;
             return h;
         }
         // Chữ ký nhiều cột: cot = [{tieu (có thể có <br>), ghi, ten}]; cao = chiều cao chỗ ký (pt)
-        function ndKyCot(cot, cao, ghiMD, noi) {
-            const w = +(16 / cot.length).toFixed(3);
+        function ndKyCot(cot, cao, ghiMD, noi, rong) {
+            const w = +((rong || 16) / cot.length).toFixed(3);
             const cols = cot.map(x => { const t = String(x.tieu).split(/<br\s*\/?>/i).map(s => '<b>' + s + '</b>'); const g = x.ghi === undefined ? ghiMD : x.ghi; if (g) t.push('<i style="font-size:12pt">' + g + '</i>'); return t; });
             const m = Math.max.apply(null, cols.map(c => c.length)), trong = Math.max(2, Math.round((cao || 64) / 15)), tong = m + trong + 1; let h = '';
             for (let i = 0; i < tong; i++) h += ndHang(cols.map((c, ci) => ({ w, a: 'c', h: i < c.length ? c[i] : (i === tong - 1 && cot[ci].ten ? '<b>' + cot[ci].ten + '</b>' : '') })), { kn: noi || i < tong - 1, m: i === 0 ? '6pt 0 0 0' : '0' });
@@ -10646,11 +11139,11 @@ p.tab > span.t:last-child { flex: 1 1 0; min-width: 0; white-space: normal; }`;
                 return true;
             } catch (e) { console.error('Xuất .docx lỗi:', e); alert('Không tạo được file Word (.docx): ' + ((e && e.message) || e) + '\nHãy dùng nút In / PDF.'); return false; }
         }
-        function nd30Trang(choWord) {
+        function nd30Trang(choWord, ngang) {
             return 'u { text-decoration-skip-ink: none; }\n' + (choWord
-                ? `@page WordSection1 { size: 21.0cm 29.7cm; margin: 2.0cm 2.0cm 2.0cm 3.0cm; mso-header-margin: 1.0cm; mso-footer-margin: 1.0cm; mso-header: h1; mso-first-header: fh1; mso-title-page: yes; }
+                ? `@page WordSection1 { size: ${ngang ? '29.7cm 21.0cm' : '21.0cm 29.7cm'}; margin: ${ngang ? '2.0cm 2.0cm 1.5cm 2.0cm' : '2.0cm 2.0cm 2.0cm 3.0cm'}; mso-header-margin: 1.0cm; mso-footer-margin: 1.0cm; mso-header: h1; mso-first-header: fh1; mso-title-page: yes; }
 div.WordSection1 { page: WordSection1; }`
-                : `@page { size: A4 portrait; margin: 2.0cm 2.0cm 2.0cm 3.0cm; @top-center { content: counter(page); font: 13pt "Times New Roman", serif; } }
+                : `@page { size: ${ngang ? 'A4 landscape' : 'A4 portrait'}; margin: ${ngang ? '2.0cm 2.0cm 1.5cm 2.0cm' : '2.0cm 2.0cm 2.0cm 3.0cm'}; @top-center { content: counter(page); font: 13pt "Times New Roman", serif; } }
 @page :first { @top-center { content: none; } }
 @media print { .khong-in { display: none !important; } }`);
         }
@@ -10658,22 +11151,26 @@ div.WordSection1 { page: WordSection1; }`
             return choIn ? '<div class="khong-in" style="font:12px Arial,sans-serif;background:#fff8d6;border:1px solid #e0c200;padding:6px 10px;margin:0 0 10px 0">Để in đúng thể thức: <b>Khổ A4</b> · <b>Bố cục Dọc</b> · <b>Lề: Mặc định</b> · <b>BỎ chọn “Đầu trang và chân trang”</b>. (Dòng này không in ra giấy.)</div>' : '';
         }
         function cdHtml(mau, d, v, choWord, choIn) {
-            const c = cdBoiCanh(d, v);
+            const c = (mau.boiCanh || cdBoiCanh)(d, v);
+            if (mau.ngang) { c.cRight = 17; c.cMau = 22.6; }
+            if (mau.cMau) c.cMau = mau.cMau; if (mau.yMau) c.yMau = mau.yMau; if (mau.fMau) c.fMau = mau.fMau;
             const body = mau.build(c);
             const tenFile = mau.ma + ' ' + mau.ten;
-            const cssTrang = nd30Trang(choWord);
+            const co = mau.co || 14;
+            const cssTrang = nd30Trang(choWord, mau.ngang);
             const meo = nd30Meo(choIn);
             return `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
-<head><meta charset="utf-8"><title>${CD_O(tenFile)}</title>
+<head><meta charset="utf-8"><title>${CD_O(tenFile)}</title>${mau.ngang ? '<meta name="cskv-ngang" content="1">' : ''}${mau.vien ? '<meta name="cskv-vien" content="1">' : ''}
 <!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom></w:WordDocument></xml><![endif]-->
 <style>
 /* Thể thức theo Nghị định 30/2020/NĐ-CP: A4 dọc; lề trên 20mm, dưới 20mm, trái 30mm, phải 20mm; Times New Roman 13; số trang ở giữa lề trên từ trang 2 */
 ${cssTrang}
 ${ND_CSS_TAB}
-body { font-family: "Times New Roman", serif; font-size: 14pt; }
+body { font-family: "Times New Roman", serif; font-size: ${co}pt; }
 p { margin: 0 0 3pt 0; line-height: 111%; }
 p.tl { text-align: justify; text-indent: 1.27cm; }
-table, td, th { font-family: "Times New Roman", serif; font-size: 14pt; }
+table, td, th { font-family: "Times New Roman", serif; font-size: ${co}pt; }
+${mau.vien && !choWord ? 'body { border: 3px solid #000; padding: 0.6cm; }' : ''}
 </style></head>
 <body>${meo}<div class="WordSection1">${body}<!--CSKV_DAU--></div>${choWord ? `
 <div style="mso-element:header" id="h1"><p align="center" style="text-align:center;margin:0"><span style="mso-field-code:' PAGE '"><span style="mso-no-proof:yes">2</span></span></p></div>
@@ -10686,11 +11183,11 @@ table, td, th { font-family: "Times New Roman", serif; font-size: 14pt; }
             const el = document.getElementById('dtBoMau'); if (!el) return;
             const dien = document.getElementById('dt_dienDoiTuong').value, bo = dtBoMauCuaDien(dien), id = document.getElementById('dtId').value;
             if (!dien) { el.innerHTML = ''; return; }
-            if (!bo) { el.innerHTML = '<div class="cd-bm"><div class="cd-bm-t">📄 Bộ mẫu văn bản</div><p class="cd-gc">Diện này chưa có bộ mẫu văn bản dùng chung. Khi có mẫu của diện này, gửi cho quản trị để bổ sung vào bộ mẫu.</p></div>'; return; }
+            if (!bo) { el.innerHTML = ''; return; }
             if (!id) { el.innerHTML = `<div class="cd-bm"><div class="cd-bm-t">📄 Bộ mẫu văn bản — ${CD_O(bo.ten)}</div><p class="cd-gc">Bấm <b>Lưu</b> hồ sơ trước, sau đó mở lại hồ sơ để lập văn bản (có sẵn ${bo.mau.length} mẫu).</p></div>`; return; }
             const goc = danhSachDoiTuong.find(x => x.id === id) || {};
             let h = `<div class="cd-bm"><div class="cd-bm-t">📄 Bộ mẫu văn bản — ${CD_O(bo.ten)} <button type="button" class="dt-link" onclick="cdMoCauHinh()">⚙️ Thông tin đơn vị &amp; cán bộ</button></div>`;
-            [1, 2, 3].forEach(gd => {
+            Object.keys(bo.gd).map(Number).forEach(gd => {
                 const ds = bo.mau.filter(m => m.gd === gd); if (!ds.length) return;
                 h += `<div class="cd-gd">${CD_O(bo.gd[gd])}</div><div class="cd-luoi">` + ds.map(m => `<button type="button" class="cd-nut" onclick="cdMoLap('${m.id}')"><span class="cd-ma">${CD_O(m.ma)}</span> ${CD_O(m.ten)}</button>`).join('') + '</div>';
             });
@@ -10707,9 +11204,9 @@ table, td, th { font-family: "Times New Roman", serif; font-size: 14pt; }
             const h = ((c.d && c.d.vanBan) || []).filter(x => x.ma === mau.ma && x.so); return h.length ? h[h.length - 1].so : '';
         }
         function cdVeTruong(mau, d) {
-            const c = cdBoiCanh(d, {});
-            const chung = [{ k: 'so', nhan: 'Số văn bản (để trống nếu chưa có)', loai: 'text', mac: c => cdSoMacDinh(c, mau) }, { k: 'ngay', nhan: 'Ngày ban hành/lập', loai: 'date', mac: c => ((mau.id === 'CD1' || mau.id === 'QDQL') && c.cd.ngayQDCB) ? c.cd.ngayQDCB : cdHomNay() }];
-            const ds = (mau.kyHieu === '' && ['CD3', 'CD4', 'CD6', 'CD13'].includes(mau.id) ? [] : (mau.id === 'KH' ? [chung[1]] : chung)).concat(mau.truong);
+            const c = (mau.boiCanh || cdBoiCanh)(d, {});
+            const chung = [{ k: 'so', nhan: 'Số văn bản (để trống nếu chưa có)', loai: 'text', mac: c => cdSoMacDinh(c, mau) }, { k: 'ngay', nhan: 'Ngày ban hành/lập', loai: 'date', mac: c => mau.macNgay ? mau.macNgay(c) : ((mau.id === 'CD1' || mau.id === 'QDQL') && c.cd.ngayQDCB) ? c.cd.ngayQDCB : cdHomNay() }];
+            const ds = (mau.kyHieu === '' && ['CD3', 'CD4', 'CD6', 'CD13'].includes(mau.id) ? [] : ((mau.id === 'KH' || mau.khongSo) ? [chung[1]] : chung)).concat(mau.truong);
             const cbO = (k, nhan, val) => `<div class="cd-f"><label for="cdv_${k}">${CD_O(nhan)}</label><input type="text" id="cdv_${k}" class="cd-o" value="${CD_O(val || '')}"></div>`;
             const khoiCB = `<div class="cd-f cd-r" style="font-weight:700;color:#93c5fd;margin-top:2px">👮 Cán bộ lập văn bản &amp; người ký</div>` + cbO('cbTen', 'Họ và tên cán bộ quản lý', c.ch.canBoTen) + cbO('cbCap', 'Cấp bậc (VD: Đại úy)', c.ch.capBac) + cbO('cbCV', 'Chức vụ (VD: Cảnh sát khu vực)', c.ch.chucVu) + cbO('cbDV', 'Đơn vị công tác', c.ch.donViCB) + cbO('tcaTen', 'Họ tên Trưởng Công an (người ký)', c.ch.truongCA);
             return khoiCB + ds.map(t => {
@@ -10799,7 +11296,7 @@ table, td, th { font-family: "Times New Roman", serif; font-size: 14pt; }
         }
         // Ghi vào hồ sơ: nhật ký văn bản đã lập; số/ngày QĐ phân công cán bộ (CĐ1); kết thúc quản lý + đổi diện (nếu được chọn)
         async function cdGhiNhan(mau, d, v) {
-            ghiNhatKy('Lập văn bản ' + mau.ma + ' (cấm đi khỏi nơi cư trú)', mau.ten + ' — ' + (d.hoTen || ''));
+            ghiNhatKy('Lập văn bản ' + mau.ma + (mau.bo === 'TH' ? ' (tái hòa nhập cộng đồng)' : ' (cấm đi khỏi nơi cư trú)'), mau.ten + ' — ' + (d.hoTen || ''));
             if (!dbFirestore || !d.id || currentUser.role === 'can_bo_du_lieu_tp') return;
             const goc = danhSachDoiTuong.find(x => x.id === d.id); if (!goc) return;
             const ts = (typeof firebase !== 'undefined' && firebase.firestore) ? firebase.firestore.FieldValue.serverTimestamp() : new Date();
@@ -10829,6 +11326,7 @@ table, td, th { font-family: "Times New Roman", serif; font-size: 14pt; }
         // ---- thông tin đơn vị & cán bộ ----
         const CD_CH_TRUONG = [['capTren', 'Cơ quan chủ quản (in hoa)'], ['donVi', 'Tên đơn vị (in hoa)'], ['tenPhuong', 'Tên đơn vị trong câu văn (VD: phường Tân An)'], ['tp', 'Thành phố/tỉnh'], ['diaDanh', 'Địa danh ghi ở ngày tháng'], ['truSo', 'Địa chỉ trụ sở'],
             ['truongCA', 'Họ tên Trưởng Công an'], ['maCa', 'Ký hiệu đơn vị trong số văn bản (VD: CAP)'], ['toCSKV', 'Tên tổ (in hoa)'], ['ttSo', 'Số Thông tư căn cứ'], ['ttNgay', 'Ngày ban hành Thông tư'],
+            ['thTTSo', 'Mẫu tái hòa nhập: số Thông tư ban hành mẫu (M164–M175)'], ['thCanCu', 'Mẫu tái hòa nhập: văn bản căn cứ (Nghị định…)'], ['thTHAHS', 'Cơ quan THAHS Công an cấp tỉnh (nơi nhận báo cáo)'], ['thChuTich', 'Họ tên Chủ tịch UBND (ký Quyết định)'],
             ['canBoTen', 'Họ tên cán bộ quản lý (CSKV)'], ['capBac', 'Cấp bậc'], ['chucVu', 'Chức vụ'], ['donViCB', 'Đơn vị công tác của cán bộ'], ['khuVucPT', 'Khu vực phụ trách (VD: Cảnh sát khu vực 7)'], ['sdtCB', 'Số điện thoại cán bộ']];
         async function cdMoCauHinh() {
             await cdTaiHoSoCanBo();
@@ -10980,7 +11478,7 @@ table, td, th { font-family: "Times New Roman", serif; font-size: 14pt; }
                 if (elInput) elInput.value = d ? (d[t] || (t === 'quocTich' && !d.id ? 'Việt Nam' : '')) : (t === 'quocTich' ? 'Việt Nam' : '');
             });
             document.getElementById('dt_gioiTinh').value = d ? (d.gioiTinh || 'Nam') : 'Nam';
-            try { cdNapForm(d); dtFormDoiDien(); document.getElementById('dt_btnMoHo').classList.toggle('hidden', !(d && dtTimHoCuaDoiTuong(d) >= 0)); } catch (e) { }
+            try { cdNapForm(d); thNapForm(d); dtFormDoiDien(); document.getElementById('dt_btnMoHo').classList.toggle('hidden', !(d && dtTimHoCuaDoiTuong(d) >= 0)); } catch (e) { }
             // Nạp lại ảnh đã lưu (nếu có) khi mở hồ sơ cũ; xóa sạch khi thêm mới
             document.getElementById('dt_anhBase64').value = (d && d.anhBase64) ? d.anhBase64 : '';
             const elAnh = document.getElementById('dt_anhXemTruoc');
@@ -11098,6 +11596,7 @@ table, td, th { font-family: "Times New Roman", serif; font-size: 14pt; }
             duLieu.anhBase64 = document.getElementById('dt_anhBase64').value || '';
             duLieu.nhom = dtNhomCuaDien(duLieu.dienDoiTuong);
             if (duLieu.dienDoiTuong === CD_DIEN) { const g0 = document.getElementById('dtId').value ? danhSachDoiTuong.find(x => x.id === document.getElementById('dtId').value) : null; duLieu.cd = cdDocForm(g0 && g0.cd); }
+            if (duLieu.dienDoiTuong === TH_DIEN) { const g1 = document.getElementById('dtId').value ? danhSachDoiTuong.find(x => x.id === document.getElementById('dtId').value) : null; duLieu.th = thDocForm(g1 && g1.th); }
             {
                 const idCu = document.getElementById('dtId').value, cuBg = idCu ? danhSachDoiTuong.find(x => x.id === idCu) : null;
                 if (!cuBg || (cuBg.dienDoiTuong || '') !== duLieu.dienDoiTuong) duLieu.lichSuDien = ((cuBg && cuBg.lichSuDien) || []).concat([{ tu: cuBg ? (cuBg.dienDoiTuong || '') : '', den: duLieu.dienDoiTuong, nhom: duLieu.nhom, luc: new Date().toISOString(), boi: currentUser.email.toLowerCase() }]);
@@ -13406,7 +13905,7 @@ ${kySo ? '' : `<p style="font-size:10pt;color:#555;margin-top:12pt"><i>Dự th�
         //  - File sao lưu có mã kiểm tra SHA-256 (phát hiện file hỏng/sửa nhầm) và có thể đặt mật khẩu (AES-GCM) vì chứa CCCD.
         //  - Khôi phục: chỉ Admin; mặc định chỉ THÊM bản ghi chưa có, ghi đè phải gõ xác nhận.
         // ======================================================================================================
-        const PHIEN_BAN_APP = '2026.11.18';
+        const PHIEN_BAN_APP = '2026.11.20';
         const SB_NHOM = [
             { k: 'households', nhan: 'Hộ gia đình & nhân khẩu', lay: () => layDuLieuTrongPhamViDuocGiao() },
             { k: 'doi_tuong_quan_ly', nhan: 'Đối tượng quản lý (KV3)', lay: () => anDoiTuongTrongPham() },
@@ -14205,7 +14704,7 @@ ${kySo ? '' : `<p style="font-size:10pt;color:#555;margin-top:12pt"><i>Dự th�
   }
   // p.tab: data-cols="7:c|9:c"  (độ rộng cm : c/l/r) — mỗi cột là <span class="t">
   function paraTab(el, ctx, st) {
-    var cols = String(el.getAttribute('data-cols') || '').split('|').map(function (s) { var p = s.split(':'); return { w: parseFloat(p[0]) || 0, a: (p[1] || 'l').charAt(0) }; });
+    var cols = String(el.getAttribute('data-cols') || '').split('|').map(function (s) { var p = s.split(':'); return { w: parseFloat(p[0]) || 0, a: (p[1] || 'l').charAt(0), ld: p[2] === 'ld' }; });
     var spans = Array.prototype.filter.call(el.childNodes, function (n) { return n.nodeType === 1 && n.tagName.toLowerCase() === 'span'; });
     var tabs = '', pos = 0, body = '', mark = st;
     cols.forEach(function (c, i) {
@@ -14213,7 +14712,7 @@ ${kySo ? '' : `<p style="font-size:10pt;color:#555;margin-top:12pt"><i>Dự th�
       var can = !(i === 0 && c.a === 'l');
       var sp = spans[i], n = sp ? chuTuStyle(st, docKhai(sp.getAttribute('style'))) : st;
       if (sp && (sp.textContent || '').replace(/[\s\u00a0]/g, '')) { var sz0 = (sp.querySelector('[style*="font-size"]') || sp).getAttribute('style'); var m2 = chuTuStyle(st, docKhai(sz0)); if (m2.sz) mark = m2; }
-      if (can) { tabs += '<w:tab w:val="' + (c.a === 'c' ? 'center' : c.a === 'r' ? 'right' : 'left') + '" w:pos="' + Math.round(p * TW_CM) + '"/>'; body += '<w:r>' + rPr({ sz: (mark.sz || n.sz) }) + '<w:tab/></w:r>'; }
+      if (can) { tabs += '<w:tab w:val="' + (c.a === 'c' ? 'center' : c.a === 'r' ? 'right' : 'left') + (c.ld ? '" w:leader="dot' : '') + '" w:pos="' + Math.round(p * TW_CM) + '"/>'; body += '<w:r>' + rPr({ sz: (mark.sz || n.sz) }) + '<w:tab/></w:r>'; }
       if (sp && (sp.textContent || '').replace(/[\s\u00a0]/g, '')) body += gotRuns(noiDung(sp, n, ctx));
       pos += c.w;
     });
@@ -14228,7 +14727,7 @@ ${kySo ? '' : `<p style="font-size:10pt;color:#555;margin-top:12pt"><i>Dự th�
     var soCot = 0; hang.forEach(function (r) { var n = 0; Array.prototype.forEach.call(r.children, function (c) { n += parseInt(c.getAttribute('colspan') || '1', 10); }); if (n > soCot) soCot = n; });
     if (!soCot) return '';
     var R = 9070 + 0; // 16 cm = 9072 twips
-    var wTong = 9072, widths = [], r0 = hang[0], i;
+    var wTong = ctx.wTong || 9072, widths = [], r0 = hang[0], i, rest = [];
     if (r0) { var tot = 0, co = 0; Array.prototype.forEach.call(r0.children, function (c) { var w = c.getAttribute('width'); var cs = parseInt(c.getAttribute('colspan') || '1', 10); var pc = w && /%$/.test(w) ? parseFloat(w) : null; if (pc != null && cs === 1) { widths.push(pc); tot += pc; co++; } else for (var k = 0; k < cs; k++) widths.push(null); }); }
     var conLai = 100 - (widths.filter(function (w) { return w != null; }).reduce(function (a, b) { return a + b; }, 0)), thieu = widths.filter(function (w) { return w == null; }).length;
     widths = widths.map(function (w) { return Math.round((w != null ? w : (thieu ? Math.max(conLai, 5) / thieu : 100 / soCot)) / 100 * wTong); });
@@ -14239,13 +14738,17 @@ ${kySo ? '' : `<p style="font-size:10pt;color:#555;margin-top:12pt"><i>Dự th�
       var trSty = docKhai(tr.getAttribute('style'));
       x += '<w:tr><w:trPr><w:cantSplit/>' + (ri === 0 && tr.querySelector('th') ? '<w:tblHeader/>' : '') + '</w:trPr>';
       var ci = 0;
+      var tiep = function () { while (ci < soCot && rest[ci] && rest[ci].n > 0) { var rc = rest[ci], w0 = 0; for (var k0 = 0; k0 < rc.cs; k0++) w0 += widths[ci + k0] || 0; x += '<w:tc><w:tcPr><w:tcW w:w="' + w0 + '" w:type="dxa"/>' + (rc.cs > 1 ? '<w:gridSpan w:val="' + rc.cs + '"/>' : '') + '<w:vMerge/></w:tcPr><w:p><w:pPr><w:spacing w:before="0" w:after="0"/></w:pPr></w:p></w:tc>'; rc.n--; ci += rc.cs; } };
       Array.prototype.forEach.call(tr.children, function (td) {
-        var cs = parseInt(td.getAttribute('colspan') || '1', 10), w = 0; for (var k = 0; k < cs; k++) w += widths[ci + k] || 0; ci += cs;
+        tiep();
+        var cs = parseInt(td.getAttribute('colspan') || '1', 10), rs = parseInt(td.getAttribute('rowspan') || '1', 10), w = 0; for (var k = 0; k < cs; k++) w += widths[ci + k] || 0;
+        if (rs > 1) rest[ci] = { n: rs - 1, cs: cs };
+        ci += cs;
         var tsty = docKhai(td.getAttribute('style'));
         var st = Object.assign({}, ctx.base); st = chuTuStyle(st, ctx.css['td'] || {}); st = chuTuStyle(st, trSty); st = chuTuStyle(st, tsty);
         if (td.tagName.toLowerCase() === 'th') st.b = true;
         var al = (td.getAttribute('align') || tsty['text-align'] || trSty['text-align'] || '').toLowerCase();
-        var tcp = '<w:tcW w:w="' + w + '" w:type="dxa"/>' + (cs > 1 ? '<w:gridSpan w:val="' + cs + '"/>' : '');
+        var tcp = '<w:tcW w:w="' + w + '" w:type="dxa"/>' + (cs > 1 ? '<w:gridSpan w:val="' + cs + '"/>' : '') + (rs > 1 ? '<w:vMerge w:val="restart"/>' : '');
         var bg = /background(?:-color)?:\s*#([0-9a-f]{6})/i.exec(td.getAttribute('style') || ''); if (bg) tcp += '<w:shd w:val="clear" w:color="auto" w:fill="' + bg[1].toUpperCase() + '"/>';
         tcp += '<w:vAlign w:val="' + ((td.getAttribute('valign') || '').toLowerCase() === 'middle' ? 'center' : 'top') + '"/>';
         var inner = '';
@@ -14254,6 +14757,7 @@ ${kySo ? '' : `<p style="font-size:10pt;color:#555;margin-top:12pt"><i>Dự th�
         else inner = '<w:p><w:pPr><w:spacing w:before="0" w:after="0"/>' + (al === 'center' ? '<w:jc w:val="center"/>' : al === 'right' ? '<w:jc w:val="right"/>' : '') + '</w:pPr>' + gotRuns(noiDung(td, st, ctx)) + '</w:p>';
         x += '<w:tc><w:tcPr>' + tcp + '</w:tcPr>' + inner + '</w:tc>';
       });
+      tiep();
       x += '</w:tr>';
     });
     return x + '</w:tbl><w:p><w:pPr><w:spacing w:before="0" w:after="60"/></w:pPr></w:p>';
@@ -14307,10 +14811,11 @@ ${kySo ? '' : `<p style="font-size:10pt;color:#555;margin-top:12pt"><i>Dự th�
     var doc = new (DOMParserCtor || G.DOMParser)().parseFromString(html, 'text/html');
     var css = laySheet(doc), bs = css['body'] || {};
     var szPt = /([\d.]+)pt/.exec(bs['font-size'] || ''), sz = szPt ? Math.round(parseFloat(szPt[1]) * 2) : 26;
-    var ctx = { css: css, base: {}, sz: sz, hdr: '' };
+    var ngang = !!doc.querySelector('meta[name="cskv-ngang"]'), vien = !!doc.querySelector('meta[name="cskv-vien"]');
+    var ctx = { css: css, base: {}, sz: sz, hdr: '', wTong: ngang ? 14570 : 9072 };
     var goc = doc.querySelector('div.WordSection1') || doc.body;
     var thanh = khoi(goc, ctx);
-    var sect = '<w:sectPr><w:headerReference w:type="default" r:id="rIdH1"/><w:headerReference w:type="first" r:id="rIdH2"/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1701" w:header="255" w:footer="567" w:gutter="0"/><w:titlePg/></w:sectPr>';
+    var sect = '<w:sectPr><w:headerReference w:type="default" r:id="rIdH1"/><w:headerReference w:type="first" r:id="rIdH2"/>' + (ngang ? '<w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/><w:pgMar w:top="1134" w:right="1134" w:bottom="851" w:left="1134" w:header="255" w:footer="567" w:gutter="0"/>' : '<w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1701" w:header="255" w:footer="567" w:gutter="0"/>') + (vien ? '<w:pgBorders w:offsetFrom="page"><w:top w:val="single" w:sz="18" w:space="28" w:color="000000"/><w:left w:val="single" w:sz="18" w:space="28" w:color="000000"/><w:bottom w:val="single" w:sz="18" w:space="28" w:color="000000"/><w:right w:val="single" w:sz="18" w:space="28" w:color="000000"/></w:pgBorders>' : '') + '<w:titlePg/></w:sectPr>';
     var documentXml = XMLH + '<w:document ' + NS + '><w:body>' + thanh + sect + '</w:body></w:document>';
     var title = (doc.querySelector('title') || {}).textContent || 'Văn bản';
     return [
