@@ -1659,7 +1659,8 @@ button.dt-chip{cursor:pointer}
                 <button onclick="document.getElementById('cdvModal').classList.add('hidden')" class="bg-gray-700 hover:bg-gray-600 px-4 py-2 rounded">Đóng</button>
                 <label class="flex items-center gap-1 text-xs text-amber-300 mr-auto" title="Che 10 ký tự đầu của số CCCD/HSCT trong văn bản xuất ra"><input type="checkbox" id="cdvChe" onchange="cdVePreview()"> Che 10 ký tự đầu CCCD/HSCT</label>
                 <button onclick="cdXuat('in')" class="btn-phu px-4 py-2 rounded font-bold">🖨️ In</button>
-                <button onclick="cdXuat('word')" class="btn-chinh px-4 py-2 rounded font-bold">📥 Tải Word (.doc)</button>
+                <button id="cdvNutXlsx" onclick="cdXuat('xlsx')" class="btn-phu px-4 py-2 rounded font-bold hidden">📊 Tải Excel (.xlsx)</button>
+                <button onclick="cdXuat('word')" class="btn-chinh px-4 py-2 rounded font-bold">📥 Tải Word (.docx)</button>
             </div>
         </div>
     </div>
@@ -10609,6 +10610,16 @@ table, td, th { font-family: "Times New Roman", serif; font-size: 13pt; }
         const thNoiDung = (txt, n) => { const t = String(txt || '').trim(); return t ? t.split(/\r?\n/).filter(x => x.trim()).map(x => cdP(CD_O(x.trim()))).join('') : thCham(n); };
         const thTieuMuc = s => `<p style="text-align:left;text-indent:0;margin:3pt 0 3pt 0" class="kn"><b>${s}</b></p>`;
 
+        // Nội dung tư vấn, hỗ trợ mặc định của Biên bản làm việc (M168) — theo bản CSKV tinh chỉnh; sửa được trong hộp thoại
+        const thTuVanMacDinh = c => [
+            c.ca + ' thực hiện thông báo về chủ trương, đường lối của Đảng, chính sách, pháp luật của Nhà nước đối với người chấp hành xong hình phạt tù. Cụ thể:',
+            '- Về cư trú: Công an phường hỗ trợ công dân/người chấp hành xong án phạt tù thực hiện các quy định về cư trú: Hướng dẫn thực hiện các thủ tục về đăng ký thường trú, tạm trú hoặc nơi ở hiện tại, khai báo tạm vắng,….',
+            'Trường hợp người chấp hành xong hình phạt tù đã thay đổi nơi cư trú thì ' + c.ca + ' sẽ tham mưu Ủy ban nhân dân phường để thông báo, chuyển hồ sơ giúp đỡ cho Ủy ban nhân dân cấp xã nơi người chấp hành xong hình phạt tù đến cư trú (nơi đến) biết để tiếp tục quản lý, hỗ trợ.',
+            '- Về Căn cước: Công an phường hỗ trợ, hướng dẫn công dân/người chấp hành xong án phạt tù thực hiện các thủ tục cấp mới, cấp đổi, cấp lại Căn cước trong trường hợp chưa có Căn cước hoặc bị mất mát, hư hỏng.',
+            '- Về Chính sách hỗ trợ cho vay vốn, đào tạo nghề, giới thiệu việc làm: Công an phường tư vấn, hỗ trợ người chấp hành xong án phạt tù thực hiện viết đơn, đưa ra phương án sử dụng vốn trong trường hợp có nhu cầu vay vốn để làm ăn, tạo việc làm theo Quyết định 22/2023/QĐ-TTg ngày 17 tháng 8 năm 2023 của Thủ tướng Chính phủ về tín dụng đối với người chấp hành xong án phạt tù (được sửa đổi, bổ sung tại Quyết định số 44/2026/QĐ-TTg ngày 16 tháng 9 năm 2026) và các quy định khác có liên quan đến đào tạo nghề, việc làm.',
+            '- ' + c.ca + ' mời công dân (người chấp hành xong án phạt tù) tham gia thực hiện Mô hình “Cảm hóa, giáo dục người chấp hành xong án phạt tù tái hòa nhập cộng đồng” trên địa bàn ' + c.ch.tenPhuong + '.',
+            '- Hỗ trợ khác: Công an phường tư vấn, hỗ trợ người chấp hành xong án phạt tù thực hiện các thủ tục cấp Phiếu lý lịch tư pháp, xóa án tích khi người chấp hành xong án phạt tù đủ thời gian, điều kiện để xóa án tích theo quy định của Bộ luật Hình sự và pháp luật khác có liên quan.'
+        ];
         const thS = (c, n) => (c && c.hd) ? '<sup>(' + n + ')</sup>' : '';
         // Tuổi tại ngày ref (ISO hoặc dd/mm/yyyy); không xác định được → null
         function thTuoi(sinh, ref) {
@@ -10620,15 +10631,16 @@ table, td, th { font-family: "Times New Roman", serif; font-size: 13pt; }
         }
         // Tổ chức giúp đỡ theo người tái hòa nhập: nữ → Hội Liên hiệp Phụ nữ; nam từ 40 tuổi → Hội Cựu chiến binh; nam dưới 40 tuổi → Đoàn Thanh niên
         const TH_TOCHUC = {
-            CCB: { ma: 'CCB', ten: 'Hội Cựu chiến binh Việt Nam', chiHoi: 'Chi hội Cựu chiến binh khu vực', chucDanh: 'Chi hội trưởng Chi hội Cựu chiến binh khu vực', hoiHoa: 'HỘI CỰU CHIẾN BINH', chiHoiHoa: 'CHI HỘI CỰU CHIẾN BINH KHU VỰC', hoiVien: 'Hội viên Chi hội Cựu chiến binh' },
-            DTN: { ma: 'DTN', ten: 'Đoàn Thanh niên Cộng sản Hồ Chí Minh', chiHoi: 'Chi đoàn khu vực', chucDanh: 'Bí thư Chi đoàn khu vực', hoiHoa: 'ĐOÀN THANH NIÊN CỘNG SẢN HỒ CHÍ MINH', chiHoiHoa: 'CHI ĐOÀN KHU VỰC', hoiVien: 'Đoàn viên Chi đoàn' },
-            PN: { ma: 'PN', ten: 'Hội Liên hiệp Phụ nữ Việt Nam', chiHoi: 'Chi hội Phụ nữ khu vực', chucDanh: 'Chi hội trưởng Chi hội Phụ nữ khu vực', hoiHoa: 'HỘI LIÊN HIỆP PHỤ NỮ VIỆT NAM', chiHoiHoa: 'CHI HỘI PHỤ NỮ KHU VỰC', hoiVien: 'Hội viên Chi hội Phụ nữ' }
+            CCB: { ma: 'CCB', ten: 'Hội Cựu chiến binh Việt Nam', chiHoi: 'Chi hội Cựu chiến binh khu vực', chucDanh: 'Chi hội trưởng Chi hội Cựu chiến binh khu vực', hoiHoa: 'HỘI CỰU CHIẾN BINH', hoiNgan: 'HỘI CỰU CHIẾN BINH', chiHoiHoa: 'CHI HỘI CỰU CHIẾN BINH KHU VỰC', hoiVien: 'Hội viên Chi hội Cựu chiến binh' },
+            DTN: { ma: 'DTN', ten: 'Đoàn Thanh niên Cộng sản Hồ Chí Minh', chiHoi: 'Chi đoàn khu vực', chucDanh: 'Bí thư Chi đoàn khu vực', hoiHoa: 'ĐOÀN THANH NIÊN CỘNG SẢN HỒ CHÍ MINH', hoiNgan: 'ĐOÀN THANH NIÊN', chiHoiHoa: 'CHI ĐOÀN KHU VỰC', hoiVien: 'Đoàn viên Chi đoàn' },
+            PN: { ma: 'PN', ten: 'Hội Liên hiệp Phụ nữ Việt Nam', chiHoi: 'Chi hội Phụ nữ khu vực', chucDanh: 'Chi hội trưởng Chi hội Phụ nữ khu vực', hoiHoa: 'HỘI LIÊN HIỆP PHỤ NỮ VIỆT NAM', hoiNgan: 'HỘI LIÊN HIỆP PHỤ NỮ', chiHoiHoa: 'CHI HỘI PHỤ NỮ KHU VỰC', hoiVien: 'Hội viên Chi hội Phụ nữ' }
         };
         function thToChuc(c) {
             const gt = String(c.gt || '').trim(), tuoi = thTuoi(c.d && c.d.sinhNgay, c.v && c.v.ngay);
             let o = null;
-            if (/^nữ$/i.test(gt)) o = TH_TOCHUC.PN; else if (tuoi != null) o = tuoi >= 40 ? TH_TOCHUC.CCB : TH_TOCHUC.DTN;
-            o = Object.assign({ ma: '', ten: '', chiHoi: 'Chi hội khu vực', chucDanh: '', hoiHoa: '', chiHoiHoa: 'CHI HỘI KHU VỰC', hoiVien: 'Hội viên' }, o || {});
+            const ghi = String((c.th && c.th.toChucGD) || ''); if (/cựu|ccb/i.test(ghi)) o = TH_TOCHUC.CCB; else if (/thanh niên|đoàn|dtn/i.test(ghi)) o = TH_TOCHUC.DTN; else if (/phụ nữ|pn\b/i.test(ghi)) o = TH_TOCHUC.PN;
+            else if (/^nữ$/i.test(gt)) o = TH_TOCHUC.PN; else if (tuoi != null) o = tuoi >= 40 ? TH_TOCHUC.CCB : TH_TOCHUC.DTN;
+            o = Object.assign({ ma: '', ten: '', hoiNgan: 'HỘI / ĐOÀN THỂ', chiHoi: 'Chi hội khu vực', chucDanh: '', hoiHoa: '', chiHoiHoa: 'CHI HỘI KHU VỰC', hoiVien: 'Hội viên' }, o || {});
             const ph = String(c.ch.tenPhuong || '');
             o.tenDayDu = o.ten ? o.ten + ' ' + ph + (c.ch.tp ? ', thành phố ' + c.ch.tp : '') : '';
             o.tuoi = tuoi; return o;
@@ -10721,6 +10733,43 @@ table, td, th { font-family: "Times New Roman", serif; font-size: 13pt; }
                     thTdC(CD_O(x.noiThuongTru || '') + ((x.noiOHienTai && x.noiOHienTai !== x.noiThuongTru) ? '<br>' + CD_O(x.noiOHienTai) : (x.noiThuongTru ? '<br>(như trên)' : ''))) + thTdC(cdDMY(th.ngayCHX), 1) + thTdC(thChungNhan(th)) + thTdC(thToiAn(th)) + thTdC(kt) + thTdC(CD_O(th.tomTatKQ || '')) + thTdC(CD_O(th.chuY || '')) + '</tr>'; });
             if (!ds.length) h += '<tr>' + [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(() => thTdC('&nbsp;')).join('') + '</tr>';
             return h + '</table>';
+        }
+
+
+        // ---- xuất Excel (ExcelJS, có kẻ khung) cho M172 (danh sách phân loại theo quý) và M175 (sổ theo dõi) ----
+        function thPlainChungNhan(th) { return [th.soCN ? 'Số ' + th.soCN : '', th.ngayCN ? 'ngày ' + cdDMY(th.ngayCN) : '', th.noiCapCN || ''].filter(Boolean).join(', '); }
+        function thXlsxM172(c) {
+            const q = parseInt(c.v.quy, 10) || 1, n = parseInt(c.v.nam, 10) || new Date().getFullYear(), ds = c.ds.filter(x => !((x.th || {}).ngayKT));
+            const nh = { A: [], B: [], C: [], D: [] }, chua = [];
+            ds.forEach(x => { const l = thLoaiQuy(x.th || {}, n, q); if (nh[l]) nh[l].push(x); else chua.push(x); });
+            const wb = new ExcelJS.Workbook(), dv = c.ca + ' — Quý ' + q + '/' + n + ' — tính đến ngày ' + (c.v.denNgay ? cdDMY(c.v.denNgay) : '……') + ' (Mẫu M172, TT số ' + (c.ch.thTTSo || '') + ')';
+            const setup = ws => { ws.pageSetup = { orientation: 'landscape', paperSize: 9, fitToPage: true, fitToWidth: 1, fitToHeight: 0 }; };
+            const w0 = wb.addWorksheet('Tổng hợp'); setup(w0);
+            let r0 = dungSheetBieuMauChuan(w0, { soCot: 3, tieuDe: 'DANH SÁCH PHÂN LOẠI NGƯỜI CHẤP HÀNH XONG HÌNH PHẠT TÙ QUÝ ' + q + ' NĂM ' + n, donVi: dv });
+            const dx = ds.filter(x => (x.th || {}).loaiCHX === 'Đặc xá').length;
+            const hang0 = ['A', 'B', 'C', 'D'].map(g => ['Nhóm ' + g, TH_NHOM[g], nh[g].length]).concat([['Chưa phân loại trong quý', 'Cần chọn nhóm A/B/C/D ở Quản lý đối tượng KV3 ▸ Tái hòa nhập', chua.length], ['TỔNG SỐ ĐANG QUẢN LÝ', 'Trong đó: chấp hành xong án phạt tù ' + (ds.length - dx) + ' người; đặc xá ' + dx + ' người', ds.length]]);
+            veBangDuLieuCoKhung(w0, r0, [{ tieuDe: 'Nhóm', rong: 26 }, { tieuDe: 'Tiêu chí (khoản 1.10 TT 121/2026/TT-BCA)', rong: 90 }, { tieuDe: 'Số người', rong: 12, canGiua: true }], hang0);
+            const cot = nhom => [{ tieuDe: 'STT', rong: 6, canGiua: true }].concat(nhom ? [] : [{ tieuDe: 'Nhóm', rong: 10, canGiua: true }]).concat([{ tieuDe: 'Họ và tên', rong: 24 }, { tieuDe: 'Tên khác', rong: 14 }, { tieuDe: 'Giới tính', rong: 9, canGiua: true }, { tieuDe: 'Ngày sinh', rong: 12, canGiua: true }, { tieuDe: 'Nơi cư trú', rong: 38 }, { tieuDe: 'Ngày chấp hành xong', rong: 14, canGiua: true }, { tieuDe: 'Chứng nhận (số, ngày, nơi cấp)', rong: 34 }, { tieuDe: 'Tội danh', rong: 22 }, { tieuDe: 'Án phạt', rong: 14 }, { tieuDe: nhom === 'D' ? 'Hành vi vi phạm, nơi đang quản lý' : 'Tình trạng tái hòa nhập cộng đồng', rong: 30 }, { tieuDe: 'Ghi chú', rong: 28 }]);
+            const hang = (x, i, g) => { const th = x.th || {}; return [i + 1].concat(g === undefined ? [] : [g]).concat([x.hoTen || '', x.tenGoiKhac || '', x.gioiTinh || '', x.sinhNgay ? cdDMY(x.sinhNgay) : '', x.noiOHienTai || x.noiThuongTru || '', th.ngayCHX ? cdDMY(th.ngayCHX) : '', thPlainChungNhan(th), th.toiDanh || '', th.anPhat || '', th.tinhTrang || '', th.thongTinKhac || '']); };
+            const tat = wb.addWorksheet('Tất cả (lọc)'); setup(tat);
+            const rt = dungSheetBieuMauChuan(tat, { soCot: cot().length, tieuDe: 'DANH SÁCH NGƯỜI CHẤP HÀNH XONG HÌNH PHẠT TÙ — QUÝ ' + q + ' NĂM ' + n, donVi: dv });
+            const tatCa = []; ['A', 'B', 'C', 'D'].forEach(g => nh[g].forEach(x => tatCa.push([x, g]))); chua.forEach(x => tatCa.push([x, '—']));
+            veBangDuLieuCoKhung(tat, rt, cot(), tatCa.map((p, i) => hang(p[0], i, p[1])));
+            ['A', 'B', 'C', 'D'].forEach(g => {
+                const ws = wb.addWorksheet('Nhóm ' + g), cc = cot(g); setup(ws);
+                const rr = dungSheetBieuMauChuan(ws, { soCot: cc.length, tieuDe: 'NHÓM ' + g + ' — QUÝ ' + q + ' NĂM ' + n + ' (' + nh[g].length + ' người)', donVi: dv });
+                veBangDuLieuCoKhung(ws, rr, cc, nh[g].map((x, i) => hang(x, i)));
+            });
+            return { wb, ten: 'M172_Danh_sach_phan_loai_Quy' + q + '_' + n + '.xlsx' };
+        }
+        function thXlsxM175(c) {
+            let ds = c.ds.slice().sort((a, b) => String((a.th || {}).ngayCHX || '').localeCompare(String((b.th || {}).ngayCHX || '')) || String(a.hoTen || '').localeCompare(String(b.hoTen || ''), 'vi'));
+            if (c.v.loc && (c.v.tuNgay || c.v.denNgay)) ds = ds.filter(x => { const t = (x.th || {}).ngayCHX || ''; return (!c.v.tuNgay || t >= c.v.tuNgay) && (!c.v.denNgay || t <= c.v.denNgay); });
+            const wb = new ExcelJS.Workbook(), ws = wb.addWorksheet('Sổ theo dõi'); ws.pageSetup = { orientation: 'landscape', paperSize: 9, fitToPage: true, fitToWidth: 1, fitToHeight: 0 };
+            const cot = [{ tieuDe: 'STT', rong: 6, canGiua: true }, { tieuDe: 'Họ và tên', rong: 24 }, { tieuDe: 'Tên khác', rong: 14 }, { tieuDe: 'Số CC/CCCD/Hộ chiếu', rong: 16, canGiua: true }, { tieuDe: 'Giới tính', rong: 9, canGiua: true }, { tieuDe: 'Ngày sinh', rong: 12, canGiua: true }, { tieuDe: 'Nơi ĐKTT', rong: 34 }, { tieuDe: 'Nơi về cư trú', rong: 34 }, { tieuDe: 'Ngày chấp hành xong', rong: 14, canGiua: true }, { tieuDe: 'Chứng nhận (số, ngày, nơi cấp)', rong: 32 }, { tieuDe: 'Tội danh', rong: 22 }, { tieuDe: 'Án phạt', rong: 14 }, { tieuDe: 'Ngày kết thúc', rong: 13, canGiua: true }, { tieuDe: 'Trường hợp, văn bản căn cứ kết thúc', rong: 34 }, { tieuDe: 'Tóm tắt kết quả tái hòa nhập', rong: 32 }, { tieuDe: 'Ghi chú', rong: 26 }];
+            const rr = dungSheetBieuMauChuan(ws, { soCot: cot.length, tieuDe: 'SỔ THEO DÕI NGƯỜI CHẤP HÀNH XONG HÌNH PHẠT TÙ', donVi: c.ca + ' — Quyển số ' + (c.v.quyen || '…') + (c.v.tuNgay || c.v.denNgay ? ' — từ ngày ' + (c.v.tuNgay ? cdDMY(c.v.tuNgay) : '……') + ' đến ngày ' + (c.v.denNgay ? cdDMY(c.v.denNgay) : '……') : '') + ' (Mẫu M175, TT số ' + (c.ch.thTTSo || '') + ')' });
+            veBangDuLieuCoKhung(ws, rr, cot, ds.map((x, i) => { const th = x.th || {}; return [i + 1, x.hoTen || '', x.tenGoiKhac || '', x.soDinhDanh || '', x.gioiTinh || '', x.sinhNgay ? cdDMY(x.sinhNgay) : '', x.noiThuongTru || '', x.noiOHienTai || '', th.ngayCHX ? cdDMY(th.ngayCHX) : '', thPlainChungNhan(th), th.toiDanh || '', th.anPhat || '', th.ngayKT ? cdDMY(th.ngayKT) : '', [th.thKT || '', th.vbKT ? th.vbKT + (th.soVBKT ? ' số ' + th.soVBKT : '') + (th.ngayVBKT ? ' ngày ' + cdDMY(th.ngayVBKT) : '') + (th.cqVBKT ? ' của ' + th.cqVBKT : '') : ''].filter(Boolean).join('; '), th.tomTatKQ || '', th.chuY || '']; }));
+            return { wb, ten: 'M175_So_theo_doi_' + new Date().toISOString().slice(0, 10) + '.xlsx' };
         }
 
         // --- danh mục mẫu ---
@@ -10819,19 +10868,19 @@ table, td, th { font-family: "Times New Roman", serif; font-size: 13pt; }
          "M168": {
           "t": "Hướng dẫn sử dụng Mẫu M168:",
           "p": [
-           "Biên bản làm việc với người chấp hành xong hình phạt tù (M168) do Công an cấp xã lập khi làm việc với người chấp hành xong hình phạt tù (mới trở về cư trú sau khi được tha ra khỏi các cơ sở giam giữ phạm nhân).",
+           "Biên bản làm việc với người chấp hành xong án phạt tù, người được đặc xá (M168) do Công an cấp xã lập khi làm việc với người chấp hành xong án phạt tù, người được đặc xá (mới trở về cư trú sau khi được tha ra khỏi các cơ sở giam giữ phạm nhân).",
            "(1) Thời gian, địa điểm làm việc và lập biên bản.",
            "(2) Thành phần tham gia làm việc và lập biên bản.",
-           "(3) Họ, chữ đệm, tên người chấp hành xong hình phạt tù.",
-           "(4) Giới tính của người chấp hành xong hình phạt tù: Nam hoặc Nữ.",
-           "(5) Ngày sinh của người chấp hành xong hình phạt tù.",
-           "(6) Địa chỉ đăng ký thường trú của người chấp hành xong hình phạt tù.",
-           "(7) Nơi cư trú hiện nay (cũng là địa chỉ đang cư trú) của người chấp hành xong hình phạt tù.",
+           "(3) Họ, chữ đệm, tên người chấp hành xong án phạt tù, người được đặc xá.",
+           "(4) Giới tính của người chấp hành xong án phạt tù, người được đặc xá: Nam hoặc Nữ.",
+           "(5) Ngày sinh của người chấp hành xong án phạt tù, người được đặc xá.",
+           "(6) Địa chỉ đăng ký thường trú của người chấp hành xong án phạt tù, người được đặc xá.",
+           "(7) Nơi cư trú hiện nay (cũng là địa chỉ đang cư trú) của người chấp hành xong án phạt tù, người được đặc xá.",
            "Trường hợp nơi cư trú và nơi đăng ký thường trú trùng nhau thì ghi: (như trên).",
-           "(8) Thông tin về ngày chấp hành xong án phạt tù/được đặc xá, chứng nhận chấp hành xong án phạt tù/chứng nhận đặc xá.",
-           "(9) Tóm tắt những nội dung trình bày tại buổi làm việc về nguyện vọng của người chấp hành xong hình phạt tù.",
-           "(10) Những nội dung Công an xã và những người tham gia đã thực hiện tư vấn, hỗ trợ pháp lý và các biện pháp hỗ trợ khác đối với người chấp hành xong hình phạt tù.",
-           "(11) Những nội dung người chấp hành xong hình phạt tù cam kết."
+           "(8) Thông tin về ngày chấp hành xong án phạt tù/được đặc xá, giấy chứng nhận chấp hành xong án phạt tù/giấy chứng nhận đặc xá.",
+           "(9) Tóm tắt những nội dung trình bày tại buổi làm việc về nguyện vọng của người chấp hành xong án phạt tù/ người được đặc xá.",
+           "(10) Những nội dung Công an xã và những người tham gia đã thực hiện tư vấn, hỗ trợ pháp lý và các biện pháp hỗ trợ khác đối với người chấp hành xong án phạt tù/người được đặc xá.",
+           "(11) Những nội dung người chấp hành xong án phạt tù/ người được đặc xá cam kết."
           ]
          },
          "M169": {
@@ -11050,25 +11099,29 @@ table, td, th { font-family: "Times New Roman", serif; font-size: 13pt; }
                   thTieuMuc('* Các công việc, biện pháp đã xử lý' + thS(c, 13) + ':') + thNoiDung(c.v.bienPhap, 3) + thTieuMuc('* Đề xuất' + thS(c, 14) + ':') + thNoiDung(c.v.deXuat, 3) +
                   cdP(`${CD_O(c.ca)}${thS(c, 1)} báo cáo ${cdTr(c.v.kinhGui)}${thS(c, 4)} nắm và xử lý, giải quyết./.`) + thKyCA(c, thNoiNhan('Như trên')) },
 
-            { id: 'M168', ma: 'M168', cMau: 13.61, yMau: 37.9, gd: 1, bo: 'TH', co: TH_CO, boiCanh: thBoiCanh, khongSo: true, ten: 'Biên bản làm việc với người chấp hành xong hình phạt tù',
-              truong: [cdTime('gio', 'Hồi (giờ bắt đầu)', () => ''), cdText('diaDiem', 'Tại (địa điểm làm việc)', c => 'trụ sở ' + c.ca + (c.ch.truSo ? ', ' + c.ch.truSo : ''), true), cdArea('thanhPhan', 'Thành phần khác tham gia (mỗi người một dòng, VD: Ông A – Đại diện UBND phường)', () => ''),
-                  cdArea('nguyenVong', '1. Nguyện vọng của người chấp hành xong hình phạt tù', () => ''), cdArea('tuVan', '2. Nội dung tư vấn, hỗ trợ pháp lý và các biện pháp hỗ trợ khác', () => ''), cdArea('camKet', '3. Cam kết của người chấp hành xong hình phạt tù', () => ''), cdTime('gioXong', 'Lập xong vào hồi', () => '')],
-              build: c => { const th = c.th, tp = String(c.v.thanhPhan || '').split(/\r?\n/).filter(x => x.trim());
-                  const dsTP = tp.length ? tp.map((x, i) => cdDong((3 + i) + ') ' + CD_O(x.trim()) + (i === tp.length - 1 ? '.' : ';'))).join('') : cdDong('3) ………………………………………………………………;') + cdDong('4) ………………………………………………………………….');
-                  return thMaMau(c, 'M168') + cdQuocHieu() + cdTieuDe('BIÊN BẢN', 'Làm việc với người chấp hành xong hình phạt tù') +
-                      cdP(`Hôm nay, vào hồi ${cdGio(c.v.gio)} ngày ${thN(c.v.ngay)} tại ${cdTr(c.v.diaDiem)}${thS(c, 1)}.`) + cdPL('Chúng tôi gồm' + thS(c, 2) + ':') +
-                      cdDong('1) ' + cdTr(c.ch.canBoTen, '………………') + (c.ch.capBac ? ', ' + CD_O(c.ch.capBac) : '') + (c.ch.chucVu ? ', ' + CD_O(c.ch.chucVu) : '')) + cdDong('Đại diện ' + CD_O(c.ca) + ';') +
-                      cdDong('2) Người chấp hành xong hình phạt tù: ' + thHoa(c.hoTen) + ';') + dsTP +
-                      cdP('Tiến hành lập biên bản ghi nhận làm việc với người chấp hành xong hình phạt tù đối với trường hợp sau:') +
-                      cdDong('Họ tên: ' + thHoa(c.hoTen) + thS(c, 3)) + cdDong('Giới tính: ' + cdTr(c.gt, '……') + thS(c, 4) + '; Ngày sinh: ' + cdTr(c.ngaySinh, '……/……/……') + thS(c, 5)) + cdDong('Nơi ĐKTT: ' + cdTr(c.thuongTru) + thS(c, 6)) + cdDong('Nơi cư trú hiện nay: ' + (c.cuTru && c.cuTru === c.thuongTru ? '(như trên)' : cdTr(c.cuTru)) + thS(c, 7)) +
-                      cdDong('Chấp hành xong hình phạt tù từ ngày ' + thN(th.ngayCHX) + ', theo Chứng nhận chấp hành xong án phạt tù số ' + cdTr(th.soCN, '………') + ', ngày ' + thN(th.ngayCN) + ' của ' + cdTr(th.noiCapCN) + thS(c, 8) + '.') +
-                      `<p align="center" style="text-align:center;margin:6pt 0 3pt 0" class="kn"><b>NỘI DUNG</b></p>` + thTieuMuc('1. Ghi nhận nguyện vọng của người chấp hành xong hình phạt tù' + thS(c, 9)) + thNoiDung(c.v.nguyenVong, 5) +
-                      thTieuMuc('2. Thực hiện tư vấn, hỗ trợ pháp lý và các biện pháp hỗ trợ khác đối với người chấp hành xong hình phạt tù' + thS(c, 10)) + thNoiDung(c.v.tuVan, 5) + thTieuMuc('3. Cam kết của người chấp hành xong hình phạt tù' + thS(c, 11)) + thNoiDung(c.v.camKet, 4) +
+            { id: 'M168', ma: 'M168', cMau: 13.61, yMau: 37.9, gd: 1, bo: 'TH', co: TH_CO, boiCanh: thBoiCanh, khongSo: true, ten: 'Biên bản làm việc với người chấp hành xong án phạt tù',
+              truong: [cdTime('gio', 'Hồi (giờ bắt đầu)', () => ''), cdText('diaDiem', 'Tại (địa điểm làm việc)', c => c.ca + (c.ch.tp ? ', thành phố ' + c.ch.tp : ''), true), cdArea('thanhPhan', 'Thành phần khác tham gia (mỗi người một dòng, VD: Ông A – Đại diện UBND phường; để trống = chừa dòng viết tay)', () => ''),
+                  cdArea('nguyenVong', '1. Nguyện vọng của người chấp hành xong án phạt tù (để trống = chừa dòng viết tay)', () => ''), cdArea('tuVan', '2. Nội dung tư vấn, hỗ trợ pháp lý và các biện pháp hỗ trợ khác (mỗi ý một dòng; sửa được)', c => thTuVanMacDinh(c).join('\n')), cdArea('camKet', '3. Cam kết của người chấp hành xong án phạt tù (để trống = chừa dòng viết tay)', () => ''), cdTime('gioXong', 'Lập xong vào hồi', () => '')],
+              build: c => { const th = c.th, tp = String(c.v.thanhPhan || '').split(/\r?\n/).filter(x => x.trim()), dx = th.loaiCHX === 'Đặc xá';
+                  const dsTP = tp.length ? tp.map((x, i) => cdDong((3 + i) + ') ' + CD_O(x.trim()) + (i === tp.length - 1 ? '.' : ';'))).join('') : ndHang([{ w: 1, h: '3)' }, { w: 15, a: 'r', ld: 1, h: '' }], { m: '0 0 3pt 0' });
+                  const tvLines = String(c.v.tuVan || '').split(/\r?\n/).filter(x => x.trim());
+                  const tvHtml = tvLines.length ? tvLines.map(x => cdP(CD_O(x.trim()).replace(/^(- (?:Về [^:]{1,80}|Hỗ trợ khác):)/, '<b>$1</b>').replace(/“([^”]+)”/g, '<i>“$1”</i>'))).join('') : thCham(5);
+                  return thMaMau(c, 'M168') + cdQuocHieu() + cdTieuDe('BIÊN BẢN', 'Làm việc với người chấp hành xong án phạt tù') +
+                      cdP(`Hôm nay, vào hồi ${cdGio(c.v.gio)} ngày ${thN(c.v.ngay)} tại: ${cdTr(c.v.diaDiem)}.${thS(c, 1)}`) + cdPL('Chúng tôi gồm' + thS(c, 2) + ':') +
+                      cdDong('1) <b>' + thHoa(c.ch.canBoTen || '………………') + '</b>; ' + CD_O(c.ch.chucVu || 'Cán bộ')) + cdDong('Đại diện ' + CD_O(c.ca) + (c.ch.tp ? ', thành phố ' + CD_O(c.ch.tp) : '') + ';') +
+                      cdDong('2) Người chấp hành xong án phạt tù: <b>' + thHoa(c.hoTen) + '</b>' + (tp.length ? ';' : '')) + dsTP +
+                      cdP('Tiến hành lập biên bản ghi nhận làm việc với người chấp hành xong án phạt tù đối với trường hợp sau:') +
+                      cdDong('Họ tên: <b>' + thHoa(c.hoTen) + '</b>' + thS(c, 3) + ', Giới tính: ' + cdTr(c.gt, '……') + thS(c, 4) + '; Ngày sinh: ' + cdTr(c.ngaySinh, '……/……/……') + thS(c, 5)) + cdDong('Nơi ĐKTT: ' + cdTr(c.thuongTru) + '.' + thS(c, 6)) + cdDong('Nơi cư trú hiện nay: ' + cdTr(c.cuTru) + '.' + thS(c, 7)) +
+                      cdDong((dx ? 'Được đặc xá' : 'Chấp hành xong án phạt tù') + ' ngày <b>' + thN(th.ngayCHX) + '</b>, theo Giấy chứng nhận ' + (dx ? 'đặc xá' : 'chấp hành xong án phạt tù') + ' số <b>' + cdTr(th.soCN, '………') + ', ngày ' + thN(th.ngayCN) + '</b> của ' + cdTr(th.noiCapCN) + '.' + thS(c, 8)) +
+                      `<p align="center" style="text-align:center;margin:6pt 0 3pt 0" class="kn"><b>NỘI DUNG</b></p>` + thTieuMuc('1. Ghi nhận nguyện vọng của người chấp hành xong án phạt tù' + thS(c, 9)) + thNoiDung(c.v.nguyenVong, 3) +
+                      thTieuMuc('2. Thực hiện tư vấn, hỗ trợ pháp lý và các biện pháp hỗ trợ khác đối với người chấp hành xong án phạt tù' + thS(c, 10)) + tvHtml +
+                      thTieuMuc('Ý KIẾN TIẾP THU CỦA NGƯỜI ĐƯỢC CẢM HÓA GIÁO DỤC¹') + thCham(3) + `<p style="text-align:left;text-indent:0;margin:0 0 3pt 0;font-size:10pt"><i>¹ Tự viết tay và ký tên</i></p>` +
+                      thTieuMuc('3. Cam kết của người chấp hành xong án phạt tù' + thS(c, 11)) + thNoiDung(c.v.camKet, 3) +
                       cdP(`Biên bản lập xong vào hồi ${cdGio(c.v.gioXong)} cùng ngày; đã đọc cho mọi người cùng nghe, thống nhất, không có ý kiến gì khác và ký tên dưới đây./.`) +
-                      cdKyCot([{ tieu: 'NGƯỜI CHẤP HÀNH XONG<br>HÌNH PHẠT TÙ', ghi: '(Ký, ghi rõ họ tên)', ten: c.hoTen }, { tieu: 'CÁN BỘ LÀM VIỆC', ghi: '(Ký, ghi rõ họ tên)', ten: c.ch.canBoTen }], 60) +
+                      cdKyCot([{ tieu: dx ? 'NGƯỜI ĐƯỢC ĐẶC XÁ' : (th.loaiCHX ? 'NGƯỜI CHẤP HÀNH XONG<br>ÁN PHẠT TÙ' : 'NGƯỜI CHẤP HÀNH XONG<br>ÁN PHẠT TÙ/<br>NGƯỜI ĐƯỢC ĐẶC XÁ'), ghi: '(Ký, ghi rõ họ tên)' }, { tieu: 'CÁN BỘ LÀM VIỆC', ghi: '(Ký, ghi rõ họ tên)' }], 60) +
                       `<p style="text-align:left;margin:6pt 0 0 0;font-size:12pt"><b><i>Nơi nhận:</i></b></p><p style="text-align:left;margin:0;font-size:11pt">- Lưu: Hồ sơ giúp đỡ người CHXHPT.</p>`; } },
 
-            { id: 'M169', ma: 'M169', cMau: 13.83, yMau: 29.0, gd: 2, bo: 'TH', co: TH_CO, boiCanh: thBoiCanh, kyHieu: 'BC-ĐX', ten: 'Báo cáo đề xuất phân công giúp đỡ người chấp hành xong hình phạt tù',
+{ id: 'M169', ma: 'M169', cMau: 13.83, yMau: 29.0, gd: 2, bo: 'TH', co: TH_CO, boiCanh: thBoiCanh, kyHieu: 'BC-ĐX', ten: 'Báo cáo đề xuất phân công giúp đỡ người chấp hành xong hình phạt tù',
               truong: [cdText('canCu', 'Căn cứ', c => 'Điều 13 ' + c.ch.thCanCu, true), cdSel('nguoiKy', 'Người ký', ['Phó Trưởng Công an (KT. Trưởng Công an)', 'Trưởng Công an'], () => 'Phó Trưởng Công an (KT. Trưởng Công an)'), cdText('tenKy', 'Họ tên người ký (để trống nếu ký tay)', () => '')],
               build: c => thMaMau(c, 'M169') + thDauCA(c, 'BC-ĐX', { mk: [1, 2, 3] }) + cdTieuDe('BÁO CÁO ĐỀ XUẤT', 'Về phân công thực hiện giúp đỡ người chấp hành xong hình phạt tù') + thKinhGui('Chủ tịch ' + CD_O(c.ubndDayDu) + thS(c, 1)) +
                   cdP(`Căn cứ ${CD_O(c.v.canCu)};`) + cdP(`${CD_O(c.ca)}, thành phố ${cdTr(c.ch.tp)}${thS(c, 1)} báo cáo và đề nghị Chủ tịch ${CD_O(c.ubnd)} về phân công cá nhân trực tiếp giúp đỡ người chấp hành xong hình phạt tù sau:`) +
@@ -11089,7 +11142,7 @@ table, td, th { font-family: "Times New Roman", serif; font-size: 13pt; }
             { id: 'M171', ma: 'M171', cMau: 13.06, yMau: 26.7, gd: 2, bo: 'TH', co: TH_CO, boiCanh: thBoiCanh, khongSo: true, ten: 'Báo cáo về kết quả giúp đỡ người chấp hành xong hình phạt tù (quý)',
               truong: [cdDate('tuNgay', 'Báo cáo từ ngày', () => ''), cdDate('denNgay', 'đến ngày', () => ''), cdText('nguoiBC', 'Họ tên người báo cáo (người được phân công giúp đỡ)', c => c.th.nguoiGD || ''), cdText('diaChiBC', 'Nơi cư trú của người báo cáo', c => c.th.diaChiGD || '', true), cdText('chucVuBC', 'Chức vụ, nghề nghiệp, nơi làm việc', c => c.th.chucVuGD || '', true),
                   cdText('soQD', 'Quyết định phân công: số', c => c.th.soQDPC || ''), cdDate('ngayQD', 'Quyết định phân công: ngày', c => c.th.ngayQDPC || ''), cdArea('noiDung', '1. Những nội dung, công việc đã thực hiện giúp đỡ', () => ''), cdArea('nhanXet', '2. Nhận xét, đánh giá về kết quả tái hòa nhập cộng đồng', () => ''),
-                  cdArea('phuongHuong', '3. Phương hướng, biện pháp', () => ''), cdArea('deXuat', '4. Ý kiến đề xuất', () => ''), cdArea('danhGia', 'Ý kiến của Công an — 1. Đánh giá chung về việc thực hiện và kết quả giúp đỡ', () => ''), cdSel('loai', 'Ý kiến của Công an — 2. Phân loại', ['', 'A', 'B', 'C', 'D'], () => ''), cdArea('danhGia2', 'Đánh giá, phân loại (nội dung)', () => '')],
+                  cdArea('phuongHuong', '3. Phương hướng, biện pháp', () => ''), cdArea('deXuat', '4. Ý kiến đề xuất', () => ''), cdArea('danhGia', 'Ý kiến của Công an — 1. Đánh giá chung về việc thực hiện và kết quả giúp đỡ', () => ''), cdSel('loai', 'Ý kiến của Công an — 2. Phân loại (gợi ý theo tiêu chí trong hồ sơ KV3)', ['', 'A', 'B', 'C', 'D'], c => thGoiYPL(c.th).loai), cdArea('danhGia2', 'Đánh giá, phân loại (nội dung)', c => { const g = thGoiYPL(c.th); return g.loai ? 'Nhóm ' + g.loai + ': ' + TH_NHOM[g.loai].replace(/;$|\.$/, '') + '. Cụ thể: ' + g.ly.join('; ') + '.' : ''; })],
               build: c => thMaMau(c, 'M171') + cdQuocHieu() + cdTieuDe('BÁO CÁO', 'Về kết quả giúp đỡ người chấp hành xong hình phạt tù').replace('<p style="margin:0;font-size:14pt;line-height:100%">&nbsp;</p>', '') +
                   `<p align="center" style="text-align:center;margin:0 0 6pt 0">(Từ ngày ${thN(c.v.tuNgay)} đến ngày ${thN(c.v.denNgay)})${thS(c, 1)}</p>` + thKinhGui(CD_O(c.ubnd) + thS(c, 2) + ', thành phố ' + cdTr(c.ch.tp)) +
                   cdP('Tên tôi là: ' + cdTr(c.v.nguoiBC) + thS(c, 3)) + cdDong('Nơi cư trú: ' + cdTr(c.v.diaChiBC) + thS(c, 4)) + cdDong('Chức vụ, nghề nghiệp và nơi làm việc: ' + cdTr(c.v.chucVuBC) + thS(c, 5)) +
@@ -11134,7 +11187,29 @@ table, td, th { font-family: "Times New Roman", serif; font-size: 13pt; }
                       cdKyCot([{ tieu: thChiaDong(v.chiHoi || c.toChuc.chiHoiHoa), ghi: '', ten: v.nguoiPH }, { tieu: 'CẢNH SÁT<br>KHU VỰC', ghi: '', ten: c.ch.canBoTen }, { tieu: thChiaDong(v.hoi || ''), ghi: '', ten: '' }], 60) +
                       `<p style="text-align:left;text-indent:0;margin:6pt 0 0 0"><b><i style="font-size:12pt">Nơi nhận:</i></b></p>` + noiNhan.map(x => `<p style="text-align:left;text-indent:0;margin:0;font-size:11pt">- ${x}</p>`).join(''); } },
 
-            { id: 'M172', ma: 'M172', cMau: 23.5, yMau: 26.0, gd: 4, bo: 'TH', co: TH_CO, ngang: true, boiCanh: thBoiCanh, kyHieu: 'DS-THNCĐ', ten: 'Danh sách phân loại người chấp hành xong hình phạt tù (theo quý)',
+            { id: 'KHGD', ma: 'KH giúp đỡ', gd: 2, bo: 'TH', co: TH_CO, boiCanh: thBoiCanh, khongSo: true, ten: 'Kế hoạch giúp đỡ người chấp hành xong án phạt tù tái hòa nhập cộng đồng (của người được phân công giúp đỡ — Hội CCB / Đoàn TN / Hội Phụ nữ tự động)',
+              truong: [cdText('hoiDau', 'Tổ chức ban hành (đầu văn bản, in hoa) — tự động theo giới tính/tuổi', c => c.toChuc.hoiNgan, true), cdText('soQD', 'Quyết định phân công: số ký hiệu', c => c.th.soQDPC || '', true), cdDate('ngayQD', 'Quyết định phân công: ngày', c => c.th.ngayQDPC || ''),
+                  cdText('soGCN', 'Giấy chứng nhận CHXHPT số (…/GCN)', () => '', true), cdDate('ngayGCN', 'Giấy chứng nhận: ngày', c => c.th.ngayCHX || ''), cdText('thoiHanQL', 'Thời hạn quản lý (… năm)', () => '', true),
+                  cdText('nguoiGD', 'Người được phân công giúp đỡ (họ tên)', c => c.th.nguoiGD || '', true), cdText('chucVuGD', 'Chức danh người giúp đỡ', c => c.toChuc.chucDanh || c.th.chucVuGD || '', true), cdText('capTren', 'Cột ký trái: phê duyệt của cấp trên (in hoa)', () => 'PHÊ DUYỆT CỦA CẤP TRÊN', true), cdText('nguoiPD', 'Họ tên người phê duyệt (để trống nếu ký tay)', () => '', true),
+                  cdArea('mucDich', 'Mục đích, yêu cầu (mỗi dòng một ý)', c => 'Giúp người chấp hành xong án phạt tù nhanh chóng tái hòa nhập cộng đồng, ổn định tâm lý, có việc làm ổn định, có thu nhập để ổn định cuộc sống.\nPhòng ngừa, ngăn chặn người chấp hành xong án phạt tù tái phạm tội.'),
+                  cdArea('noiDung', 'Nội dung, phương pháp thực hiện (mỗi dòng một ý)', c => 'Thường xuyên tiếp xúc, trao đổi, hỏi thăm cuộc sống, gia đình, nắm bắt tâm lý của người chấp hành xong án phạt tù để nắm suy nghĩ, tâm tư, nguyện vọng của đối tượng từ đó đề ra biện pháp, cách thức hỗ trợ, giúp đỡ phù hợp.\nThực hiện tư vấn các quy định pháp luật cần thiết cho người chấp hành xong án phạt tù nắm, biết để thực hiện như: quy định về chính sách đào tạo nghề, vay vốn hỗ trợ việc làm của địa phương do đơn vị chủ trì tham mưu thực hiện hoặc phối hợp thực hiện,…\nThường xuyên phối hợp với Cảnh sát khu vực nơi đối tượng cư trú để quản lý, cảm hóa, giáo dục đối tượng.\nPhối hợp các cơ quan, ban ngành, đoàn thể và gia đình bị án thực hiện quản lý, theo dõi, giám sát, giáo dục người chấp hành án.\nKhi phát hiện người chấp hành án phạt tù vi phạm pháp luật sẽ nhanh chóng báo cáo cấp trên trực tiếp và phối hợp với Cảnh sát khu vực, Công an phường để có biện pháp ngăn chặn, xử lý kịp thời.\nĐịnh kỳ hàng quý, năm thực hiện báo cáo, đánh giá công tác giúp đỡ người chấp hành xong án phạt tù tái hòa nhập cộng đồng gửi về Công an phường để có báo cáo chung về Công an thành phố.')],
+              build: c => {
+                  const th = c.th, v = c.v, ten = CD_O(c.hoTen || '………………'), ph = CD_O(c.ch.tenPhuong || '');
+                  const nam = String(v.ngay || cdHomNay()).slice(0, 4), ns = String(c.ngaySinh || '').slice(-4), b = x => cdP('- ' + CD_O(x.trim())), ds = t => String(t || '').split(/\r?\n/).filter(x => x.trim()).map(b).join('');
+                  const ap = th.anPhat ? CD_O(th.anPhat) + (/tù/i.test(th.anPhat) ? '' : ' tù giam') : '……………………';
+                  const qd = (v.soQD || v.ngayQD) ? CD_O(v.soQD || '……') + (v.ngayQD ? ' ngày ' + cdDMY(v.ngayQD) : ' ngày …… tháng …… năm ……') : '……… ngày …… tháng …… năm ……';
+                  const dau = ndDauVB({ kieu: 'cd', cRight: c.cRight, capTren: '<b>' + CD_O(v.hoiDau || c.toChuc.hoiNgan) + '</b>', donVi: c.tenUB, toCSKV: '', so: '', ngay: CD_O(c.ch.diaDanh) + ', ' + (v.ngay ? xsNgayChu(v.ngay) : 'ngày …… tháng …… năm ' + CD_O(nam)) });
+                  const noiNhan = ['Đ/c: Ban chỉ huy ' + CD_O(c.ca) + ' (để chỉ đạo);', 'Tổ CSKV (để phối hợp thực hiện);', 'Lưu: hồ sơ.'];
+                  return dau + cdTieuDe('KẾ HOẠCH', 'giúp đỡ người chấp hành xong án phạt tù tái hòa nhập cộng đồng', 0, true) +
+                      cdP('Thực hiện Quyết định số ' + qd + ' của Chủ tịch ' + CD_O(c.ubnd.replace(/^Ủy ban nhân dân/, 'UBND')) + ' về phân công người trực tiếp giúp đỡ người chấp hành xong án phạt tù.') +
+                      cdP('Là người được phân công trực tiếp giúp đỡ người chấp hành xong án phạt tù, tôi xây dựng kế hoạch giúp đỡ người chấp hành xong án phạt tù tên: <b>' + ten + '</b>, sinh năm: ' + cdTr(ns, '……………') + ', nơi đăng ký thường trú/chỗ ở hiện nay: ' + cdTr(c.cuTru || c.d.noiOHienTai || c.d.noiThuongTru) +
+                          ', chấp hành xong hình phạt tù theo Giấy chứng nhận số ' + cdTr(v.soGCN, '…………') + '/GCN, ngày ' + (v.ngayGCN ? cdDMY(v.ngayGCN) : '…… tháng …… năm ……') + ' của ' + cdTr(th.noiGiam, 'Trại giam ……………') + ', án phạt ' + ap + ', thời hạn quản lý ' + cdTr(v.thoiHanQL, '……') + ' năm thực hiện tái hòa nhập cộng đồng với những nội dung cụ thể như sau:') +
+                      thTieuMuc('1. MỤC ĐÍCH, YÊU CẦU') + ds(v.mucDich) + thTieuMuc('2. NỘI DUNG, PHƯƠNG PHÁP THỰC HIỆN') + ds(v.noiDung) +
+                      cdP('Trên đây là kế hoạch công tác quản lý, giám sát, giáo dục người tái hòa nhập cộng đồng đối với ' + ten + ' năm ' + CD_O(nam) + './.') +
+                      cdKyCot([{ tieu: thChiaDong(v.capTren || 'PHÊ DUYỆT CỦA CẤP TRÊN', 30), ghi: '', ten: v.nguoiPD }, { tieu: 'NGƯỜI ĐƯỢC PHÂN CÔNG', ghi: '', ten: v.nguoiGD }], 60) +
+                      `<p style="text-align:left;text-indent:0;margin:6pt 0 0 0"><b><i style="font-size:12pt">Nơi nhận:</i></b></p>` + noiNhan.map(x => `<p style="text-align:left;text-indent:0;margin:0;font-size:11pt">- ${x}</p>`).join(''); } },
+
+            { id: 'M172', ma: 'M172', cMau: 23.5, yMau: 26.0, gd: 4, bo: 'TH', co: TH_CO, ngang: true, xlsx: c => thXlsxM172(c), boiCanh: thBoiCanh, kyHieu: 'DS-THNCĐ', ten: 'Danh sách phân loại người chấp hành xong hình phạt tù (theo quý)',
               truong: [cdSel('quy', 'Quý', ['1', '2', '3', '4'], () => String(Math.floor(new Date().getMonth() / 3) + 1)), cdText('nam', 'Năm', () => String(new Date().getFullYear())), cdDate('denNgay', 'Tính đến ngày', () => cdHomNay()), cdText('kinhGui', 'Kính gửi (cơ quan THAHS Công an cấp tỉnh)', c => thTHAHS(c), true), cdText('canCu', 'Căn cứ', c => 'Thông tư số 121/2026/TT-BCA của Bộ trưởng Bộ Công an quy định về phân loại người chấp hành xong hình phạt tù', true)],
               build: c => {
                   const q = parseInt(c.v.quy, 10) || 1, n = parseInt(c.v.nam, 10) || new Date().getFullYear();
@@ -11165,7 +11240,7 @@ table, td, th { font-family: "Times New Roman", serif; font-size: 13pt; }
                   cdDong('Trường hợp kết thúc: ' + (c.v.thKT === 'Khác' ? cdTr(c.v.thKTkhac) : cdTr(c.v.thKT)) + thS(c, 16)) +
                   cdP(`<b>Điều 2.</b> Quyết định này có hiệu lực kể từ ngày ký. ${CD_O(c.ca)}${thS(c, 1)} và người có tên tại Điều 1 chịu trách nhiệm thi hành Quyết định này./.`) + thKyUB(c, thNoiNhan('Như Điều 2')) },
 
-            { id: 'M175', ma: 'M175', cMau: 24.0, yMau: 39.3, fMau: 8, gd: 4, bo: 'TH', co: TH_CO, ngang: true, boiCanh: thBoiCanh, khongSo: true, ten: 'Sổ theo dõi người chấp hành xong hình phạt tù',
+            { id: 'M175', ma: 'M175', cMau: 24.0, yMau: 39.3, fMau: 8, gd: 4, bo: 'TH', co: TH_CO, ngang: true, xlsx: c => thXlsxM175(c), boiCanh: thBoiCanh, khongSo: true, ten: 'Sổ theo dõi người chấp hành xong hình phạt tù',
               truong: [cdText('quyen', 'Quyển số', () => '01'), cdDate('tuNgay', 'Từ ngày', () => ''), cdDate('denNgay', 'Đến ngày', () => ''), cdText('soDK', 'Số đăng ký', () => ''), cdText('soLT', 'Số lưu trữ', () => ''), cdChk('loc', 'Chỉ liệt kê người có ngày chấp hành xong trong khoảng Từ ngày – Đến ngày', () => false)],
               build: c => {
                   let ds = c.ds.slice().sort((a, b) => String((a.th || {}).ngayCHX || '').localeCompare(String((b.th || {}).ngayCHX || '')) || String(a.hoTen || '').localeCompare(String(b.hoTen || ''), 'vi'));
@@ -11186,6 +11261,70 @@ table, td, th { font-family: "Times New Roman", serif; font-size: 13pt; }
         DT_BO_MAU[TH_DIEN] = { ten: 'Giúp đỡ người chấp hành xong hình phạt tù tái hòa nhập cộng đồng', mau: TH_MAU, gd: TH_GD };
 
         // ================== NHẬP LIỆU: KHU VỰC "TÁI HÒA NHẬP CỘNG ĐỒNG" TRÊN HỒ SƠ KV3 ==================
+
+        // ===== Phân loại A/B/C/D (Thông tư 121/2026/TT-BCA, khoản 1.10) =====
+        const TH_NHOM = {
+            A: 'Có ý thức chấp hành pháp luật; có điều kiện thuận lợi để tái hòa nhập cộng đồng như đã có việc làm ổn định; sống trong môi trường tốt; có cuộc sống ổn định;',
+            B: 'Có ý thức chấp hành pháp luật nhưng còn gặp khó khăn trong tái hòa nhập cộng đồng như: không có việc làm hoặc có việc làm không ổn định; cuộc sống gặp khó khăn; bản thân còn tự ti, mặc cảm;',
+            C: 'Còn chưa có ý thức chấp hành pháp luật, còn có những điều kiện, khả năng vi phạm pháp luật như sống ở môi trường phức tạp về an ninh, trật tự; hoàn cảnh sống, hoàn cảnh gia đình dễ dẫn đến vi phạm pháp luật;',
+            D: 'Đang ở trại tạm giam, cơ sở giáo dục bắt buộc, trường giáo dưỡng, cơ sở cai nghiện bắt buộc.'
+        };
+        // Tiêu chí nhập ở hồ sơ KV3 (mục VI) → gợi ý nhóm. Ưu tiên: D (nơi ở) > C (ý thức/môi trường) > B (khó khăn) > A. Chỉ là GỢI Ý, cán bộ quyết định.
+        const TH_TC = ['noiO', 'yThuc', 'viecLam', 'cuocSong', 'moiTruong', 'tamLy'];
+        function thGoiYPL(th) {
+            th = th || {}; const ly = [], thieu = [], has = (k, re) => re.test(String(th[k] || ''));
+            if (has('noiO', /^Đang ở/)) return { loai: 'D', ly: [String(th.noiO).replace(/^Đang ở /, 'Đang ở ')], thieu };
+            const c = [];
+            if (has('yThuc', /^Chưa/)) c.push('chưa có ý thức chấp hành pháp luật');
+            if (has('moiTruong', /phức tạp|dễ dẫn đến/i)) c.push(String(th.moiTruong).charAt(0).toLowerCase() + String(th.moiTruong).slice(1));
+            if (c.length) return { loai: 'C', ly: c, thieu };
+            const yTn = !th.yThuc, yLy = yTn ? 'chưa ghi nhận biểu hiện vi phạm (mặc định có ý thức chấp hành pháp luật)' : 'có ý thức chấp hành pháp luật';
+            const b = [];
+            if (has('viecLam', /không ổn định|Không có/i)) b.push(String(th.viecLam).charAt(0).toLowerCase() + String(th.viecLam).slice(1));
+            if (has('cuocSong', /khó khăn/i)) b.push('cuộc sống gặp khó khăn');
+            if (has('tamLy', /tự ti/i)) b.push('bản thân còn tự ti, mặc cảm');
+            if (thieu.length) return { loai: '', ly: b, thieu };
+            if (b.length) return { loai: 'B', ly: [yLy].concat(b), thieu };
+            const a = has('viecLam', /^Có việc làm ổn định/) && has('cuocSong', /ổn định/) && has('moiTruong', /tốt/i);
+            if (a) return { loai: 'A', ly: [yLy, 'có việc làm ổn định', 'cuộc sống ổn định', 'sống trong môi trường tốt'], thieu };
+            if (!th.viecLam) thieu.push('việc làm'); if (!th.cuocSong) thieu.push('cuộc sống'); if (!th.moiTruong) thieu.push('môi trường sống');
+            return { loai: '', ly: [], thieu };
+        }
+        // Suy tiêu chí phân loại từ nghề nghiệp + ghi chú hộ (CHỈ là gợi ý; cán bộ xác nhận). Khớp tiêu chí khoản 1.10 TT 121/2026/TT-BCA.
+        function thSuyTieuChi(text, nghe) {
+            const t = String(text || ''), n = String(nghe || '').trim(), tn = t + ' ' + n, r = {};
+            if (/không (?:có )?(?:việc làm|nghề)|thất nghiệp|chưa có việc|không nghề/i.test(tn)) r.viecLam = 'Không có việc làm';
+            else if (/không ổn định|làm thuê|thời vụ|lao động tự do|bán vé số|phụ hồ|xe ôm|việc làm bấp bênh/i.test(tn) || /^tự do$/i.test(n)) r.viecLam = 'Có việc làm không ổn định';
+            else if (/việc làm ổn định|đã có việc làm/i.test(t) || (n && !/học sinh|sinh viên|nội trợ|hưu|mất sức|^không|chưa/i.test(n))) r.viecLam = 'Có việc làm ổn định';
+            if (/hộ nghèo|cận nghèo|khó khăn|neo đơn|bệnh nặng/i.test(t)) r.cuocSong = 'Cuộc sống gặp khó khăn';
+            else if (/cuộc sống ổn định|kinh tế ổn định/i.test(t) || r.viecLam === 'Có việc làm ổn định') r.cuocSong = 'Cuộc sống ổn định';
+            if (/tự ti|mặc cảm/i.test(t)) r.tamLy = 'Còn tự ti, mặc cảm';
+            if (/tái phạm|đang nghiện|sử dụng ma túy|cờ bạc|cá độ|tụ tập gây rối|môi trường phức tạp|bạn bè xấu/i.test(t)) r.moiTruong = 'Sống ở môi trường phức tạp về an ninh, trật tự';
+            else if (/môi trường tốt|gia đình hạnh phúc/i.test(t) || r.viecLam === 'Có việc làm ổn định') r.moiTruong = 'Sống trong môi trường tốt';
+            if (/chưa (?:có )?ý thức|không chấp hành|chây ỷ|không chịu/i.test(t)) r.yThuc = 'Chưa có ý thức chấp hành pháp luật';
+            return r;
+        }
+        // gợi ý cho một hồ sơ: ô đã nhập thì giữ nguyên; ô trống thì suy từ nghề nghiệp/ghi chú hộ (g.suy = các ô được suy)
+        function thGoiYPLHoSo(d, thForm) {
+            d = d || {}; const th = Object.assign({}, thForm || d.th || {}); let text = String((d.th || {}).thongTinKhac || '');
+            try { const i = dtTimHoCuaDoiTuong(d), ho = i >= 0 ? (danhSachHoGiaDinh || [])[i] : null; if (ho) text += ' ' + String(ho.ghiChu || ''); } catch (e) { }
+            const sy = thSuyTieuChi(text, d.ngheNghiep), suy = [];
+            TH_TC.forEach(k => { if (!th[k] && sy[k]) { th[k] = sy[k]; suy.push(k); } });
+            const g = thGoiYPL(th); g.suy = suy; return g;
+        }
+        function thHienGoiY() {
+            const e = document.getElementById('th_goiY'); if (!e) return; const th = {};
+            TH_TC.forEach(k => { const x = document.getElementById('th_' + k); th[k] = x ? x.value : ''; });
+            const dF = (typeof danhSachDoiTuong !== 'undefined' && danhSachDoiTuong.find(x => x.id === (document.getElementById('dtId') || {}).value)) || {}, nF = document.getElementById('dt_ngheNghiep');
+            const g = thGoiYPLHoSo(Object.assign({}, dF, { ngheNghiep: nF ? nF.value : dF.ngheNghiep }), th);
+            e.innerHTML = g.loai ? `Gợi ý: <b style="color:#34d399">Nhóm ${g.loai}</b> — ${CD_O(g.ly.join('; '))}. <a href="#" onclick="thDungGoiY('${g.loai}');return false" style="color:#60a5fa">Dùng gợi ý này ▸</a>${g.suy && g.suy.length ? ' <span class="text-amber-300" style="font-size:11px">(một số tiêu chí suy từ nghề nghiệp/ghi chú hộ — hãy chọn lại ở mục VI để xác nhận)</span>' : ''}` : `<span class="text-gray-400">Chưa đủ tiêu chí để gợi ý${g.thieu && g.thieu.length ? ' (thiếu: ' + CD_O(g.thieu.join(', ')) + ')' : ''}.</span>`;
+        }
+        function thDungGoiY(l) {
+            const e = document.getElementById('th_plLoai'); if (e) e.value = l;
+            const th = {}; TH_TC.forEach(k => { const x = document.getElementById('th_' + k); th[k] = x ? x.value : ''; });
+            const g = document.getElementById('th_plGC'); if (g) { const dF = (typeof danhSachDoiTuong !== 'undefined' && danhSachDoiTuong.find(x => x.id === (document.getElementById('dtId') || {}).value)) || {}, nF = document.getElementById('dt_ngheNghiep'); g.value = thGoiYPLHoSo(Object.assign({}, dF, { ngheNghiep: nF ? nF.value : dF.ngheNghiep }), th).ly.join('; '); }
+        }
+        function thDienGoiYQuy() { let n = 0; document.querySelectorAll('select.thpl').forEach(x => { if (!x.value && x.dataset.goiy) { x.value = x.dataset.goiy; n++; } }); if (typeof showToast === 'function') showToast(n ? 'Đã điền ' + n + ' gợi ý — kiểm tra rồi bấm Lưu phân loại.' : 'Không có người nào đủ tiêu chí để gợi ý.'); else alert(n ? 'Đã điền ' + n + ' gợi ý — kiểm tra rồi bấm Lưu phân loại.' : 'Không có người nào đủ tiêu chí để gợi ý.'); }
         const TH_TRUONG = [
             ['--', 'I. Chấp hành án & giấy chứng nhận'],
             ['loaiCHX', 'Loại', 'sel', ['', 'Chấp hành xong án phạt tù', 'Đặc xá']], ['ngayCHX', 'Ngày chấp hành xong án/được đặc xá', 'date'], ['noiGiam', 'Nơi chấp hành án (trại giam, trại tạm giam…)', 'text', 'r'],
@@ -11204,7 +11343,14 @@ table, td, th { font-family: "Times New Roman", serif; font-size: 13pt; }
             ['vbKT', 'Văn bản căn cứ kết thúc', 'text'], ['soVBKT', 'Số văn bản', 'text'], ['ngayVBKT', 'Ngày văn bản', 'date'], ['cqVBKT', 'Cơ quan ban hành', 'text'],
             ['soBCKT', 'Số báo cáo kết thúc', 'text'], ['ngayBCKT', 'Ngày báo cáo kết thúc', 'date'], ['soBCDX', 'Số báo cáo đề xuất', 'text'], ['ngayBCDX', 'Ngày báo cáo đề xuất', 'date'],
             ['--', 'V. Theo dõi, ghi chú'],
-            ['tinhTrang', 'Tình trạng tái hòa nhập hiện nay', 'text', 'r'], ['tomTatKQ', 'Tóm tắt kết quả tái hòa nhập', 'area'], ['thongTinKhac', 'Thông tin khác', 'area'], ['chuY', 'Thông tin cần chú ý (in trên bìa hồ sơ)', 'area']
+            ['tinhTrang', 'Tình trạng tái hòa nhập hiện nay', 'text', 'r'], ['tomTatKQ', 'Tóm tắt kết quả tái hòa nhập', 'area'], ['thongTinKhac', 'Thông tin khác', 'area'], ['chuY', 'Thông tin cần chú ý (in trên bìa hồ sơ)', 'area'],
+            ['--', 'VI. Tiêu chí phân loại A/B/C/D (Thông tư 121/2026/TT-BCA, khoản 1.10) — chọn để phần mềm gợi ý nhóm'],
+            ['noiO', 'Nơi ở hiện nay', 'sel', ['', 'Sinh sống tại địa phương', 'Đang ở trại tạm giam', 'Đang ở cơ sở giáo dục bắt buộc / trường giáo dưỡng', 'Đang ở cơ sở cai nghiện bắt buộc']],
+            ['yThuc', 'Ý thức chấp hành pháp luật', 'sel', ['', 'Có ý thức chấp hành pháp luật', 'Chưa có ý thức chấp hành pháp luật']],
+            ['viecLam', 'Việc làm', 'sel', ['', 'Có việc làm ổn định', 'Có việc làm không ổn định', 'Không có việc làm']],
+            ['cuocSong', 'Cuộc sống', 'sel', ['', 'Cuộc sống ổn định', 'Cuộc sống gặp khó khăn']],
+            ['moiTruong', 'Môi trường, hoàn cảnh sống', 'sel', ['', 'Sống trong môi trường tốt', 'Sống ở môi trường phức tạp về an ninh, trật tự', 'Hoàn cảnh sống, hoàn cảnh gia đình dễ dẫn đến vi phạm pháp luật']],
+            ['tamLy', 'Tâm lý', 'sel', ['', 'Bình thường', 'Còn tự ti, mặc cảm']]
         ];
         window._thPhanLoai = [];
         function thVeKhungNhap() {
@@ -11214,12 +11360,14 @@ table, td, th { font-family: "Times New Roman", serif; font-size: 13pt; }
                 if (t[0] === '--') { h += `<div class="cd-f cd-r" style="font-weight:700;color:#fbbf24;margin-top:4px">${CD_O(t[1])}</div>`; return; }
                 const rong = (t[3] === 'r' || t[2] === 'area') ? ' cd-r' : '', id = 'th_' + t[0];
                 let inp;
-                if (t[2] === 'sel') inp = `<select id="${id}" class="cd-o">${t[3].map(o => `<option>${CD_O(o)}</option>`).join('')}</select>`;
+                if (t[2] === 'sel') inp = `<select id="${id}" class="cd-o"${TH_TC.indexOf(t[0]) >= 0 ? ' onchange="thHienGoiY()"' : ''}>${t[3].map(o => `<option>${CD_O(o)}</option>`).join('')}</select>`;
                 else if (t[2] === 'area') inp = `<textarea id="${id}" rows="2" class="cd-o"></textarea>`;
                 else inp = `<input type="${t[2] === 'date' ? 'date' : 'text'}" id="${id}" class="cd-o">`;
                 h += `<div class="cd-f${t[2] === 'sel' && t[3] ? (rong) : rong}"><label for="${id}">${CD_O(t[1])}</label>${inp}</div>`;
             });
             h += `</div><div class="cd-f cd-r" style="margin-top:8px"><div style="font-weight:700;color:#fbbf24">Phân loại theo quý (A/B/C/D — Thông tư 121/2026/TT-BCA)</div>
+                <details class="cd-gc" style="margin:2px 0 4px 0"><summary style="cursor:pointer">Xem tiêu chí 4 nhóm (khoản 1.10)</summary>${['A', 'B', 'C', 'D'].map(g => `<div><b>Nhóm ${g}:</b> ${CD_O(TH_NHOM[g])}</div>`).join('')}</details>
+                <div id="th_goiY" style="margin:2px 0 6px 0"></div>
                 <div class="grid grid-cols-2 md:grid-cols-5 gap-2 items-end"><input id="th_plNam" type="number" min="2000" max="2100" placeholder="Năm" class="cd-o"><select id="th_plQ" class="cd-o"><option value="1">Quý I</option><option value="2">Quý II</option><option value="3">Quý III</option><option value="4">Quý IV</option></select>
                 <select id="th_plLoai" class="cd-o"><option>A</option><option>B</option><option>C</option><option>D</option></select><input id="th_plGC" placeholder="Ghi chú" class="cd-o"><button type="button" onclick="thThemPhanLoai()" class="bg-indigo-700 hover:bg-indigo-600 rounded px-2 py-1.5">➕ Ghi phân loại</button></div><div id="th_plDs" class="mt-1"></div></div>`;
             el.innerHTML = h;
@@ -11244,7 +11392,7 @@ table, td, th { font-family: "Times New Roman", serif; font-size: 13pt; }
             thVeKhungNhap(); const th = (d && d.th) || {};
             TH_TRUONG.forEach(t => { if (t[0] === '--') return; const e = document.getElementById('th_' + t[0]); if (e) e.value = th[t[0]] || ''; });
             window._thPhanLoai = ((th.phanLoai) || []).map(x => Object.assign({}, x)); const n = document.getElementById('th_plNam'); if (n && !n.value) n.value = new Date().getFullYear();
-            thVePhanLoai();
+            thVePhanLoai(); thHienGoiY();
         }
 
         // ================== TỰ ĐỘNG: THỐNG KÊ & LẬP HỒ SƠ TÁI HÒA NHẬP TỪ "GHI CHÚ" CỦA HỘ ==================
@@ -11317,27 +11465,28 @@ table, td, th { font-family: "Times New Roman", serif; font-size: 13pt; }
             if (ung.length) {
                 h += `<div style="overflow-x:auto"><table class="w-full" style="border-collapse:collapse"><thead><tr style="color:#9ca3af;text-align:left"><th><input type="checkbox" checked onclick="document.querySelectorAll('#thUng input.thc:not(:disabled)').forEach(e=>e.checked=this.checked)"></th><th>Hộ / địa chỉ</th><th>Người</th><th>Loại</th><th>Ngày CHX/đặc xá</th><th>Nơi chấp hành án</th><th>Tội danh</th><th>Án phạt</th><th>Phân loại ${n}/Q${q}</th></tr></thead><tbody id="thUng">` +
                     ung.map((u, k) => {
-                        const tvs = u.ho.thanhVien || [], op = tvs.map((tv, i) => `<option value="${i}"${i === u.tv ? ' selected' : ''}>${escHtml(tv.hoTen || '(chưa tên)')}${tv.ngaySinh ? ' — ' + escHtml(tv.ngaySinh) : ''}</option>`).join('');
+                        const tvs = u.ho.thanhVien || [], sy0 = thSuyTieuChi(u.text, (tvs[u.tv] || {}).ngheNghiep), gy0 = u.tv >= 0 ? thGoiYPL(sy0).loai : ''; u.goiY = gy0; u.suy = sy0;
+                        const op = tvs.map((tv, i) => `<option value="${i}"${i === u.tv ? ' selected' : ''}>${escHtml(tv.hoTen || '(chưa tên)')}${tv.ngaySinh ? ' — ' + escHtml(tv.ngaySinh) : ''}</option>`).join('');
                         const tk = u.tk, inp = (id, v, w, ph) => `<input id="${id}_${k}" value="${escHtml(v || '')}" placeholder="${ph || ''}" class="cd-o" style="min-width:${w}px;padding:3px 5px">`;
                         return `<tr style="border-top:1px solid #1f2937;vertical-align:top"><td><input type="checkbox" class="thc" id="thc_${k}" ${u.tv >= 0 ? 'checked' : ''}></td>
                             <td style="min-width:170px"><b>${escHtml(u.ho.chuHo || '')}</b><div class="text-gray-400">${escHtml(u.ho.diaChi || '')}</div><div class="text-amber-300" style="font-size:11px">“${escHtml(u.text.length > 90 ? u.text.slice(0, 90) + '…' : u.text)}”</div></td>
                             <td><select id="thn_${k}" class="cd-o" style="padding:3px 5px" onchange="document.getElementById('thc_${k}').checked=this.value!==''">${u.tv < 0 ? '<option value="">— chọn người —</option>' : ''}${op}</select>${u.chac ? '' : '<div class="text-amber-300" style="font-size:10px">ghi chú không nêu rõ tên</div>'}</td>
                             <td><select id="thl_${k}" class="cd-o" style="padding:3px 5px"><option${tk.loaiCHX === 'Chấp hành xong án phạt tù' ? ' selected' : ''}>Chấp hành xong án phạt tù</option><option${tk.loaiCHX === 'Đặc xá' ? ' selected' : ''}>Đặc xá</option></select></td>
                             <td><input type="date" id="thd_${k}" value="${escHtml(tk.ngayCHX || '')}" class="cd-o" style="padding:3px 5px"></td><td>${inp('thg', tk.noiGiam, 150)}</td><td>${inp('tht', tk.toiDanh, 110)}</td><td>${inp('tha', tk.anPhat, 80)}</td>
-                            <td><select id="thp_${k}" class="cd-o" style="padding:3px 5px"><option value="">—</option><option>A</option><option>B</option><option>C</option><option>D</option></select></td></tr>`;
+                            <td><select id="thp_${k}" class="cd-o" style="padding:3px 5px"><option value="">—</option>${['A', 'B', 'C', 'D'].map(x => `<option${x === u.goiY ? ' selected' : ''}>${x}</option>`).join('')}</select>${u.goiY ? '<div class="text-gray-400" style="font-size:10px">gợi ý từ nghề nghiệp/ghi chú</div>' : ''}</td></tr>`;
                     }).join('') + `</tbody></table></div><div style="margin-top:6px"><button type="button" onclick="thTaoHangLoat()" class="bg-emerald-700 hover:bg-emerald-600 rounded px-3 py-1.5 font-bold">⚡ Tạo hồ sơ KV3 cho các dòng đã chọn</button> <span class="text-gray-400">Hồ sơ mới tự gắn hộ, tự đánh số hồ sơ; các thông tin còn thiếu (giấy chứng nhận, người giúp đỡ…) bổ sung sau trong hồ sơ.</span></div>`;
             } else h += '<p class="text-emerald-300">✓ Không có hộ nào cần lập thêm.</p>';
             h += '</div>';
             // 2) phân loại theo quý
             h += `<div style="border:1px solid #92400e;border-radius:10px;padding:8px;background:rgba(120,53,15,.12)"><div class="flex flex-wrap gap-2 items-center"><span style="font-weight:700;color:#fbbf24">② Phân loại A/B/C/D theo quý (TT 121/2026/TT-BCA)</span>
                 <input id="thPLNam" type="number" value="${n}" min="2000" max="2100" class="cd-o" style="width:80px;padding:3px 5px" onchange="window._thPLNam=parseInt(this.value,10)||${n};thVeThongKe()"><select id="thPLQ" class="cd-o" style="width:90px;padding:3px 5px" onchange="window._thPLQ=parseInt(this.value,10);thVeThongKe()">${[1, 2, 3, 4].map(i => `<option value="${i}"${i === q ? ' selected' : ''}>Quý ${['', 'I', 'II', 'III', 'IV'][i]}</option>`).join('')}</select>
-                <button type="button" onclick="thLuuPhanLoaiQuy()" class="bg-amber-700 hover:bg-amber-600 rounded px-3 py-1">💾 Lưu phân loại quý này</button><button type="button" onclick="thLapMauDS('M172')" class="bg-indigo-700 hover:bg-indigo-600 rounded px-3 py-1">📄 Lập M172 (danh sách quý)</button><button type="button" onclick="thLapMauDS('M175')" class="bg-indigo-700 hover:bg-indigo-600 rounded px-3 py-1">📒 Lập M175 (sổ theo dõi)</button></div>`;
+                <button type="button" onclick="thDienGoiYQuy()" class="bg-emerald-700 hover:bg-emerald-600 rounded px-3 py-1" title="Chỉ điền cho người chưa chọn, dựa vào tiêu chí mục VI trong hồ sơ">🧠 Điền theo gợi ý</button><button type="button" onclick="thLuuPhanLoaiQuy()" class="bg-amber-700 hover:bg-amber-600 rounded px-3 py-1">💾 Lưu phân loại quý này</button><button type="button" onclick="thLapMauDS('M172')" class="bg-indigo-700 hover:bg-indigo-600 rounded px-3 py-1">📄 Lập M172 (danh sách quý)</button><button type="button" onclick="thLapMauDS('M175')" class="bg-indigo-700 hover:bg-indigo-600 rounded px-3 py-1">📒 Lập M175 (sổ theo dõi)</button></div>`;
             if (hd.length) {
                 h += `<div style="overflow-x:auto;margin-top:6px"><table class="w-full" style="border-collapse:collapse"><thead><tr style="color:#9ca3af;text-align:left"><th>Họ tên</th><th>Khu vực</th><th>Ngày CHX</th><th>Loại</th><th>Phân loại</th><th></th></tr></thead><tbody>` +
                     hd.slice().sort((a, b) => String(a.hoTen || '').localeCompare(String(b.hoTen || ''), 'vi')).map(d => {
-                        const th = d.th || {}, ex = (th.phanLoai || []).some(x => +x.nam === n && +x.q === q), cur = thLoaiQuy(th, n, q);
+                        const th = d.th || {}, ex = (th.phanLoai || []).some(x => +x.nam === n && +x.q === q), cur = thLoaiQuy(th, n, q), g = thGoiYPLHoSo(d);
                         return `<tr style="border-top:1px solid #1f2937"><td><b>${escHtml(d.hoTen || '')}</b></td><td>${escHtml(d.khuVuc || '')}</td><td>${th.ngayCHX ? escHtml(dtFmtNgay(th.ngayCHX)) : '<span class="text-amber-300">thiếu</span>'}</td><td>${escHtml(th.loaiCHX || '')}</td>
-                            <td><select class="cd-o thpl" data-id="${escHtml(d.id)}" style="width:80px;padding:3px 5px"><option value="">—</option>${['A', 'B', 'C', 'D'].map(x => `<option${x === cur ? ' selected' : ''}>${x}</option>`).join('')}</select> ${cur && !ex ? '<span class="text-gray-500" style="font-size:10px">(kế thừa quý trước)</span>' : ''}</td>
+                            <td><select class="cd-o thpl" data-id="${escHtml(d.id)}" data-goiy="${g.loai}" style="width:80px;padding:3px 5px"><option value="">—</option>${['A', 'B', 'C', 'D'].map(x => `<option${x === cur ? ' selected' : ''}>${x}</option>`).join('')}</select> ${cur && !ex ? '<span class="text-gray-500" style="font-size:10px">(kế thừa quý trước)</span>' : ''}${g.loai && g.loai !== cur ? ' <span title="' + escHtml(g.ly.join('; ') + (g.suy && g.suy.length ? ' — một số tiêu chí suy từ nghề nghiệp/ghi chú hộ, cần xác nhận' : '')) + '" style="font-size:10px;color:#34d399">gợi ý: ' + g.loai + (g.suy && g.suy.length ? '*' : '') + '</span>' : ''}</td>
                             <td><button type="button" class="dt-link" onclick="thDongThongKe();dtMoKV3('${escHtml(d.id)}')">Mở hồ sơ ▸</button></td></tr>`;
                     }).join('') + '</tbody></table></div>';
             } else h += '<p class="text-gray-400" style="margin-top:6px">Chưa có người nào đang được giúp đỡ.</p>';
@@ -11361,6 +11510,7 @@ table, td, th { font-family: "Times New Roman", serif; font-size: 13pt; }
                 const key = (u.ho.id || u.idx) + '|' + ti; if (daChon.has(key)) return; daChon.add(key);
                 const noiO = tv.noiOHienTai || u.ho.diaChi || '', ngayCHX = g('thd_' + k); seq++;
                 const th = { ngayLapHS: homNay, loaiCHX: g('thl_' + k), ngayCHX, noiGiam: g('thg_' + k), toiDanh: g('tht_' + k), anPhat: g('tha_' + k), queQuan: tv.queQuan || '', thongTinKhac: 'Nguồn: ghi chú hộ — ' + u.text, phanLoai: [] };
+                if (u.suy) ['yThuc', 'viecLam', 'cuocSong', 'moiTruong', 'tamLy'].forEach(f => { if (u.suy[f]) th[f] = u.suy[f]; });
                 const pl = g('thp_' + k); if (pl) th.phanLoai.push({ nam: window._thPLNam, q: window._thPLQ, loai: pl, ghiChu: '' });
                 const duLieu = {
                     phuong: u.ho.phuong || khuVucHienTai, hoTen: (tv.hoTen || '').trim(), gioiTinh: tv.gioiTinh || 'Nam', sinhNgay: dtNgaySinhISO(tv.ngaySinh), quocTich: 'Việt Nam', danToc: tv.danToc || '', tonGiao: tv.tonGiao || '',
@@ -11613,6 +11763,7 @@ ${mau.vien && !choWord ? 'body { border: 3px solid #000; padding: 0.6cm; }' : ''
                 const s = document.getElementById('cdv_chuyenDien'); s.innerHTML = '<option value="">(Không đổi diện)</option>' + document.getElementById('dt_dienDoiTuong').innerHTML.replace('<option value="">-- Chọn diện đối tượng --</option>', '');
                 s.value = '';
             }
+            { const bx = document.getElementById('cdvNutXlsx'); if (bx) bx.classList.toggle('hidden', !mau.xlsx); }
             document.getElementById('cdvModal').classList.remove('hidden');
             document.getElementById('cdvTruong').oninput = cdVePreview; document.getElementById('cdvTruong').onchange = cdVePreview;
             cdVePreview();
@@ -11627,6 +11778,15 @@ ${mau.vien && !choWord ? 'body { border: 3px solid #000; padding: 0.6cm; }' : ''
         }
         async function cdXuat(kieu) {
             const mau = cdMauHienTai; if (!mau) return;
+            if (kieu === 'xlsx') {
+                if (!mau.xlsx) return;
+                try {
+                    const d0 = cdBanGhiTuForm(), v0 = cdDocV(mau), c0 = (mau.boiCanh || cdBoiCanh)(d0, v0), kq = mau.xlsx(c0), ck0 = document.getElementById('cdvChe');
+                    if (ck0 && ck0.checked && !xuatCheSoBat()) cheExcelJS(kq.wb);
+                    await taiXuongWorkbookExcelJS(kq.wb, kq.ten); ghiNhatKy('Xuất Excel ' + mau.ma + ' (tái hòa nhập cộng đồng)', mau.ten);
+                } catch (e) { alert('Không xuất được Excel: ' + e.message); }
+                return;
+            }
             const d = cdBanGhiTuForm(), v = cdDocV(mau), html = cdHtml(mau, d, v, kieu !== 'in', kieu === 'in'); const ckChe = document.getElementById('cdvChe'); window.__cheVbTam = ckChe ? !!ckChe.checked : undefined;
             const tenFile = (mau.ma + '_' + boDauTiengViet(d.hoTen || '').replace(/[^\w]+/g, '_')).replace(/_+$/, '').replace(/Đ/g, 'D');
             if (kieu === 'in') {
@@ -14253,7 +14413,7 @@ ${kySo ? '' : `<p style="font-size:10pt;color:#555;margin-top:12pt"><i>Dự th�
         //  - File sao lưu có mã kiểm tra SHA-256 (phát hiện file hỏng/sửa nhầm) và có thể đặt mật khẩu (AES-GCM) vì chứa CCCD.
         //  - Khôi phục: chỉ Admin; mặc định chỉ THÊM bản ghi chưa có, ghi đè phải gõ xác nhận.
         // ======================================================================================================
-        const PHIEN_BAN_APP = '2026.11.24';
+        const PHIEN_BAN_APP = '2026.11.27';
         const SB_NHOM = [
             { k: 'households', nhan: 'Hộ gia đình & nhân khẩu', lay: () => layDuLieuTrongPhamViDuocGiao() },
             { k: 'doi_tuong_quan_ly', nhan: 'Đối tượng quản lý (KV3)', lay: () => anDoiTuongTrongPham() },
