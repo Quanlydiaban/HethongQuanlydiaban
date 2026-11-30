@@ -1123,6 +1123,7 @@ button.dt-chip{cursor:pointer}
                     <div class="lg:col-span-3 space-y-2 min-w-0">
                         <input type="text" id="timKiemPhanQuyen" oninput="renderDanhSachCSKV()" placeholder="🔍 Tìm theo tên, email, đơn vị, số điện thoại, phường..." class="w-full bg-gray-900 border border-gray-700 rounded px-3 py-2 text-white text-sm">
                         <div id="rbacTabs" class="flex flex-wrap gap-2"></div>
+                        <div id="rbacHangLoat"></div>
                         <div id="rbacDanhSachCSKV" class="rb-ds"></div>
                         <div id="rbacGoiYEmail" class="hidden"></div>
                     </div>
@@ -4340,23 +4341,85 @@ button.dt-chip{cursor:pointer}
             }
         }
 
+        // ===== 2026.12.06: Gỡ phân quyền & xóa tài khoản — từng bước, báo đúng nguyên nhân; dùng chung cho gỡ 1 người và gỡ hàng loạt =====
+        // Bước 1 (bắt buộc): xóa hồ sơ phân quyền → người đó mất quyền NGAY.  Bước 2: đặt "dấu thu hồi" → lần mở phần mềm sau tài khoản tự xóa,
+        // không tự tạo lại hồ sơ chờ. Bước 2 lỗi (chưa đăng Rules v2.3) thì vẫn đã mất quyền, chỉ báo để Admin đăng Rules hoặc xóa tay trong Authentication.
+        async function rbacGoMotTaiKhoan(email) {
+            email = String(email || '').trim().toLowerCase();
+            if (!email) return { ok: false, loi: 'email trống' };
+            if (rbacLaAdminEmail(email) || (currentUser && String(currentUser.email || '').toLowerCase() === email)) return { ok: false, loi: 'không gỡ tài khoản Admin / tài khoản đang đăng nhập' };
+            const kq = { ok: false, dau: false, loi: '', loiDau: '' };
+            const goc = ((typeof danhSachPhanQuyen !== 'undefined' ? danhSachPhanQuyen : []).find(r => String(r.email || '').trim().toLowerCase() === email) || {}).email || email;   // id tài liệu đúng như đang lưu
+            try { await dbFirestore.collection('permissions').doc(goc).delete(); if (goc !== email) { try { await dbFirestore.collection('permissions').doc(email).delete(); } catch (e) { } } kq.ok = true; }
+            catch (e) { kq.loi = (e && e.code) === 'permission-denied' ? 'máy chủ từ chối xóa hồ sơ phân quyền' : ((e && (e.message || e.code)) || 'lỗi'); return kq; }
+            try { await dbFirestore.collection('thu_hoi_tai_khoan').doc(email).set({ email, boi: String(currentUser.email || '').toLowerCase(), luc: firebase.firestore.FieldValue.serverTimestamp() }); kq.dau = true; }
+            catch (e) { kq.loiDau = (e && e.code) || (e && e.message) || 'lỗi'; }
+            try { ghiNhatKy('Gỡ phân quyền & xóa tài khoản', email + (kq.dau ? '' : ' (chưa đặt được dấu thu hồi)')); } catch (e) { }
+            return kq;
+        }
+        const RBAC_LOI_QUYEN = '\n\nNguyên nhân thường gặp khi Admin gỡ tài khoản bị từ chối:\n• Rules đang chạy trên Firebase chưa có bản v2.3: match /permissions phải có "allow write: if laAdmin();" và có khối match /thu_hoi_tai_khoan.\n• Email Admin trong hàm laAdmin() của Rules khác email đang đăng nhập (phải viết thường, đúng ' + ADMIN_EMAILS.join(', ') + ').\n• Đã bật công tắc batChiDangNhapGoogle()/batXacMinhAdmin() nhưng đang đăng nhập bằng mật khẩu hoặc email chưa xác minh → đăng xuất, đăng nhập bằng Google.\n• Phiên đăng nhập cũ: đăng xuất rồi đăng nhập lại.';
+        const RBAC_LOI_DAU = '\n\n⚠️ Chưa đặt được "dấu thu hồi" (Rules chưa có khối thu_hoi_tai_khoan — đăng Rules v2.3). Người này ĐÃ MẤT QUYỀN, nhưng tài khoản đăng nhập chưa tự xóa: xóa tay tại Firebase Console → Authentication → Users → ⋮ → Delete account.';
         async function xoaPhanQuyenCSKV(email) {
             if (!confirm("Gỡ phân quyền và XÓA TÀI KHOẢN của " + email + "?\n\nNgười này sẽ mất toàn bộ quyền và tài khoản đăng nhập sẽ bị xóa. Muốn cấp lại phải cấp quyền mới (họ đăng ký lại).")) return;
             if (CHE_DO_FIREBASE) {
-                try {
-                    // Dấu thu hồi: lần đăng nhập kế tiếp (hoặc ngay nếu đang online) tài khoản này TỰ XÓA khỏi Firebase Authentication và không tự tạo lại hồ sơ chờ được.
-                    await dbFirestore.collection('thu_hoi_tai_khoan').doc(email).set({ email, boi: currentUser.email, luc: firebase.firestore.FieldValue.serverTimestamp() });
-                    await dbFirestore.collection('permissions').doc(email).delete();
-                    ghiNhatKy('Gỡ phân quyền & xóa tài khoản', email);
-                    alert('✅ Đã gỡ phân quyền và đánh dấu XÓA tài khoản ' + email + '.\n\n• Hồ sơ phân quyền đã xóa khỏi Firestore: người này mất quyền truy cập NGAY.\n• Tài khoản đăng nhập (Firebase Authentication) sẽ tự bị xóa ở lần họ mở phần mềm tiếp theo.\n• Muốn xóa ngay: Firebase Console → Authentication → Users → xóa email này.');
-                }
-                catch (err) { return alert("❌ Lỗi gỡ phân quyền trên máy chủ: " + err.message); }
+                const kq = await rbacGoMotTaiKhoan(email);
+                if (!kq.ok) return alert('❌ Chưa gỡ được ' + email + ': ' + kq.loi + '.' + (/từ chối/.test(kq.loi) ? RBAC_LOI_QUYEN : ''));
+                rbacChonSet.delete(String(email).toLowerCase());
+                alert('✅ Đã gỡ phân quyền ' + email + ' — người này mất quyền truy cập NGAY.' + (kq.dau ? '\nTài khoản đăng nhập sẽ tự xóa khi họ mở lại phần mềm (muốn xóa ngay: Firebase Console → Authentication → Users → Delete account).' : RBAC_LOI_DAU));
             } else {
                 danhSachPhanQuyen = danhSachPhanQuyen.filter(r => r.email !== email);
                 luuDanhSachPhanQuyenVaoMay();
                 renderDanhSachCSKV();
             }
         }
+        // ----- Gỡ hàng loạt -----
+        const rbacChonSet = new Set();
+        const rbacChuanPhuong = t => boDauTiengViet(String(t || '')).toLowerCase().replace(/^(phuong|xa|dac khu)\s+/, '').replace(/\s+/g, ' ').trim();
+        window.rbacTichChon = function (o) { const e = String(o.value || '').toLowerCase(); if (o.checked) rbacChonSet.add(e); else rbacChonSet.delete(e); rbacVeHangLoat(); };
+        function rbacGoDuoc(r) { return r && r.email && !rbacLaAdminEmail(r.email) && !(currentUser && String(currentUser.email || '').toLowerCase() === String(r.email).toLowerCase()); }
+        window.rbacChonDangHien = function () { (window._rbacDsDangHien || []).filter(rbacGoDuoc).forEach(r => rbacChonSet.add(String(r.email).toLowerCase())); renderDanhSachCSKV(); };
+        window.rbacBoChon = function () { rbacChonSet.clear(); renderDanhSachCSKV(); };
+        window.rbacChonNgoaiPhuong = function () {
+            const giu = rbacChuanPhuong((document.getElementById('rbacPhuongGiu') || {}).value || '');
+            if (!giu) return alert('Chọn phường/xã cần GIỮ lại.');
+            let n = 0; danhSachPhanQuyen.filter(rbacGoDuoc).forEach(r => { if (rbacChuanPhuong(r.phuong) !== giu) { rbacChonSet.add(String(r.email).toLowerCase()); n++; } });
+            renderDanhSachCSKV();
+            alert('Đã chọn ' + n + ' tài khoản KHÔNG thuộc ' + document.getElementById('rbacPhuongGiu').value + ' (gồm cả tài khoản chờ cấp quyền chưa có phường, Chỉ huy TP, Cán bộ dữ liệu PC06; Admin luôn được giữ).\nXem lại các ô đã tích rồi bấm "🗑 Gỡ các tài khoản đã chọn".');
+        };
+        function rbacVeHangLoat() {
+            const el = document.getElementById('rbacHangLoat'); if (!el) return;
+            const n = rbacChonSet.size;
+            const ds = (typeof DANH_SACH_103_XA_PHUONG !== 'undefined' ? DANH_SACH_103_XA_PHUONG.map(x => x.ten) : []);
+            const cu = (document.getElementById('rbacPhuongGiu') || {}).value || (typeof khuVucHienTai !== 'undefined' && khuVucHienTai) || 'Phường Tân An';
+            el.innerHTML = `<div class="flex flex-wrap items-center gap-2 text-xs border border-gray-700 rounded p-2" style="background:#111a2e">
+                <b class="text-amber-300">Gỡ hàng loạt:</b>
+                <button type="button" onclick="rbacChonDangHien()" class="rb-btn rb-xam">☑ Chọn tất cả đang hiện</button>
+                <span>Chọn mọi tài khoản KHÔNG thuộc</span>
+                <select id="rbacPhuongGiu" class="bg-gray-900 border border-gray-700 rounded px-2 py-1 text-white">${ds.map(t => `<option ${t === cu ? 'selected' : ''}>${escHtml(t)}</option>`).join('')}</select>
+                <button type="button" onclick="rbacChonNgoaiPhuong()" class="rb-btn rb-xam">Chọn</button>
+                <button type="button" onclick="rbacBoChon()" class="rb-btn rb-xam" ${n ? '' : 'disabled'}>Bỏ chọn</button>
+                <button type="button" onclick="rbacGoHangLoat()" class="rb-btn btn-hiem" ${n ? '' : 'disabled'}>🗑 Gỡ ${n} tài khoản đã chọn</button>
+                <span id="rbacTienDo" class="text-gray-300"></span></div>`;
+        }
+        window.rbacGoHangLoat = async function () {
+            const ds = Array.from(rbacChonSet).filter(e => rbacGoDuoc({ email: e }));
+            if (!ds.length) return alert('Chưa chọn tài khoản nào (Admin và tài khoản đang đăng nhập không gỡ được).');
+            const ten = ds.map(e => { const r = danhSachPhanQuyen.find(x => String(x.email).toLowerCase() === e) || {}; return '• ' + (r.hoTen || '(chưa có họ tên)') + ' — ' + e + (r.phuong ? ' — ' + r.phuong : ''); });
+            if (!confirm('GỠ PHÂN QUYỀN VÀ XÓA TÀI KHOẢN của ' + ds.length + ' người:\n\n' + ten.slice(0, 25).join('\n') + (ten.length > 25 ? '\n… và ' + (ten.length - 25) + ' người khác' : '') + '\n\nHọ mất quyền NGAY. Việc này không hoàn tác được (muốn dùng lại phải đăng ký và cấp quyền lại). Tiếp tục?')) return;
+            const go = prompt('Để xác nhận, gõ đúng số tài khoản sẽ gỡ (' + ds.length + '):', '');
+            if (go === null) return; if (String(go).trim() !== String(ds.length)) return alert('Số nhập không khớp — đã hủy, chưa gỡ tài khoản nào.');
+            if (!CHE_DO_FIREBASE) { const bo = new Set(ds); danhSachPhanQuyen = danhSachPhanQuyen.filter(r => !bo.has(String(r.email).toLowerCase())); luuDanhSachPhanQuyenVaoMay(); rbacChonSet.clear(); renderDanhSachCSKV(); return alert('✅ Đã gỡ ' + ds.length + ' tài khoản.'); }
+            const ok = [], loi = [], thieuDau = []; let tuChoi = false;
+            for (let k = 0; k < ds.length; k++) {
+                const td = document.getElementById('rbacTienDo'); if (td) td.textContent = 'Đang gỡ ' + (k + 1) + '/' + ds.length + '…';
+                const kq = await rbacGoMotTaiKhoan(ds[k]);
+                if (kq.ok) { ok.push(ds[k]); rbacChonSet.delete(ds[k]); if (!kq.dau) thieuDau.push(ds[k]); }
+                else { loi.push(ds[k] + ': ' + kq.loi); if (/từ chối/.test(kq.loi)) { tuChoi = true; if (!ok.length && k >= 1) break; } }
+            }
+            try { ghiNhatKy('Gỡ hàng loạt tài khoản', 'Đã gỡ ' + ok.length + '/' + ds.length); } catch (e) { }
+            renderDanhSachCSKV();
+            alert('Kết quả gỡ hàng loạt: ✅ ' + ok.length + ' / ' + ds.length + ' tài khoản.' + (loi.length ? '\n\n❌ Chưa gỡ được ' + loi.length + ':\n' + loi.slice(0, 10).join('\n') + (tuChoi ? RBAC_LOI_QUYEN : '') : '') + (thieuDau.length ? RBAC_LOI_DAU.replace('Người này', thieuDau.length + ' người') : (ok.length ? '\n\nTài khoản đăng nhập của họ sẽ tự xóa khi mở lại phần mềm.' : '')));
+        };
 
         // Lắng nghe danh sách phân quyền theo thời gian thực từ Firestore (chỉ Admin mở mục Phân quyền mới gọi)
         let huyLangNghePhanQuyen = null;
@@ -4415,6 +4478,7 @@ button.dt-chip{cursor:pointer}
                 el.innerHTML = '<p class="rb-trong">' + (tuKhoa ? 'Không tìm thấy tài khoản nào khớp từ khóa.' : rbacLoc === 'cho' ? '✅ Hiện không có tài khoản nào đang chờ cấp quyền. Tài khoản mới đăng ký sẽ tự hiện ở đây.' : 'Không có tài khoản nào trong mục này.') + '</p>';
                 return;
             }
+            window._rbacDsDangHien = ds; rbacVeHangLoat();
             ds = [...ds].sort((a, b) => (rbacLaCho(b) ? 1 : 0) - (rbacLaCho(a) ? 1 : 0)
                 || ((rbacThoiGian(b) || 0) - (rbacThoiGian(a) || 0))
                 || String(a.hoTen || a.email).localeCompare(String(b.hoTen || b.email), 'vi'));
@@ -4432,7 +4496,7 @@ button.dt-chip{cursor:pointer}
                 const ct = [r.chucVu, r.donVi].filter(Boolean).map(escHtml).join(' — ');
                 const gio = rbacFmtGio(rbacThoiGian(r));
                 return `<div class="rb-row ${cho ? 'cho' : ''}">
-                    <div class="ten">${escHtml(r.hoTen || '(chưa có họ tên)')}</div>
+                    <div class="ten">${admin || !rbacGoDuoc(r) ? '' : `<input type="checkbox" class="mr-2 align-middle" style="width:16px;height:16px" value="${e}" ${rbacChonSet.has(String(r.email).toLowerCase()) ? 'checked' : ''} onchange="rbacTichChon(this)" title="Chọn để gỡ hàng loạt">`}${escHtml(r.hoTen || '(chưa có họ tên)')}</div>
                     <div class="mail">${e}</div>
                     ${(ct || r.sdt) ? `<div class="ct">${ct}${r.sdt ? (ct ? ' · ' : '') + '☎ ' + escHtml(r.sdt) : ''}</div>` : ''}
                     <div>${chip}${chip2FA}${gio ? `<span class="rb-chip" style="background:#16233f;color:#9fb0cc">Đăng ký lúc ${gio}</span>` : ''}</div>
@@ -15058,7 +15122,7 @@ ${kySo ? '' : `<p style="font-size:10pt;color:#555;margin-top:12pt"><i>Dự th�
         //  - File sao lưu có mã kiểm tra SHA-256 (phát hiện file hỏng/sửa nhầm) và có thể đặt mật khẩu (AES-GCM) vì chứa CCCD.
         //  - Khôi phục: chỉ Admin; mặc định chỉ THÊM bản ghi chưa có, ghi đè phải gõ xác nhận.
         // ======================================================================================================
-        const PHIEN_BAN_APP = '2026.12.04';
+        const PHIEN_BAN_APP = '2026.12.06';
         const SB_NHOM = [
             { k: 'households', nhan: 'Hộ gia đình & nhân khẩu', lay: () => layDuLieuTrongPhamViDuocGiao() },
             { k: 'doi_tuong_quan_ly', nhan: 'Đối tượng quản lý (KV3)', lay: () => anDoiTuongTrongPham() },
@@ -17835,12 +17899,28 @@ table, td { font-family: "Times New Roman", serif; }
         if (ttCS.tai && !lamMoi) return ttCS.ds;
         ttCS.loi = ''; let ds = [];
         if (ttCoMayChu()) {
-            try { const snap = await apDungPhamViCSKV(dbFirestore.collection('thu_tuc_cu_tru').where('phuong', '==', khuVucHienTai)).get(); ds = snap.docs.map(d => Object.assign({ id: d.id }, d.data())); ttCS.mayChu = true; }
-            catch (e) { ttCS.mayChu = false; ttCS.loi = (e && e.code === 'permission-denied') ? 'Máy chủ chưa mở quyền "thu_tuc_cu_tru" (Admin đăng phần Rules bổ sung) — sổ tạm lưu trên máy này.' : 'Chưa tải được sổ từ máy chủ — tạm dùng dữ liệu trên máy.'; ds = ttDocMay(); }
-        } else { ttCS.mayChu = false; ds = ttDocMay(); }
+            try {
+                const snap = await apDungPhamViCSKV(dbFirestore.collection('thu_tuc_cu_tru').where('phuong', '==', khuVucHienTai)).get(); ds = snap.docs.map(d => Object.assign({ id: d.id }, d.data())); ttCS.mayChu = true;
+                ds = ds.concat(await ttChuyenLenMayChu());
+            }
+            catch (e) { ttCS.mayChu = false; ttCS.chan = true; ttCS.loi = (e && e.code === 'permission-denied') ? '🔒 Máy chủ chưa mở quyền "thu_tuc_cu_tru" — Admin cần đăng phần Rules v2.5. Để bảo mật, phần mềm KHÔNG lưu hồ sơ công dân xuống máy khi đang dùng máy chủ, nên tạm thời chưa ghi được sổ.' : '🔒 Chưa kết nối được máy chủ — chưa ghi được sổ (không lưu dữ liệu công dân xuống máy).'; ds = []; }
+        } else { ttCS.mayChu = false; ttCS.chan = false; ds = ttDocMay(); }
         ttCS.ds = ds.sort((a, b) => String(b.ngayNhan || '').localeCompare(String(a.ngayNhan || ''))); ttCS.tai = true; return ttCS.ds;
     }
+    // Bản ghi đã tạo trên máy (khi chưa có quyền máy chủ ở bản trước) → đưa lên máy chủ rồi xóa khỏi máy
+    async function ttChuyenLenMayChu() {
+        let all = []; try { all = JSON.parse(localStorage.getItem(TT_LOCAL) || '[]') || []; } catch (e) { }
+        if (!all.length) return [];
+        const len = [], con = [];
+        for (const r of all) {
+            if (r.phuong && typeof khuVucHienTai !== 'undefined' && r.phuong !== khuVucHienTai) { con.push(r); continue; }
+            try { const { id, ...du } = r; du.capNhatBoi = ((currentUser && currentUser.email) || '').toLowerCase(); du.nguoiTao = du.capNhatBoi; du.capNhatLuc = new Date().toISOString(); Object.keys(du).forEach(k => { if (du[k] === undefined) delete du[k]; }); const ref = await dbFirestore.collection('thu_tuc_cu_tru').add(du); len.push(Object.assign({ id: ref.id }, du)); } catch (e) { con.push(r); }
+        }
+        try { if (con.length) localStorage.setItem(TT_LOCAL, JSON.stringify(con)); else localStorage.removeItem(TT_LOCAL); } catch (e) { }
+        return len;
+    }
     async function ttLuu(r) {
+        if (ttCS.chan) throw new Error('Máy chủ chưa mở quyền ghi Sổ thủ tục cư trú (Admin đăng Rules v2.5). Không lưu xuống máy để bảo mật dữ liệu công dân.');
         const ho = r.hoId ? (typeof danhSachHoGiaDinh !== 'undefined' ? danhSachHoGiaDinh : []).find(h => h.id === r.hoId) : null;
         r.phuong = typeof khuVucHienTai !== 'undefined' ? khuVucHienTai : ''; if (typeof dongDauKhuVucO === 'function') dongDauKhuVucO(r, ho);
         r.capNhatBoi = ((typeof currentUser !== 'undefined' && currentUser && currentUser.email) || '').toLowerCase(); r.capNhatLuc = new Date().toISOString();
@@ -18029,9 +18109,9 @@ table, td { font-family: "Times New Roman", serif; }
 <td class="p-1">${E(L.ten)}${r.soNK > 1 ? ' <span class="text-gray-400">(' + r.soNK + ' NK)</span>' : ''}${r.noiDung ? '<br><span class="text-gray-400">' + E(String(r.noiDung).slice(0, 90)) + '</span>' : ''}</td>
 <td class="p-1">${E(r.hoTen)}${r.cccd ? '<br><span class="text-gray-500">' + E(typeof cheSoRaw === 'function' ? cheSoRaw(r.cccd) : r.cccd) + '</span>' : ''}${r.diaChi ? '<br><span class="text-gray-500">' + E(String(r.diaChi).slice(0, 60)) + '</span>' : ''}</td>
 <td class="p-1">${E(r.maHoSo || '')}</td><td class="p-1"><span style="color:${s.mau};font-weight:bold">${E(s.t)}</span>${r.ngayXong ? '<br><span class="text-gray-500">xong ' + E(kvNgay(r.ngayXong)) + '</span>' : ''}</td>
-<td class="p-1">${ttMaCT(r).map(m => `<button onclick="ttIn('${r.id}','${m}')" class="px-1.5 py-0.5 rounded mr-0.5 mb-0.5 ${xu[m] ? 'bg-emerald-900' : 'bg-indigo-900'} hover:bg-indigo-700" title="${xu[m] ? 'Đã xuất ' + kvNgay(xu[m]) : 'In mẫu ' + m}">${m}</button>`).join('')}</td>
-<td class="p-1 whitespace-nowrap">${(!r.trangThai || r.trangThai === 'Đang giải quyết') ? `<button onclick="ttDoiTT('${r.id}','Đã giải quyết')" class="text-emerald-400 mr-1" title="Đã giải quyết">✓</button><button onclick="ttDoiTT('${r.id}','Không giải quyết')" class="text-rose-400 mr-1" title="Không tiếp nhận, giải quyết (in CT06)">✗</button>` : `<button onclick="ttDoiTT('${r.id}','Đang giải quyết')" class="text-gray-400 mr-1" title="Mở lại">↺</button>`}
-<button onclick="ttCapNhatDL('${r.id}')" class="text-sky-300 mr-1" title="Cập nhật dữ liệu hộ/nhân khẩu">🛠</button>${r.hoId ? `<button onclick="ttMoHo('${r.hoId}')" class="text-sky-300 mr-1" title="Mở hồ sơ hộ">🏠</button>` : ''}<button onclick="ttSua('${r.id}')" class="text-amber-300 mr-1" title="Sửa">✏️</button><button onclick="ttXoaBG('${r.id}')" class="text-gray-500" title="Xóa">🗑</button></td></tr>`;
+<td class="p-1">${ttMaCT(r).map(m => `<button onclick="ttIn(${rsId(r.id)},'${m}')" class="px-1.5 py-0.5 rounded mr-0.5 mb-0.5 ${xu[m] ? 'bg-emerald-900' : 'bg-indigo-900'} hover:bg-indigo-700" title="${xu[m] ? 'Đã xuất ' + kvNgay(xu[m]) : 'In mẫu ' + m}">${m}</button>`).join('')}</td>
+<td class="p-1 whitespace-nowrap">${(!r.trangThai || r.trangThai === 'Đang giải quyết') ? `<button onclick="ttDoiTT(${rsId(r.id)},'Đã giải quyết')" class="text-emerald-400 mr-1" title="Đã giải quyết">✓</button><button onclick="ttDoiTT(${rsId(r.id)},'Không giải quyết')" class="text-rose-400 mr-1" title="Không tiếp nhận, giải quyết (in CT06)">✗</button>` : `<button onclick="ttDoiTT(${rsId(r.id)},'Đang giải quyết')" class="text-gray-400 mr-1" title="Mở lại">↺</button>`}
+<button onclick="ttCapNhatDL(${rsId(r.id)})" class="text-sky-300 mr-1" title="Cập nhật dữ liệu hộ/nhân khẩu">🛠</button>${r.hoId ? `<button onclick="ttMoHo(${rsId(r.hoId)})" class="text-sky-300 mr-1" title="Mở hồ sơ hộ">🏠</button>` : ''}<button onclick="ttSua(${rsId(r.id)})" class="text-amber-300 mr-1" title="Sửa">✏️</button><button onclick="ttXoaBG(${rsId(r.id)})" class="text-gray-500" title="Xóa">🗑</button></td></tr>`;
         }).join('') + '</tbody></table>';
     };
     window.ttMoSo = async function (o) {
@@ -18099,39 +18179,42 @@ table, td { font-family: "Times New Roman", serif; }
 <div id="rsNoiDung" class="overflow-auto flex-1"></div></div>`;
         document.body.appendChild(d);
     }
+    // Mã định danh đưa vào onclick: chỉ cho chữ, số, gạch — mọi giá trị khác (họ tên, số giấy tờ) giữ trong bộ nhớ, truyền bằng số thứ tự
+    const rsId = id => "'" + String(id == null ? '' : id).replace(/[^A-Za-z0-9_\-]/g, '') + "'";
+    let rsKho = []; const rsGiu = x => { rsKho.push(x); return rsKho.length - 1; };
     const rsNut = (t, f, c) => `<button onclick="${f}" class="${c || 'bg-indigo-900 hover:bg-indigo-700'} px-1.5 py-0.5 rounded mr-1 mb-0.5">${t}</button>`;
     const rsCC = s => typeof cheSoRaw === 'function' ? cheSoRaw(s) : s;
     window.rsMo = async function () {
         rsTaoModal(); ttE('rsModal').classList.remove('hidden'); const el = ttE('rsNoiDung'); el.innerHTML = '<p class="text-gray-500 p-3">Đang rà soát…</p>';
-        let R; try { ctTVCache = null; R = await rsTinh(); } catch (e) { el.innerHTML = '<p class="text-rose-400 p-3">Lỗi rà soát: ' + E(e.message) + '</p>'; return; }
+        let R; rsKho = []; try { ctTVCache = null; R = await rsTinh(); } catch (e) { el.innerHTML = '<p class="text-rose-400 p-3">Lỗi rà soát: ' + E(e.message) + '</p>'; return; }
         const nhom = (id, tieu, cc, ds, dong, mo) => `<details class="mb-2 border border-gray-700 rounded"${mo && ds.length ? ' open' : ''}><summary class="cursor-pointer p-2 font-bold"><span class="${ds.length ? 'text-amber-300' : 'text-gray-400'}">${tieu}: ${ds.length}</span> <span class="text-[11px] font-normal text-gray-400">— ${cc}</span></summary>${ds.length ? `<table class="w-full text-xs"><tbody>${ds.map(dong).join('')}</tbody></table>` : '<p class="text-xs text-gray-500 px-2 pb-2">Không có.</p>'}</details>`;
         const tr = (a, b, c, d) => `<tr class="border-t border-gray-700 align-top"><td class="p-1">${a}</td><td class="p-1">${b}</td><td class="p-1">${c}</td><td class="p-1 whitespace-nowrap">${d}</td></tr>`;
         const ng = x => E(T(x.tv.hoTen)) + (x.tv.cccd ? '<br><span class="text-gray-500">' + E(rsCC(x.tv.cccd)) + '</span>' : ''), dc = ho => E(String(ho.diaChi || '').slice(0, 70));
         let h = '';
         h += nhom('sapHet', '⏰ Tạm trú hết hạn trong 15 ngày tới', 'phải làm thủ tục gia hạn trong 15 ngày trước khi hết hạn (khoản 3 Điều 28)', R.sapHet.sort((a, b) => a.con - b.con),
-            x => tr(ng(x), dc(x.ho), 'Hết hạn ' + kvNgay(kvISO(x.het)) + ' (còn ' + x.con + ' ngày)', rsNut('🏠', `ttMoHo('${x.ho.id}')`) + rsNut('➕ Gia hạn', `rsTT('giahan','${x.ho.id}','${E(T(x.tv.cccd))}','${E(T(x.tv.hoTen)).replace(/'/g, '')}')`)), true);
+            x => tr(ng(x), dc(x.ho), 'Hết hạn ' + kvNgay(kvISO(x.het)) + ' (còn ' + x.con + ' ngày)', rsNut('🏠', `ttMoHo(${rsId(x.ho.id)})`) + rsNut('➕ Gia hạn', `rsTT('giahan',${rsGiu(x)})`)), true);
         h += nhom('quaHan', '🚫 Tạm trú đã hết hạn, chưa gia hạn', 'xác minh: còn ở thì hướng dẫn gia hạn/đăng ký lại; không còn ở → xem xét xóa đăng ký tạm trú (khoản 1 Điều 29: điểm c vắng 06 tháng, điểm e chấm dứt thuê/mượn/ở nhờ…)', R.quaHan.sort((a, b) => a.con - b.con),
-            x => tr(ng(x), dc(x.ho), 'Hết hạn ' + kvNgay(kvISO(x.het)) + ' (quá ' + (-x.con) + ' ngày)', rsNut('🏠', `ttMoHo('${x.ho.id}')`) + rsNut('➕ Xóa tạm trú', `rsTT('xtamtru','${x.ho.id}','${E(T(x.tv.cccd))}','${E(T(x.tv.hoTen)).replace(/'/g, '')}')`, 'bg-rose-900 hover:bg-rose-700')), true);
+            x => tr(ng(x), dc(x.ho), 'Hết hạn ' + kvNgay(kvISO(x.het)) + ' (quá ' + (-x.con) + ' ngày)', rsNut('🏠', `ttMoHo(${rsId(x.ho.id)})`) + rsNut('➕ Xóa tạm trú', `rsTT('xtamtru',${rsGiu(x)})`, 'bg-rose-900 hover:bg-rose-700')), true);
         h += nhom('qua2Nam', '📏 Thời hạn tạm trú ghi quá 02 năm', 'thời hạn tạm trú tối đa 02 năm (khoản 2 Điều 27) — kiểm tra lại dữ liệu', R.qua2Nam,
-            x => tr(ng(x), dc(x.ho), kvNgay(kvISO(x.bd)) + ' → ' + kvNgay(kvISO(x.het)), rsNut('🏠', `ttMoHo('${x.ho.id}')`)));
+            x => tr(ng(x), dc(x.ho), kvNgay(kvISO(x.bd)) + ' → ' + kvNgay(kvISO(x.het)), rsNut('🏠', `ttMoHo(${rsId(x.ho.id)})`)));
         h += nhom('vang12', '🧳 Thường trú vắng mặt — cần xác minh', 'vắng mặt liên tục từ 12 tháng trở lên mà không đăng ký tạm trú nơi khác/không khai báo tạm vắng → xóa đăng ký thường trú (điểm d khoản 1 Điều 24)', R.vang12,
-            x => tr(ng(x), dc(x.ho), E(x.ly), rsNut('🏠', `ttMoHo('${x.ho.id}')`) + rsNut('🧾 Đề xuất xóa', "document.getElementById('rsModal').classList.add('hidden');moDeXuatXoa()") + rsNut('📒 Sổ xóa ĐKTT', "document.getElementById('rsModal').classList.add('hidden');moSoXoaDK()")), true);
+            x => tr(ng(x), dc(x.ho), E(x.ly), rsNut('🏠', `ttMoHo(${rsId(x.ho.id)})`) + rsNut('🧾 Đề xuất xóa', "document.getElementById('rsModal').classList.add('hidden');moDeXuatXoa()") + rsNut('📒 Sổ xóa ĐKTT', "document.getElementById('rsModal').classList.add('hidden');moSoXoaDK()")), true);
         h += nhom('khaiTV', '📋 Diện phải khai báo tạm vắng khi đi khỏi xã (KV3)', 'điểm a, b khoản 1 Điều 31 (người đang chấp hành án, tại ngoại, án treo, quản chế, cải tạo không giam giữ, giáo dục tại xã…). Điểm c (NVQS) — đối chiếu văn bản hiện hành về phạm vi đơn vị hành chính', R.khaiTV,
             x => tr(E(T(x.d.hoTen)) + (x.d.soDinhDanh ? '<br><span class="text-gray-500">' + E(rsCC(x.d.soDinhDanh)) + '</span>' : ''), E(T(x.d.dienDoiTuong)) + (x.d.dienChiTiet ? ' — ' + E(x.d.dienChiTiet) : ''), 'Điểm ' + x.diem + (x.dangVang ? ' · <span class="text-emerald-400">đang có khai báo tạm vắng</span>' : ''),
-                rsNut('📄 CT03', `document.getElementById('rsModal').classList.add('hidden');ctMo('CT03',{doiTuongId:'${x.d.id}'})`) + rsNut('📨 TB di chuyển', `document.getElementById('rsModal').classList.add('hidden');kvMo('TBDC',{doiTuongId:'${x.d.id}'})`, 'bg-amber-900 hover:bg-amber-700')));
+                rsNut('📄 CT03', `document.getElementById('rsModal').classList.add('hidden');ctMo('CT03',{doiTuongId:${rsId(x.d.id)}})`) + rsNut('📨 TB di chuyển', `document.getElementById('rsModal').classList.add('hidden');kvMo('TBDC',{doiTuongId:${rsId(x.d.id)}})`, 'bg-amber-900 hover:bg-amber-700')));
         h += nhom('luuTru30', '🛏️ Lưu trú quá 30 ngày', 'đến sinh sống từ 30 ngày trở lên phải đăng ký tạm trú (khoản 1 Điều 27)', R.luuTru30,
-            x => tr(E(T(x.ho.chuHo)), dc(x.ho), 'Từ ' + kvNgay(kvISO(x.tu)) + ' · ' + x.n + ' người', rsNut('🏠', `ttMoHo('${x.ho.id}')`) + rsNut('➕ ĐK tạm trú', `rsTT('dktamtru','${x.ho.id}','','${E(T(x.ho.chuHo)).replace(/'/g, '')}')`)));
+            x => tr(E(T(x.ho.chuHo)), dc(x.ho), 'Từ ' + kvNgay(kvISO(x.tu)) + ' · ' + x.n + ' người', rsNut('🏠', `ttMoHo(${rsId(x.ho.id)})`) + rsNut('➕ ĐK tạm trú', `rsTT('dktamtru',${rsGiu({ ho: x.ho, tv: null })})`)));
         h += nhom('luuTruDT', '⚠️ Lưu trú tại nơi có đối tượng KV3', 'nắm tình hình, kiểm tra cư trú', R.luuTruDT,
-            x => tr(E(T(x.ho.chuHo)), dc(x.ho), x.dt.map(d => E(T(d.hoTen)) + ' (' + E(T(d.dienDoiTuong)) + ')').join('; '), rsNut('🏠', `ttMoHo('${x.ho.id}')`)));
+            x => tr(E(T(x.ho.chuHo)), dc(x.ho), x.dt.map(d => E(T(d.hoTen)) + ' (' + E(T(d.dienDoiTuong)) + ')').join('; '), rsNut('🏠', `ttMoHo(${rsId(x.ho.id)})`)));
         h += nhom('nuocNgoai', '🌐 Người có quốc tịch nước ngoài', 'kiểm tra khai báo tạm trú theo pháp luật về nhập cảnh, xuất cảnh, quá cảnh, cư trú của người nước ngoài', R.nuocNgoai,
-            x => tr(ng(x), dc(x.ho), E(T(x.tv.quocTich)), rsNut('🏠', `ttMoHo('${x.ho.id}')`)));
+            x => tr(ng(x), dc(x.ho), E(T(x.tv.quocTich)), rsNut('🏠', `ttMoHo(${rsId(x.ho.id)})`)));
         h += `<p class="text-[11px] text-gray-400 mt-1">Ghi nhận kết quả kiểm tra, xử lý vi phạm (cảnh cáo, phạt tiền, hủy bỏ đăng ký) trong ${rsNut('📑 Sổ thủ tục cư trú', "document.getElementById('rsModal').classList.add('hidden');ttMoSo({moi:true,loai:'xuly'})", 'bg-cyan-900 hover:bg-cyan-700')} — số liệu tự vào CT13 mục V cột 6–11.</p>`;
         el.innerHTML = h;
     };
-    window.rsTT = function (loai, hoId, cccd, hoTen) {
-        ttE('rsModal').classList.add('hidden'); kvDsNKOpts();
-        const k = Object.keys(kvNKMap).find(k => kvNKMap[k].ho.id === hoId && (cccd ? T(kvNKMap[k].tv.cccd) === cccd : T(kvNKMap[k].tv.hoTen) === hoTen)) || '';
-        ttMoSo({ moi: true, loai, nhanKhau: k, hoTen });
+    window.rsTT = function (loai, i) {
+        const x = rsKho[+i]; if (!x) return; ttE('rsModal').classList.add('hidden'); kvDsNKOpts();
+        const tv = x.tv || ctChuHo(x.ho), k = Object.keys(kvNKMap).find(k => kvNKMap[k].ho === x.ho && kvNKMap[k].tv === tv) || '';
+        ttMoSo({ moi: true, loai, nhanKhau: k, hoTen: tv ? T(tv.hoTen) : T(x.ho.chuHo) });
     };
 
     // ===================== DANH MỤC MẪU & HỘP THOẠI =====================
