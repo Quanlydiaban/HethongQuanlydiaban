@@ -12283,8 +12283,11 @@ table, td, th { font-family: "Times New Roman", serif; font-size: 13pt; }
 p.tab > span.t { display: flex; flex: none; box-sizing: border-box; white-space: nowrap; }
 p.tab > span.t:last-child { flex: 1 1 0; min-width: 0; white-space: normal; }`;
         const ND_JC = { l: 'flex-start', c: 'center', r: 'flex-end' }, ND_TA = { l: 'left', c: 'center', r: 'right' };
+        const ndChu = h => String(h || '').replace(/<[^>]+>/g, '').replace(/&nbsp;|\u00a0/g, ' ').replace(/&[a-z#0-9]+;/gi, 'x').replace(/\s+/g, ' ').trim();
+        const ndDaDien = h => { const t = ndChu(h), i = t.lastIndexOf(':'); return i >= 0 && /\S/.test(t.slice(i + 1).replace(/[.…]/g, '')); };
         function ndHang(cols, o) {
             o = o || {};
+            cols = cols.map(c => c.ld && c.ld !== 'luon' && ndDaDien(c.h) ? Object.assign({}, c, { ld: false }) : c);   // đã điền giá trị → không in dòng chấm
             const dm = cols.map(c => c.w + ':' + (c.a || 'l') + (c.ld ? ':ld' : '')).join('|'), off = o.off || 0;
             return `<p class="tab${o.kn ? ' kn' : ''}" data-cols="${dm}" style="margin:${o.m || '0'};text-indent:0;text-align:left${o.lh ? ';line-height:' + o.lh : ''}">` +
                 cols.map((c, i) => `<span class="t" style="width:${+(c.w + (i === 0 ? off : 0)).toFixed(2)}cm;justify-content:${ND_JC[c.a || 'l']};text-align:${ND_TA[c.a || 'l']}${c.ld ? ';border-bottom:1px dotted #000' : ''}"><span>${c.h || '&nbsp;'}</span></span>`).join('') + '</p>';
@@ -15128,7 +15131,7 @@ ${kySo ? '' : `<p style="font-size:10pt;color:#555;margin-top:12pt"><i>Dự th�
         //  - File sao lưu có mã kiểm tra SHA-256 (phát hiện file hỏng/sửa nhầm) và có thể đặt mật khẩu (AES-GCM) vì chứa CCCD.
         //  - Khôi phục: chỉ Admin; mặc định chỉ THÊM bản ghi chưa có, ghi đè phải gõ xác nhận.
         // ======================================================================================================
-        const PHIEN_BAN_APP = '2026.12.09';
+        const PHIEN_BAN_APP = '2026.12.11';
         const SB_NHOM = [
             { k: 'households', nhan: 'Hộ gia đình & nhân khẩu', lay: () => layDuLieuTrongPhamViDuocGiao() },
             { k: 'doi_tuong_quan_ly', nhan: 'Đối tượng quản lý (KV3)', lay: () => anDoiTuongTrongPham() },
@@ -16131,12 +16134,17 @@ ${kySo ? '' : `<p style="font-size:10pt;color:#555;margin-top:12pt"><i>Dự th�
     }
 
     // ---------- dòng có điểm dừng tab (Word sửa được trực tiếp), "ld" = dòng chấm tới hết cột ----------
+    // Dòng chấm (tab leader) chỉ dùng cho chỗ TRỐNG cần điền: ô "Nhãn: giá trị" đã có giá trị thì bỏ dòng chấm (đúng thể thức khi in, NĐ 30/2020).
+    // ld: 'luon' = luôn giữ dòng chấm.
+    const kvChu = h => String(h || '').replace(/<[^>]+>/g, '').replace(/&nbsp;|\u00a0/g, ' ').replace(/&[a-z#0-9]+;/gi, 'x').replace(/\s+/g, ' ').trim();
+    const kvDaDien = h => { const t = kvChu(h), i = t.lastIndexOf(':'); return i >= 0 && /\S/.test(t.slice(i + 1).replace(/[.…]/g, '')); };
     function kvTab(cols, o) {
         o = o || {}; const dm = [], sp = [];
-        cols.forEach(c => {
+        cols.forEach(c0 => {
+            const c = c0.ld && c0.ld !== 'luon' && kvDaDien(c0.h) ? Object.assign({}, c0, { ld: false }) : c0;
             dm.push((c.ld ? +(c.w - 0.12).toFixed(2) : c.w) + ':' + (c.a || 'l'));
             const hw = c.hw != null ? c.hw : c.w;
-            sp.push(`<span class="t" style="width:${hw}cm;justify-content:${JC[c.a || 'l']};text-align:${TA[c.a || 'l']}${c.ld ? ';border-bottom:1px dotted #000' : ''}"><span>${c.h || '&nbsp;'}</span></span>`);
+            sp.push(`<span class="t"${c.ld ? ` data-nhan="${E(kvChu(c.h))}"` : ''} style="width:${hw}cm;justify-content:${JC[c.a || 'l']};text-align:${TA[c.a || 'l']}${c.ld ? ';border-bottom:1px dotted #000' : ''}"><span>${c.h || '&nbsp;'}</span></span>`);
             if (c.ld) { dm.push('0.12:l:ld'); sp.push('<span class="t" style="width:0cm"><span>&nbsp;</span></span>'); }
         });
         return `<p class="tab${o.kn ? ' kn' : ''}" data-cols="${dm.join('|')}" style="margin:${o.m || '0'};text-indent:0;text-align:left${o.lh ? ';line-height:' + o.lh : ''}${o.fs ? ';font-size:' + o.fs + 'pt' : ''}">` + sp.join('') + '</p>';
@@ -16162,7 +16170,7 @@ ${kySo ? '' : `<p style="font-size:10pt;color:#555;margin-top:12pt"><i>Dự th�
         (sp.rows || []).forEach(r => {
             h += `<tr style="height:${sp.h || '0.7cm'}${ex}">` + r.map((x, i) => {
                 const ob = x && typeof x === 'object' && !Array.isArray(x) ? x : null, cs = Array.isArray(x) ? x[1] : 1, v = ob ? ob.h : Array.isArray(x) ? x[0] : x;
-                return `<td valign="middle"${ob && ob.ct ? ` data-ct="${ob.ct}"` : ''}${cs > 1 ? ` colspan="${cs}"` : ''}${sp.can && sp.can[i] && sp.can[i] !== 'l' ? ` align="${sp.can[i] === 'c' ? 'center' : 'right'}"` : ''} style="font-size:${fs}pt">${v == null || v === '' ? '&nbsp;' : v}</td>`;
+                return `<td valign="middle"${ob && ob.ct ? ` data-ct="${ob.ct}"` : ''}${ob && ob.kt ? ` data-kt="${ob.kt}"` : ''}${ob && ob.tg ? ` data-tg="${ob.tg}"` : ''}${ob && ob.sua ? ' data-sua="1"' : ''}${cs > 1 ? ` colspan="${cs}"` : ''}${sp.can && sp.can[i] && sp.can[i] !== 'l' ? ` align="${sp.can[i] === 'c' ? 'center' : 'right'}"` : ''} style="font-size:${fs}pt">${v == null || v === '' ? '&nbsp;' : v}</td>`;
             }).join('') + '</tr>';
         });
         return h + '</tbody></table>';
@@ -16878,7 +16886,7 @@ table, td { font-family: "Times New Roman", serif; }
         const v = c.v, M = kvDongMau(ma);
         const mau = kvKhungMau(ma, 'bc');
         const R = ['<b style="font-size:12pt">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</b>', '<b style="font-size:12.5pt"><u>Độc lập - Tự do - Hạnh phúc</u></b>', '', ''];
-        const Lx = [`<span style="font-size:12pt">CÔNG AN${c.ct ? ' <sub>(1)</sub>' : ''}${c.tinh ? ' ' + E(c.tinh) : ''}</span>`, `<b style="font-size:12pt">CÔNG AN${c.ct ? ' <sub>(2)</sub>' : ''}${c.xa ? ' ' + E(c.xa) : ''}</b>`, `<span style="font-size:13pt">Số: ${T(v.so) ? E(v.so) : '.....................'}/${ma}</span>`, `<span style="font-size:13pt">Độ mật: ${T(v.doMat) ? E(v.doMat) : '.......................'}</span>`];
+        const Lx = [`<span style="font-size:12pt">CÔNG AN ${c.tinh ? E(c.tinh) : '......................'}${c.ct ? '<sub> (1)</sub>' : ''}</span>`, `<b style="font-size:12pt">CÔNG AN ${c.xa ? E(c.xa) : '......................'}${c.ct ? '<sub> (2)</sub>' : ''}</b>`, `<span style="font-size:13pt">Số: ${T(v.so) ? E(v.so) : '.....................'}/${ma}</span>`, `<span style="font-size:13pt">Độ mật: ${T(v.doMat) ? E(v.doMat) : '.......................'}</span>`];
         let h = mau;
         for (let i = 0; i < 4; i++) h += kvTab([{ w: 7.4, h: Lx[i] }, { w: 10.0, a: 'c', h: R[i] }], { m: '0 -1.4cm 0 -0.4cm', lh: '17pt' });
         return h;
@@ -17108,11 +17116,11 @@ table, td { font-family: "Times New Roman", serif; }
         const cong = (R, o, k, n) => { R[o] = R[o] || {}; R[o][k] = (R[o][k] || 0) + (n == null ? 1 : n); };
         ks.forEach(o => (m[o] || []).forEach(ho => {
             const dien = ho.dienNghiepVu || 'Thường trú', tv = (ho.thanhVien || []).filter(kvConCuTru), nn = tv.some(t => T(t.quocTich) && !/vi[eệ]t nam/i.test(t.quocTich));
-            cong(R3, o, 2); if (dien === 'Thường trú') cong(R3, o, 3); if (dien === 'Tạm trú') cong(R3, o, 5); if (dien === 'NOHN') cong(R3, o, 6); if (nn) cong(R3, o, 7);
+            if (tv.length) { cong(R3, o, 2); if (dien === 'Thường trú') cong(R3, o, 3); if (dien === 'Tạm trú') cong(R3, o, 5); if (dien === 'NOHN') cong(R3, o, 6); if (nn) cong(R3, o, 7); }
             tv.forEach(t => {
                 const nu = kvNu(t), tuoi = kvTuoi(t.ngaySinh, moc), du14 = tuoi != null && tuoi >= 14, ngoai = T(t.quocTich) && !/vi[eệ]t nam/i.test(t.quocTich);
                 cong(R3, o, 8); if (nu) cong(R3, o, 9); if (du14) cong(R3, o, 10);
-                if (dien === 'Thường trú') { cong(R3, o, 11); if (T(t.noiOHienTai)) cong(R3, o, 12); if (nu) cong(R3, o, 13); if (du14) cong(R3, o, 14); }
+                if (dien === 'Thường trú') { cong(R3, o, 11); if (T(t.trangThaiBienDong) === 'Ở nước ngoài' || (T(t.noiOHienTai) && boDauTiengViet(T(t.noiOHienTai)).toLowerCase() !== boDauTiengViet(T(ho.diaChi)).toLowerCase())) cong(R3, o, 12); if (nu) cong(R3, o, 13); if (du14) cong(R3, o, 14); }
                 if (dien === 'Tạm trú') { cong(R3, o, 15); if (nu) cong(R3, o, 16); if (du14) cong(R3, o, 17); }
                 if (dien === 'NOHN') { cong(R3, o, 18); if (nu) cong(R3, o, 19); if (du14) cong(R3, o, 20); }
                 if (ngoai) cong(R3, o, 21); if (dien === 'Lưu trú') cong(R3, o, 22);
@@ -17175,6 +17183,11 @@ table, td { font-family: "Times New Roman", serif; }
                 h += '<tr style="height:0.55cm">' + b.tpl.map((cs, i) => {
                     let val = '';
                     if (i === 0 && b.label) val = E(o);
+                    else if (nhom && c._bsk8) {
+                        const k = soCot[i], n8 = ti === 0 ? 1 : ti === 1 ? 2 : ti === 2 ? 3 : ti === 6 ? 7 : 4, oo = o === 'Tổng số' ? 'T' : o, ck = 'K' + n8 + '|' + oo + '|' + k;
+                        const x = oo === 'T' ? (c._bsk8.T[n8] || {})[k] : ((c._bsk8.o[n8] || {})[o] || {})[k], hien = c.v.tuDien !== false || c._bsk8.sua.has(ck);
+                        return `<td${cs > 1 ? ` colspan="${cs}"` : ''} data-ck="${E(ck)}"${c._bsk8.sua.has(ck) ? ' data-sua="1"' : ''} align="center" valign="middle" style="font-size:${fs + 0.5}pt">${hien && x != null ? Number(x).toLocaleString('vi-VN') : '&nbsp;'}</td>`;
+                    }
                     else if (nhom && c.v.tuDien !== false) {
                         const k = soCot[i];
                         if (o === 'Tổng số') { let s = 0, co = false; Object.keys(nhom).forEach(oo => { if (oo !== 'Tổng số' && nhom[oo][k] != null) { s += nhom[oo][k]; co = true; } }); if (nhom['Tổng số'] && nhom['Tổng số'][k] != null) { s += nhom['Tổng số'][k]; co = true; } if (co) val = s.toLocaleString('vi-VN'); }
@@ -17187,7 +17200,7 @@ table, td { font-family: "Times New Roman", serif; }
         return h + '</tbody></table>';
     }
     function kv8Html(c) {
-        const v = c.v, M = kvDongMau('KV8'), sl = kv8SoLieu(c); let h = '';
+        const v = c.v, M = kvDongMau('KV8'), sl = kv8SoLieu(c); let h = ''; try { c._bsk8 = bskKV8(c, sl); } catch (e) { c._bsk8 = null; c._loi = 'Bảng số liệu kỳ: ' + e.message; }
         const kv = T(c.ch.khuVucPT).replace(/^Cảnh sát khu vực\s*/i, 'CSKV ');
         const D = [[`<b>CÔNG AN${c.xa ? ' ' + E(c.xa) : ''}</b>`, '<b>CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</b>', M[0]], [E(kv), '<b><u>Độc lập - Tự do - Hạnh phúc</u></b>', M[1]], [`(1)${T(v.soCV) ? E(v.soCV) : '......................'}`, '', M[2]], ['', '', M[3]]];
         h += kvKhungMau('KV8', 'kv8');
@@ -17365,7 +17378,9 @@ table, td { font-family: "Times New Roman", serif; }
         ctTVCache = ds; return ds;
     }
     // Số liệu "Kỳ này" theo số cột của mẫu: { A:{2..21}, B:{22..37}, C:{38..53}, III:{1..20}, IV:{1..60}, V:{1..15}, I:{ho,nk,nu,du14} }
-    function ct13SoLieu(c) {
+    // Số hiệu lực = số tự tính + số đã sửa tay của kỳ (Bảng số liệu kỳ, dùng chung với KV8)
+    function ct13SoLieu(c) { return bskCT(c, ct13SoLieuGoc(c)); }
+    function ct13SoLieuGoc(c) {
         const ch = c.ch, tu = kvDate(c.v.tuNgay), den = kvDate(c.v.denNgay), moc = den || new Date(), ds = kyDsHo(c), tvAll = c._tv || [];
         const R = { A: {}, B: {}, C: {}, III: {}, IV: {}, V: {}, I: { ho: 0, nk: 0, nu: 0, du14: 0 } };
         const cong = (o, k, n) => { o[k] = (o[k] || 0) + (n == null ? 1 : n); };
@@ -17432,7 +17447,7 @@ table, td { font-family: "Times New Roman", serif; }
     }
     // Gộp số "Kỳ này" đọc từ bản đã sửa vào số tính từ dữ liệu (ô đã sửa ưu tiên)
     function ct13GopSua(R, S) {
-        if (!S) return R; R = R ? JSON.parse(JSON.stringify(R)) : { A: {}, B: {}, C: {}, III: {}, IV: {}, V: {}, I: { ho: 0, nk: 0, nu: 0, du14: 0 } };
+        if (!S) return R; R = R ? JSON.parse(JSON.stringify(R)) : { A: {}, B: {}, C: {}, III: {}, IV: {}, V: {}, VI: {}, I: { ho: 0, nk: 0, nu: 0, du14: 0 } };
         Object.keys(S).forEach(b => { R[b] = R[b] || {}; Object.keys(S[b]).forEach(k => { R[b][k] = S[b][k]; }); }); return R;
     }
     function ct13LuuKy(v, R) {
@@ -17448,7 +17463,9 @@ table, td { font-family: "Times New Roman", serif; }
         cot.forEach((k, i) => {
             if (gach && gach.includes(i)) { r1.push('-'); r2.push('-'); r3.push('-'); return; }
             const a = truoc ? so(truoc[bang], k) : null, b = R ? so(R[bang], k) : null;
-            r1.push(fm(a)); r3.push(danh ? { h: fm(b), ct: bang + ':' + k } : fm(b)); r2.push(a == null || b == null ? '' : (b - a > 0 ? '+' : '') + fm(b - a));
+            const tg = a == null || b == null ? '' : (b - a > 0 ? '+' : '') + fm(b - a), kk = bang + ':' + k;
+            if (danh) { r1.push({ h: fm(a), kt: kk, sua: !!(truoc && truoc._sua && truoc._sua.has(kk)) }); r2.push({ h: tg, tg: kk }); r3.push({ h: fm(b), ct: kk, sua: !!(R && R._sua && R._sua.has(kk)) }); }
+            else { r1.push(fm(a)); r3.push(fm(b)); r2.push(tg); }
         });
         return nhan ? [[nhan[0]].concat(r1), [nhan[1]].concat(r2), [nhan[2]].concat(r3)] : [r1, r2, r3];
     }
@@ -17458,7 +17475,7 @@ table, td { font-family: "Times New Roman", serif; }
         return kvBang({ cols: s.cols, hdr: s.hdr, so: s.so, rows, h: o.h || '0.42cm', fs: o.fs || 8.5, fsH: o.fsH || 8, can: s.cols.map((_, i) => (o.trai0 && i === 0) ? 'l' : 'c') });
     }
     function ct13Html(c) {
-        const v = c.v, tuDien = v.tuDien !== false, R = tuDien ? ct13SoLieu(c) : null, truoc = (tuDien && v.kyTruoc !== false) ? ct13KyTruocTinh(c) : null;
+        const v = c.v, tuDien = v.tuDien !== false, R0 = tuDien ? ct13SoLieu(c) : bskCT(c, null), R = R0 && R0._co ? R0 : null, truoc = bskKyTruoc(c, (tuDien && v.kyTruoc !== false) ? ct13KyTruocTinh(c) : null);
         c._ct13 = R; const ngay = d => { const x = kvTach(d); return x.d ? `${x.d}/${x.m}/${x.y}` : '........./........./.................'; };
         const sec = t => kvP('<b>' + t + '</b>', { fs: 10, m: '2pt 0 2pt 0' });
         let h = '';
@@ -17466,7 +17483,7 @@ table, td { font-family: "Times New Roman", serif; }
         h += `<div class="khung-mau" style="width:4.4cm;float:right;margin:0.15cm -0.5cm 0 0.2cm;text-align:center">` + ['Mẫu CT13 ban hành', 'theo TT số 116/2026/TT-BCA', 'ngày 29/6/2026'].map(x => `<p data-khung="24.3;1.65;4.4;around" style="margin:0;text-align:center;font-size:8pt;line-height:10pt">${x}</p>`).join('') + '</div>';
         h += kvTab([{ w: 6.6, h: 'CÔNG AN ' + (T(c.tinh) ? E(c.tinh) : '..........................') }, { w: 15.6, a: 'c', h: '<b style="font-size:13pt">THỐNG KÊ TÌNH HÌNH, KẾT QUẢ ĐĂNG KÝ, QUẢN LÝ CƯ TRÚ</b>' }], { fs: 11, m: '0.15cm 0 0 0' });
         h += kvTab([{ w: 6.6, h: T(c.xa) ? 'CÔNG AN ' + E(c.xa) : '..........................................' }, { w: 15.6, a: 'c', h: `<i>(Từ ngày ${ngay(v.tuNgay)} đến ngày ${ngay(v.denNgay)})</i>` }], { fs: 11, m: '0 0 6pt 0' });
-        const so = (n, k) => R ? `<b data-ct="I:${k}">` + Number(n).toLocaleString('vi-VN') + '</b>' : '...............';
+        const so = (n, k) => R ? `<b data-ct="I:${k}"${R._sua.has('I:' + k) ? ' data-sua="1"' : ''}>` + Number(n).toLocaleString('vi-VN') + '</b>' : `<b data-ct="I:${k}">...............</b>`;
         h += kvP(`<b>I. HỘ, NHÂN KHẨU HIỆN ĐANG CƯ TRÚ:</b> Tổng số: ${so(R && R.I.ho, 'ho')} hộ; ${so(R && R.I.nk, 'nk')} nhân khẩu; Trong đó: ${so(R && R.I.nu, 'nu')} NK nữ; ${so(R && R.I.du14, 'du14')} NK từ 14 tuổi trở lên;`, { fs: 10, m: '0 0 1pt 0' });
         h += sec('II. THỐNG KÊ THEO HÌNH THỨC CƯ TRÚ');
         const cotA = Array.from({ length: 20 }, (_, i) => i + 2), cotB = Array.from({ length: 16 }, (_, i) => i + 22), cotC = Array.from({ length: 16 }, (_, i) => i + 38);
@@ -17475,13 +17492,13 @@ table, td { font-family: "Times New Roman", serif; }
         h += kvP('&nbsp;', { fs: 4 }) + ct13Bang('C', ct13Dong(R, truoc, 'C', cotC, null, null, true));
         // trang 2
         h += NGAT + sec('III. CÁC LOẠI HỘ, NHÂN KHẨU') + ct13Bang('III', ct13Dong(R, truoc, 'III', Array.from({ length: 20 }, (_, i) => i + 1), null, null, true), { fsH: 7.5 });
-        const mot = (cot, gach) => [cot.map((k, i) => gach && gach.includes(i) ? '-' : { h: R && R.IV[k] != null ? Number(R.IV[k]).toLocaleString('vi-VN') : '', ct: 'IV:' + k })];
+        const mot = (cot, gach) => [cot.map((k, i) => gach && gach.includes(i) ? '-' : { h: R && R.IV[k] != null ? Number(R.IV[k]).toLocaleString('vi-VN') : '', ct: 'IV:' + k, sua: !!(R && R._sua.has('IV:' + k)) })];
         h += sec('IV. KẾT QUẢ ĐĂNG KÝ, QUẢN LÝ CƯ TRÚ') + ct13Bang('IV1', mot([1, 2, 3, 4, 5, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22]), { h: '0.45cm', fsH: 7, fs: 8 });
         h += kvP('&nbsp;', { fs: 4 }) + ct13Bang('IV2', mot(Array.from({ length: 23 }, (_, i) => i + 23), CT13.IV2.gach), { h: '0.45cm', fsH: 7, fs: 8 });
         h += kvP('&nbsp;', { fs: 4 }) + ct13Bang('IV3', mot(Array.from({ length: 15 }, (_, i) => i + 46)), { h: '0.45cm', fsH: 7, fs: 8 });
         // trang 3
-        h += NGAT + sec('V. KIỂM TRA, XỬ LÝ VI PHẠM VÀ GIẢI QUYẾT KHIẾU NẠI, TỐ CÁO') + ct13Bang('V', [Array.from({ length: 15 }, (_, i) => ({ h: R && R.V[i + 1] != null ? Number(R.V[i + 1]).toLocaleString('vi-VN') : '', ct: 'V:' + (i + 1) }))], { h: '0.5cm' });
-        h += kvP('&nbsp;', { fs: 6 }) + sec('VI. CÔNG TÁC TÀNG THƯ HỒ SƠ ĐĂNG KÝ CƯ TRÚ') + ct13Bang('VI', [new Array(14).fill('')], { h: '0.5cm' });
+        h += NGAT + sec('V. KIỂM TRA, XỬ LÝ VI PHẠM VÀ GIẢI QUYẾT KHIẾU NẠI, TỐ CÁO') + ct13Bang('V', [Array.from({ length: 15 }, (_, i) => ({ h: R && R.V[i + 1] != null ? Number(R.V[i + 1]).toLocaleString('vi-VN') : '', ct: 'V:' + (i + 1), sua: !!(R && R._sua.has('V:' + (i + 1))) }))], { h: '0.5cm' });
+        h += kvP('&nbsp;', { fs: 6 }) + sec('VI. CÔNG TÁC TÀNG THƯ HỒ SƠ ĐĂNG KÝ CƯ TRÚ') + ct13Bang('VI', [Array.from({ length: 14 }, (_, i) => ({ h: R && R.VI[i + 1] != null ? Number(R.VI[i + 1]).toLocaleString('vi-VN') : '', ct: 'VI:' + (i + 1), sua: !!(R && R._sua.has('VI:' + (i + 1))) }))], { h: '0.5cm' });
         const nd = v.ngay ? kvNgayDong(c, v.ngay) : '..........., ngày.......tháng........ năm............';
         const K = [['<i>' + nd + '</i>', '<i>' + nd + '</i>'], ['<b>CÁN BỘ THỐNG KÊ</b>', '<b>THỦ TRƯỞNG CƠ QUAN</b>'], ['<i>(Ký, ghi rõ họ tên)</i>', '<i>(Ký, ghi rõ họ tên và đóng dấu)</i>'], ['<i>(Chữ ký số của cán bộ thống kê)</i>', '<i>(Chữ ký số của Thủ trưởng cơ quan)</i>'], ['', ''], ['', ''], ['', ''], [T(c.ch.canBoTen) ? '<b>' + E(c.ch.canBoTen) + '</b>' : '', T(c.ch.truongCA) ? '<b>' + E(c.ch.truongCA) + '</b>' : '']];
         K.forEach((r, i) => { h += kvTab([{ w: 2 }, { w: 9, a: 'c', h: r[0] }, { w: 4.2 }, { w: 9, a: 'c', h: r[1] }], { fs: 11, m: i === 0 ? '10pt 0 0 0' : '0', kn: i < K.length - 1 }); });
@@ -17489,7 +17506,7 @@ table, td { font-family: "Times New Roman", serif; }
         return h;
     }
     function ct13Xlsx(c) {
-        const wb = new ExcelJS.Workbook(), v = c.v, R = v.tuDien !== false || c._Rsua ? ct13GopSua(v.tuDien !== false ? ct13SoLieu(c) : null, c._Rsua) : null, truoc = (R && v.kyTruoc !== false) ? ct13KyTruocTinh(c) : null;
+        const wb = new ExcelJS.Workbook(), v = c.v, R0 = v.tuDien !== false ? ct13SoLieu(c) : bskCT(c, null), R = (R0 && R0._co) || c._Rsua ? ct13GopSua(R0 && R0._co ? R0 : null, c._Rsua) : null, truoc = bskKyTruoc(c, (R && v.kyTruoc !== false && v.tuDien !== false) ? ct13KyTruocTinh(c) : null);
         const xh = hdr => hdr.map(r => r.map(x => typeof x === 'string' ? { t: x } : x));
         const phu = ['Công an ' + (c.xa || ''), '(Từ ngày ' + (kvNgay(v.tuNgay) || '……') + ' đến ngày ' + (kvNgay(v.denNgay) || '……') + ')', 'Mẫu CT13 ban hành theo TT số 116/2026/TT-BCA ngày 29/6/2026'];
         const S = (ten, k, rows, td) => kvXlsSheet(wb, ten, { tieuDe: 'THỐNG KÊ TÌNH HÌNH, KẾT QUẢ ĐĂNG KÝ, QUẢN LÝ CƯ TRÚ', phu: [td].concat(phu), cols: CT13[k].cols.map(w => Math.max(7, Math.round(w * 1.4))), hdr: xh(CT13[k].hdr), so: CT13[k].so, rows: rows.map(r => r.map(x => String(x).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim())) });
@@ -17502,7 +17519,7 @@ table, td { font-family: "Times New Roman", serif; }
         S('IV.2 Tam tru-Luu tru', 'IV2', mot(Array.from({ length: 23 }, (_, i) => i + 23), CT13.IV2.gach), 'IV. (tiếp)');
         S('IV.3 Khai bao-Tam vang', 'IV3', mot(Array.from({ length: 15 }, (_, i) => i + 46)), 'IV. (tiếp)');
         S('V Kiem tra-Xu ly', 'V', [Array.from({ length: 15 }, (_, i) => R && R.V[i + 1] != null ? R.V[i + 1] : '')], 'V. Kiểm tra, xử lý vi phạm và giải quyết khiếu nại, tố cáo');
-        S('VI Tang thu', 'VI', [new Array(14).fill('')], 'VI. Công tác tàng thư hồ sơ đăng ký cư trú');
+        S('VI Tang thu', 'VI', [Array.from({ length: 14 }, (_, i) => R && R.VI && R.VI[i + 1] != null ? R.VI[i + 1] : '')], 'VI. Công tác tàng thư hồ sơ đăng ký cư trú');
         return { wb, ten: 'CT13_Thong_ke_tinh_hinh_ket_qua_dang_ky_quan_ly_cu_tru_' + kvHomNay() + '.xlsx', dem: R ? R.I.ho + ' hộ' : '' };
     }
     async function ct13Tai(c) { ctTVCache = null; c._tv = await ctTaiTamVang(); try { c._tt = await ttTaiDs(true); } catch (e) { c._tt = []; } return c._nk; }
@@ -18488,6 +18505,212 @@ table, td { font-family: "Times New Roman", serif; }
     };
     window.kvMoBCThang = khoa => window.kvMo('CT13', {});
 
+    // ===================== BẢNG SỐ LIỆU KỲ (KV8 + CT13 dùng chung) =====================
+    // Bấm vào ô số trên bản xem trước để sửa → lưu MÁY CHỦ theo kỳ (Từ ngày – Đến ngày) và phạm vi khu vực/Ô;
+    // ô "Tổng số" tự tính lại theo phần chênh lệch của các ô thành phần (giữ phần không phân loại được);
+    // KV8 III.3 (và lượt kiểm tra) với CT13 là cùng một số: sửa bên nào, bên kia đổi theo. Đổi tháng rồi quay lại vẫn còn.
+    const BSK_LIEN = { 2: 'I:ho', 8: 'I:nk', 9: 'I:nu', 10: 'I:du14', 3: 'A:2', 11: 'A:3', 12: 'A:7', 13: 'A:4', 14: 'A:5', 5: 'B:22', 15: 'B:23', 16: 'B:24', 17: 'B:25', 6: 'C:38', 18: 'C:39', 19: 'C:40', 20: 'C:41', 22: 'C:42', 24: 'V:1' };
+    const BSK_K8CON = { 1: { 2: [3, 4], 7: [8, 9], 12: [13, 14] }, 3: { 2: [3, 5, 6], 8: [11, 15, 18, 22], 9: [13, 16, 19], 10: [14, 17, 20] }, 7: { 2: [3, 4, 5, 6, 7], 8: [9, 10, 11, 12, 13] } };
+    const BSK_CON = (() => {
+        const m = {}, d = (b, a, z) => Array.from({ length: z - a + 1 }, (_, i) => b + ':' + (a + i)), g = (p, ks) => { m[p] = ks; };
+        g('A:6', ['A:10', 'A:14', 'A:18']); g('A:7', ['A:11', 'A:15', 'A:19']); g('A:8', ['A:12', 'A:16', 'A:20']); g('A:9', ['A:13', 'A:17', 'A:21']);
+        g('B:22', ['B:26', 'B:34']); g('B:23', ['B:27', 'B:35']); g('B:24', ['B:28']); g('B:25', ['B:29']);
+        g('C:42', d('C', 43, 46)); g('C:49', ['C:50', 'C:51']);
+        g('I:ho', ['A:2', 'B:22', 'C:38']); g('I:nk', ['A:3', 'B:23', 'C:39', 'C:42']); g('I:nu', ['A:4', 'B:24', 'C:40']); g('I:du14', ['A:5', 'B:25', 'C:41']);
+        g('IV:1', ['IV:4', 'IV:8', 'IV:10']); g('IV:2', ['IV:3', 'IV:5', 'IV:9', 'IV:11', 'IV:12']); g('IV:16', d('IV', 17, 22));
+        g('IV:23', ['IV:25', 'IV:27', 'IV:29']); g('IV:24', ['IV:26', 'IV:28', 'IV:30']); g('IV:32', d('IV', 33, 38)); g('IV:41', d('IV', 42, 45));
+        g('IV:53', ['IV:54', 'IV:55']); g('IV:56', d('IV', 57, 60)); g('V:1', d('V', 2, 5)); g('V:6', ['V:7', 'V:8', 'V:10', 'V:11']);
+        return m;
+    })();
+    const bskKy = v => T(v && v.tuNgay) + '|' + T(v && v.denNgay);
+    function bskDoc(v) { try { const x = JSON.parse(nho('bsk:' + bskKy(v)) || 'null'); if (x && typeof x === 'object') return Object.assign({ so: {}, txt: {} }, x); } catch (e) { } return { so: {}, txt: {} }; }
+    let bskHen = null;
+    function bskGhi(v, d) {
+        d.luc = new Date().toISOString(); d.boi = ((typeof currentUser !== 'undefined' && currentUser && currentUser.email) || '').toLowerCase();
+        ghiNho('bsk:' + bskKy(v), JSON.stringify(d));
+        clearTimeout(bskHen); bskHen = setTimeout(async () => { const ok = await kvSoLuu().catch(() => false); bskBao(ok !== false && kvSoCS.mayChu ? '💾 Đã lưu lên máy chủ lúc ' + new Date().toLocaleTimeString('vi-VN') : (kvSoCS.mayChu ? '⚠️ Chưa lưu được lên máy chủ: ' + (kvSoCS.loi || '') : '💾 Đã lưu trên máy này')); }, 900);
+    }
+    function bskBao(s) { const el = document.getElementById('kvBskTT'); if (el) el.textContent = s; }
+    const bskSo = s => { s = String(s == null ? '' : s).trim(); if (s === '') return null; const x = Number(s.replace(/[.\s ]/g, '').replace(',', '.')); return isNaN(x) ? NaN : x; };
+    // bộ tính: giá trị hiệu lực = số sửa tay; nếu không có = số tự tính + chênh lệch của các ô thành phần (+ chênh lệch từ nơi khác)
+    function bskEng(base, O, CON, extra) {
+        const memo = {};
+        const eff = k => {
+            if (k in memo) return memo[k]; memo[k] = base[k] != null ? base[k] : null;
+            let x;
+            if (O[k] != null && O[k] !== '') x = +O[k];
+            else {
+                let d = (extra && extra[k]) || 0, co = base[k] != null || d !== 0;
+                (CON[k] || []).forEach(ch => { const e = eff(ch), b = base[ch] || 0; if (e != null && e !== b) { d += e - b; co = true; } });
+                x = co ? (base[k] || 0) + d : null;
+            }
+            return (memo[k] = x);
+        };
+        return eff;
+    }
+    // KV8: giá trị hiệu lực từng Ô; dir3 = chênh lệch do sửa trực tiếp ở các ô Ô của bảng III.3 (để chuyển sang CT13)
+    function bskK8O(sl, O) {
+        const kq = { o: {}, base: {}, dir3: {} };
+        [1, 2, 3, 4, 7].forEach(n => {
+            const nhom = sl['R' + n] || {}, CON = BSK_K8CON[n] || {}; kq.o[n] = {};
+            sl.ks.forEach(o => {
+                const base = Object.assign({}, nhom[o] || {}), Or = {};
+                Object.keys(O).forEach(k => { const p = k.split('|'); if (p[0] === 'K' + n && p[1] === o) Or[p[2]] = O[k]; });
+                const eff = bskEng(base, Or, CON, null), r = {};
+                new Set([...Object.keys(base), ...Object.keys(Or), ...Object.keys(CON)]).forEach(k => { const v = eff(k); if (v != null) r[k] = v; });
+                kq.o[n][o] = r;
+                if (n === 3) Object.keys(Or).forEach(k => { let auto = base[k] || 0; (CON[k] || []).forEach(ch => { auto += (r[ch] || 0) - (base[ch] || 0); }); const d = (r[k] || 0) - auto; if (d) kq.dir3[k] = (kq.dir3[k] || 0) + d; });
+            });
+        });
+        return kq;
+    }
+    // CT13 "Kỳ này" hiệu lực (R cùng cấu trúc ct13SoLieu) + tập ô đã sửa tay
+    function bskCT(c, R) {
+        const O = bskDoc(c.v).so || {}, base = {}, ctO = {}, extra = {};
+        if (R) { ['A', 'B', 'C', 'III', 'IV', 'V', 'VI'].forEach(b => Object.keys(R[b] || {}).forEach(k => { base[b + ':' + k] = R[b][k]; })); Object.keys(R.I || {}).forEach(k => { base['I:' + k] = R.I[k]; }); }
+        Object.keys(O).forEach(k => { if (/^(A|B|C|III|IV|V|VI|I):/.test(k)) ctO[k] = O[k]; });
+        if (Object.keys(O).some(k => /^K3\|/.test(k) && !/^K3\|T\|/.test(k))) { try { const e8 = bskK8O(kv8SoLieu(c), O); Object.keys(e8.dir3).forEach(k => { if (BSK_LIEN[k]) extra[BSK_LIEN[k]] = (extra[BSK_LIEN[k]] || 0) + e8.dir3[k]; }); } catch (e) { } }
+        const eff = bskEng(base, ctO, BSK_CON, extra), R2 = { A: {}, B: {}, C: {}, III: {}, IV: {}, V: {}, VI: {}, I: {} };
+        new Set([...Object.keys(base), ...Object.keys(ctO), ...Object.keys(BSK_CON), ...Object.keys(extra)]).forEach(k => { const v = eff(k); if (v != null) { const i = k.indexOf(':'); R2[k.slice(0, i)][k.slice(i + 1)] = v; } });
+        R2.I = Object.assign({ ho: 0, nk: 0, nu: 0, du14: 0 }, R2.I);
+        R2._sua = new Set(Object.keys(ctO)); R2._co = R != null || Object.keys(ctO).length > 0;
+        return R2;
+    }
+    function bskKyTruoc(c, truoc) {   // "Kỳ trước" có thể sửa tay (ô kt:…)
+        const O = bskDoc(c.v).so || {}, ks = Object.keys(O).filter(k => /^kt:/.test(k)); if (!ks.length) return truoc;
+        const t = JSON.parse(JSON.stringify(truoc || { A: {}, B: {}, C: {}, III: {} })); t._sua = new Set();
+        ks.forEach(k => { const x = k.slice(3), i = x.indexOf(':'), b = x.slice(0, i); t[b] = t[b] || {}; if (O[k] === '' || O[k] == null) return; t[b][x.slice(i + 1)] = +O[k]; t._sua.add(x); });
+        return t;
+    }
+    // KV8: giá trị hiệu lực của mọi ô (từng Ô và dòng Tổng số); cột III.3 nối với CT13 lấy đúng số CT13
+    function bskKV8(c, sl) {
+        const O = bskDoc(c.v).so || {}, e8 = bskK8O(sl, O), T8 = {}, sua = new Set(Object.keys(O).filter(k => /^K\d\|/.test(k)));
+        let R2 = null; try { R2 = ct13SoLieu(c); } catch (e) { }
+        [1, 2, 3, 4, 7].forEach(n => {
+            const nhom = sl['R' + n] || {}, CON = BSK_K8CON[n] || {}, autoT = {}, baseT = {};
+            const cot = new Set(); Object.keys(nhom).forEach(o => Object.keys(nhom[o] || {}).forEach(k => cot.add(k))); sl.ks.forEach(o => Object.keys(e8.o[n][o] || {}).forEach(k => cot.add(k)));
+            Object.keys(O).forEach(k => { const p = k.split('|'); if (p[0] === 'K' + n) cot.add(p[2]); }); Object.keys(CON).forEach(k => cot.add(k));
+            cot.forEach(k => {
+                let b = null; Object.keys(nhom).forEach(o => { if (nhom[o] && nhom[o][k] != null) b = (b || 0) + nhom[o][k]; }); baseT[k] = b;
+                let a = b, co = b != null; sl.ks.forEach(o => { const e = (e8.o[n][o] || {})[k], bo = ((nhom[o] || {})[k]) || 0; if (e != null && e !== bo) { a = (a || 0) + e - bo; co = true; } }); autoT[k] = co ? a : null;
+            });
+            const OT = {}; Object.keys(O).forEach(k => { const p = k.split('|'); if (p[0] === 'K' + n && p[1] === 'T') OT[p[2]] = O[k]; });
+            const eff = bskEng(autoT, OT, CON, null), r = {};
+            cot.forEach(k => { let v = eff(k); if (n === 3 && BSK_LIEN[k] && R2) { const [b, x] = BSK_LIEN[k].split(':'); const cv = b === 'I' ? R2.I[x] : (R2[b] || {})[x]; if (cv != null) v = cv; if (R2._sua.has(BSK_LIEN[k])) sua.add('K3|T|' + k); } if (v != null) r[k] = v; });
+            T8[n] = r;
+        });
+        return { o: e8.o, T: T8, sua };
+    }
+    // ---------- sửa ô số ngay trên bản xem trước ----------
+    function bskKhoa(td) {
+        if (td.hasAttribute('data-kt')) return 'kt:' + td.getAttribute('data-kt');
+        if (td.hasAttribute('data-ct')) return td.getAttribute('data-ct');
+        const k = td.getAttribute('data-ck') || '', p = k.split('|');
+        if (p[0] === 'K3' && p[1] === 'T' && BSK_LIEN[p[2]]) return BSK_LIEN[p[2]];
+        return k;
+    }
+    function bskGanSua(f, coSoan) {
+        if (!kvMau || !['KV8', 'CT13'].includes(kvMau.id)) return;
+        const doc = f.contentDocument; if (!doc || doc.__bsk) return; doc.__bsk = 1;
+        const st = doc.createElement('style'); st.id = 'bskCss'; st.textContent = '[data-ct],[data-ck],[data-kt]{cursor:pointer}[data-ct]:hover,[data-ck]:hover,[data-kt]:hover{outline:2px solid #0ea5e9;outline-offset:-2px}[data-sua]{background:#fff1b8!important}@media print{[data-sua]{background:none!important}}';
+        (doc.head || doc.documentElement).appendChild(st);
+        if (coSoan) doc.querySelectorAll('[data-ct],[data-ck],[data-kt],[data-tg]').forEach(x => x.setAttribute('contenteditable', 'false'));
+        doc.addEventListener('click', ev => { const td = ev.target && ev.target.closest && ev.target.closest('[data-ct],[data-ck],[data-kt]'); if (!td || td.querySelector('input')) return; ev.preventDefault(); ev.stopPropagation(); bskMoO(td, f); }, true);
+    }
+    function bskMoO(td, f) {
+        const doc = td.ownerDocument, khoa = bskKhoa(td), cu = td.innerHTML, so = td.textContent.trim();
+        const ip = doc.createElement('input'); ip.type = 'text'; ip.inputMode = 'numeric'; ip.value = so.replace(/\./g, '');
+        ip.title = 'Enter: lưu · Esc: hủy · để trống: trả về số tự tính'; ip.style.cssText = 'width:100%;min-width:2.2em;box-sizing:border-box;font:inherit;text-align:center;border:1px solid #0ea5e9;padding:0;margin:0;background:#fff';
+        td.innerHTML = ''; td.appendChild(ip); ip.focus(); ip.select();
+        let xong = false;
+        const ket = async luu => {
+            if (xong) return; xong = true; const gt = ip.value; td.innerHTML = cu;
+            if (!luu || gt.replace(/\./g, '').trim() === so.replace(/\./g, '').trim()) return;
+            const x = bskSo(gt); if (x !== null && isNaN(x)) { alert('Chỉ nhập số (VD 1234 hoặc 1.234). Để trống để trả về số tự tính.'); return; }
+            await bskDat(khoa, x, f);
+        };
+        ip.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); ket(true); } else if (e.key === 'Escape') { e.preventDefault(); ket(false); } });
+        ip.addEventListener('blur', () => ket(true));
+    }
+    async function bskDat(khoa, x, f) {
+        const v = kvDocV(kvMau), d = bskDoc(v); d.so = d.so || {};
+        if (x === null) delete d.so[khoa]; else d.so[khoa] = x;
+        bskGhi(v, d);
+        await bskDongBoBan(v);
+        if (kvSua) await bskCapNhatTaiCho(f.contentDocument, kvMau.id, v); else kvVePreview();
+    }
+    window.kvBskBoSua = function () {
+        if (!kvMau) return; const v = kvDocV(kvMau), d = bskDoc(v), n = Object.keys(d.so || {}).length;
+        if (!n) return alert('Kỳ này chưa có ô số nào sửa tay.');
+        if (!confirm('Bỏ ' + n + ' ô số đã sửa tay của kỳ ' + kvNgay(v.tuNgay) + ' – ' + kvNgay(v.denNgay) + ' (cả KV8 và CT13), trả về số tự tính từ dữ liệu?')) return;
+        d.so = {}; bskGhi(v, d); bskDongBoBan(v).then(() => { if (!kvSua) kvVePreview(); });
+    };
+    // Bảng giá trị hiển thị theo khóa ô của một mẫu (để cập nhật tại chỗ trong bản sửa trực tiếp / bản đã lưu)
+    async function bskGiaTri(id, v) {
+        const mau = KV_MAU.find(m => m.id === id), c = kvBoiCanh(v); if (mau.tai) c._nk = await mau.tai(c);
+        const fm = n => n == null ? '' : Number(n).toLocaleString('vi-VN'), m = {};
+        if (id === 'CT13') {
+            const R0 = v.tuDien !== false ? ct13SoLieu(c) : bskCT(c, null), R = R0._co ? R0 : null, t = bskKyTruoc(c, v.kyTruoc !== false && v.tuDien !== false ? ct13KyTruocTinh(c) : null);
+            ['IV', 'V', 'VI'].forEach(b => Object.keys((R && R[b]) || {}).forEach(k => { m[b + ':' + k] = fm(R[b][k]); }));
+            ['ho', 'nk', 'nu', 'du14'].forEach(k => { m['I:' + k] = R ? fm(R.I[k]) : '...............'; });
+            const D = { A: [2, 21], B: [22, 37], C: [38, 53], III: [1, 20] };
+            Object.keys(D).forEach(b => { for (let k = D[b][0]; k <= D[b][1]; k++) { const a = t && t[b] && t[b][k] != null ? t[b][k] : (t ? 0 : null), bb = R ? (R[b][k] != null ? R[b][k] : 0) : null; m[b + ':' + k] = fm(bb); m['kt:' + b + ':' + k] = fm(a); m['tg:' + b + ':' + k] = a == null || bb == null ? '' : (bb - a > 0 ? '+' : '') + fm(bb - a); } });
+            m._sua = new Set([...(R0._sua || []), ...[...((t && t._sua) || [])].map(x => 'kt:' + x)]);
+        } else if (id === 'KV8') {
+            const e = bskKV8(c, kv8SoLieu(c));
+            Object.keys(e.o).forEach(n => Object.keys(e.o[n]).forEach(o => Object.keys(e.o[n][o]).forEach(k => { m['K' + n + '|' + o + '|' + k] = fm(e.o[n][o][k]); })));
+            Object.keys(e.T).forEach(n => Object.keys(e.T[n]).forEach(k => { m['K' + n + '|T|' + k] = fm(e.T[n][k]); }));
+            m._sua = e.sua;
+        }
+        return m;
+    }
+    function bskApDung(doc, m) {
+        doc.querySelectorAll('[data-ct],[data-ck],[data-kt],[data-tg]').forEach(td => {
+            const k = td.hasAttribute('data-tg') ? 'tg:' + td.getAttribute('data-tg') : td.hasAttribute('data-kt') ? 'kt:' + td.getAttribute('data-kt') : td.getAttribute('data-ct') || td.getAttribute('data-ck');
+            if (td.querySelector('input')) return;
+            const v = m[k] != null ? m[k] : '';
+            const moi = v === '' ? '\u00a0' : v; if (td.textContent.trim() !== String(moi).trim()) td.textContent = moi;
+            if (m._sua && m._sua.has(k)) td.setAttribute('data-sua', '1'); else td.removeAttribute('data-sua');
+        });
+    }
+    async function bskCapNhatTaiCho(doc, id, v) { try { bskApDung(doc, await bskGiaTri(id, v)); kvSuaGhi(id, v, kvHtmlDaSua()); } catch (e) { } }
+    // Bản đã sửa trực tiếp (KV8, CT13) của cùng kỳ: cập nhật số tại chỗ, giữ nguyên chữ đã sửa
+    async function bskDongBoBan(v) {
+        for (const id of ['KV8', 'CT13']) {
+            if (kvSua && kvMau && kvMau.id === id) continue;
+            const vv = Object.assign(kvVMacDinh(KV_MAU.find(m => m.id === id), {}), { tuNgay: v.tuNgay, denNgay: v.denNgay });
+            const bs = kvSuaLay(id, vv); if (!bs) continue;
+            try { const d = new DOMParser().parseFromString(bs.html, 'text/html'); bskApDung(d, await bskGiaTri(id, vv)); d.querySelectorAll('[data-sua]').forEach(x => x.removeAttribute('data-sua')); kvSuaGhi(id, vv, '<!DOCTYPE html>' + d.documentElement.outerHTML); } catch (e) { }
+        }
+    }
+    // Nội dung chữ của KV8 (mục I, II, IV, số công văn, ngày) và ngày ký CT13: lưu theo từng kỳ
+    const BSK_TXT = { KV8: ['soCV', 'ngay', 'dacDiem', 'kinhTe', 'phongChong', 'tomTatCV', 'deXuat'], CT13: ['ngay'] };
+    function bskNapTxt(id, v, chiKhiCo) {
+        const d = bskDoc(v), t = d.txt || {}; let n = 0;
+        const co = Object.keys(t).length > 0;
+        (BSK_TXT[id] || []).forEach(k => { const el = document.getElementById('kvf_' + k); if (!el) return; if (t[k] != null) { if (el.value !== t[k]) { el.value = t[k]; n++; } } else if (!co && k === 'soCV' && el.value) { el.value = ''; n++; } });
+        return n;
+    }
+    let bskHenTxt = null;
+    function bskGhiTxt() {
+        if (!kvMau || !BSK_TXT[kvMau.id]) return; clearTimeout(bskHenTxt);
+        const v = kvDocV(kvMau), ds = BSK_TXT[kvMau.id];
+        bskHenTxt = setTimeout(() => { const d = bskDoc(v); d.txt = Object.assign({}, d.txt || {}); ds.forEach(k => { if (v[k] != null) d.txt[k] = v[k]; }); bskGhi(v, d); }, 1200);
+    }
+    function bskSauVe() {
+        if (!kvMau || !BSK_TXT[kvMau.id]) return;
+        (BSK_TXT[kvMau.id] || []).forEach(k => { const el = document.getElementById('kvf_' + k); if (el) el.addEventListener('input', bskGhiTxt); });
+        const nap = () => { if (bskNapTxt(kvMau.id, kvDocV(kvMau))) kvVePreview(); };
+        ['kvf_kyBC', 'kvf_tuNgay', 'kvf_denNgay', 'kvf_kyChot'].forEach(id => { const el = document.getElementById(id); if (el) el.addEventListener('change', () => setTimeout(nap, 30)); });
+        bskNapTxt(kvMau.id, kvDocV(kvMau));
+    }
+    // Dòng trạng thái: số ô đã sửa tay của kỳ
+    function bskTrangThai() {
+        if (!kvMau || !['KV8', 'CT13'].includes(kvMau.id)) return '';
+        const v = kvDocV(kvMau), d = bskDoc(v), n = Object.keys(d.so || {}).length;
+        return ' · <span class="text-cyan-300">Bấm vào ô số để sửa (tự cộng tổng, KV8 ↔ CT13 dùng chung)</span>' + (n ? ` · <b class="text-amber-300">${n} ô đã sửa tay</b> (tô vàng, không in màu)${d.luc ? ' — lưu lúc ' + new Date(d.luc).toLocaleString('vi-VN') : ''} <button type="button" onclick="kvBskBoSua()" class="underline text-rose-300">Bỏ số sửa tay</button>` : '') + ' <span id="kvBskTT" class="text-emerald-300"></span>';
+    }
+
     // ===================== DANH MỤC MẪU & HỘP THOẠI =====================
     const F = {
         txt: (k, nhan, mac, rong) => ({ k, nhan, loai: 'text', mac, rong }), date: (k, nhan, mac) => ({ k, nhan, loai: 'date', mac }),
@@ -18614,13 +18837,13 @@ table, td { font-family: "Times New Roman", serif; }
         { id: 'KV7', ten: 'Báo cáo về người', ngang: false, html: kv7Html, co: 13,
             truong: CA.concat([F.txt('so', 'Số', () => ''), F.txt('doMat', 'Độ mật', () => ''), F.txt('kinhGui', 'Kính gửi', ch => 'Trưởng Công an ' + T(ch.tenPhuong), true), F.sel('doiTuongId', 'Người được báo cáo — chọn từ hồ sơ KV3', DT_OPTS, () => ''), F.dl('nhanKhau', 'hoặc chọn nhân khẩu trong địa bàn (gõ tên để tìm)', kvDsNKOpts, 'Gõ họ tên…'), F.txt('noiSinh', 'Nơi sinh', () => '', true), F.txt('diaBan', 'Địa bàn phụ trách (nếu chưa khai ở Thông tin cán bộ)', ch => kvDiaBanMacDinh(ch), true),
                 F.area('noiDung', 'I. Nội dung', () => ''), F.area('yKien', 'II. Ý kiến nhận xét và đề xuất', () => ''), F.date('ngay', 'Ngày báo cáo', kvHomNay), CT]) },
-        { id: 'KV8', ten: 'Báo cáo tình hình, kết quả công tác của CSKV', ngang: true, html: kv8Html, co: 13, tai: kvTaiTheoKy,
+        { id: 'KV8', ten: 'Báo cáo tình hình, kết quả công tác của CSKV', ngang: true, html: kv8Html, co: 13, tai: async c => { const nk = await kvTaiTheoKy(c); try { c._tv = await ctTaiTamVang(); } catch (e) { c._tv = []; } try { c._tt = await ttTaiDs(true); } catch (e) { c._tt = []; } return nk; },
             truong: [F.txt('caXa', 'Đơn vị (CÔNG AN …)', ch => kvBoCongAn(ch.donVi)), F.txt('soCV', '(1) Số công văn', () => ''), ...kyFields(), F.date('tuNgay', 'Từ ngày', () => kyMacDinh().tu), F.date('denNgay', 'Đến ngày', () => kyMacDinh().den),
                 F.chk('tuDien', 'Tự điền số liệu: III.1 nắm tình hình, III.2 mâu thuẫn (từ Nhật ký địa bàn), III.3 cư trú, III.4 đối tượng (theo Ô), III.6 cơ sở', () => true),
                 F.nut('⚡ Soạn tự động mục I.1 và II từ dữ liệu', 'kvSoanKV8()', 'Dân cư, dân tộc, tôn giáo theo Ô; công việc đã làm trong kỳ (kiểm tra cư trú, sự vụ, đối tượng, biến động).'),
                 F.area('dacDiem', 'I.1. Đặc điểm, tình hình dân cư, dân tộc, tôn giáo', () => nho('dacDiem') || ''), F.area('kinhTe', 'I.2. Tình hình kinh tế, văn hóa, xã hội', () => nho('kinhTe') || ''), F.area('phongChong', 'I.3. Công tác phòng, chống tội phạm và giữ gìn TTATXH', () => nho('phongChong') || ''),
                 F.area('tomTatCV', 'II. Tóm tắt công việc CSKV đã thực hiện', () => ''), F.area('deXuat', 'IV. Ý kiến đề xuất', () => ''), F.date('ngay', 'Ngày báo cáo', kvHomNay), CT,
-                F.nut('📦 Tải KV8 kèm CT13 cùng kỳ', 'kvBoKy({ kv8: true, tuHop: true })', 'Một file .zip: KV8 (Word, đúng nội dung đang soạn) + CT13 Thống kê tình hình, kết quả đăng ký, quản lý cư trú (Word + Excel) cùng khoảng ngày.')], sauVe: kySauVe,
+                F.nut('📦 Tải KV8 kèm CT13 cùng kỳ', 'kvBoKy({ kv8: true, tuHop: true })', 'Một file .zip: KV8 (Word, đúng nội dung đang soạn) + CT13 Thống kê tình hình, kết quả đăng ký, quản lý cư trú (Word + Excel) cùng khoảng ngày.')], sauVe: d => { kySauVe(d); bskSauVe(); },
             ghi: 'Bố cục 9 bảng lấy nguyên từ file KV8 anh/chị gửi. Số liệu tự điền chỉ trong phạm vi được phân quyền; ô nào phần mềm chưa có dữ liệu thì để trống — sửa/ghi thêm bằng nút “✏️ Sửa trực tiếp”.' },
         { id: 'KV9', ten: 'Báo cáo thống kê tình hình địa bàn, lực lượng CSKV', ngang: true, a3: true, html: kv9Html, xlsx: kv9Xlsx, co: 12,
             truong: [F.txt('caXa', 'CÔNG AN … (đơn vị báo cáo)', ch => kvBoCongAn(ch.donVi)), F.txt('soCV', '(1) Số công văn', () => ''), F.date('tuNgay', 'Từ ngày', dauNam), F.date('denNgay', 'Đến ngày', kvHomNay), F.area('kienNghi', '3. Kiến nghị, đề xuất', () => ''), F.area('ghiChu', 'Ghi chú (họ tên, cấp bậc, đơn vị, lý do… cho cột 41–54)', () => ''), F.date('ngay', 'Ngày báo cáo', () => ''), CT],
@@ -18635,7 +18858,7 @@ table, td { font-family: "Times New Roman", serif; }
             F.chk('tuDien', 'Tự điền số liệu “Kỳ này” từ dữ liệu (hộ, nhân khẩu, tạm vắng, đối tượng, kiểm tra cư trú, gia hạn, biến động)', () => true),
             F.chk('kyTruoc', 'Dòng “Kỳ trước”: số đã chốt ở lần lập trước; chưa có thì tự tính lại tại ngày trước kỳ. “Tăng (+); giảm (-)” tự tính', () => true),
             F.date('ngay', 'Ngày lập', kvHomNay),
-            F.nut('📦 Tải CT13 kèm KV8 cùng kỳ', 'kvBoKy({ kv8: true, tuHop: true })', 'Một file .zip: CT13 (Word + Excel) và Báo cáo KV8 cùng khoảng ngày.')]), sauVe: kySauVe,
+            F.nut('📦 Tải CT13 kèm KV8 cùng kỳ', 'kvBoKy({ kv8: true, tuHop: true })', 'Một file .zip: CT13 (Word + Excel) và Báo cáo KV8 cùng khoảng ngày.')]), sauVe: d => { kySauVe(d); bskSauVe(); },
         ghi: 'Mẫu CT13 ban hành theo Thông tư số 116/2026/TT-BCA ngày 29/6/2026 — dựng đúng 3 trang A4 ngang của bản gốc. Ô phần mềm chưa có dữ liệu (đăng ký mới, tách hộ, xử lý vi phạm, tàng thư…) để trống: điền bằng “✏️ Sửa trực tiếp” hoặc bản Excel.' });
     ctMauDangKy(KV_MAU);
     window.KV_MAU = KV_MAU;
@@ -18751,7 +18974,7 @@ table, td { font-family: "Times New Roman", serif; }
         clearTimeout(kvVe);
         kvVe = setTimeout(async () => {
             if (!kvMau) return; const f = document.getElementById('kvXem'), st = document.getElementById('kvTrangThai');
-            try { const r = await kvDung(false, true, false); f.srcdoc = r.html; const bsx = kvSuaLay(kvMau.id, kvDocV(kvMau)); if (bsx) { st.innerHTML = '📝 Kỳ này có <b>bản đã sửa trực tiếp</b> (lúc ' + new Date(bsx.luc).toLocaleTimeString('vi-VN') + ') — Tải Word / Bộ báo cáo sẽ dùng bản đó. <button type="button" onclick="kvMoBanSua()" class="underline text-sky-300">Mở để xem, sửa tiếp</button> · <button type="button" onclick="kvTatSua()" class="underline text-rose-300">Bỏ bản đã sửa</button>'; return; } st.textContent = 'Xem trước' + (r.c._tong ? ' — dữ liệu: ' + r.c._tong : '') + (['KV1', 'KV2', 'KV3', 'KV10'].includes(kvMau.id) ? ' (vài trang đầu; file tải về có đủ)' : '') + (r.c._loi ? ' ⚠️ ' + r.c._loi : '') + (kvSoCS.loi ? ' ⚠️ ' + kvSoCS.loi : ''); }
+            try { const r = await kvDung(false, true, false); f.onload = () => { try { bskGanSua(f, false); } catch (e) { } f.onload = null; }; f.srcdoc = r.html; const bsx = kvSuaLay(kvMau.id, kvDocV(kvMau)); if (bsx) { st.innerHTML = '📝 Kỳ này có <b>bản đã sửa trực tiếp</b> (lúc ' + new Date(bsx.luc).toLocaleTimeString('vi-VN') + ') — Tải Word / Bộ báo cáo sẽ dùng bản đó. <button type="button" onclick="kvMoBanSua()" class="underline text-sky-300">Mở để xem, sửa tiếp</button> · <button type="button" onclick="kvTatSua()" class="underline text-rose-300">Bỏ bản đã sửa</button>'; return; } st.textContent = 'Xem trước' + (r.c._tong ? ' — dữ liệu: ' + r.c._tong : '') + (['KV1', 'KV2', 'KV3', 'KV10'].includes(kvMau.id) ? ' (vài trang đầu; file tải về có đủ)' : '') + (r.c._loi ? ' ⚠️ ' + r.c._loi : '') + (kvSoCS.loi ? ' ⚠️ ' + kvSoCS.loi : ''); const bx = bskTrangThai(); if (bx) st.innerHTML = E(st.textContent) + bx; }
             catch (e) { f.srcdoc = '<p style="font:14px sans-serif;color:#b00">Lỗi dựng xem trước: ' + E(e.message) + '</p>'; }
         }, 250);
     };
@@ -18767,7 +18990,7 @@ table, td { font-family: "Times New Roman", serif; }
         try {
             const r = await kvDung(false, false, false);
             if (r.html.length > 6e6 && !confirm('Văn bản rất dài (' + Math.round(r.html.length / 1e6) + ' MB), sửa trực tiếp có thể chậm. Vẫn tiếp tục?')) { kvVePreview(); return; }
-            f.onload = () => { try { const d = f.contentDocument; d.designMode = 'on'; d.body.style.outline = '2px dashed #38bdf8'; d.body.spellcheck = false; kvSuaTheoDoi(f); } catch (e) { } f.onload = null; };
+            f.onload = () => { try { const d = f.contentDocument; d.designMode = 'on'; d.body.style.outline = '2px dashed #38bdf8'; d.body.spellcheck = false; kvSuaTheoDoi(f); bskGanSua(f, true); } catch (e) { } f.onload = null; };
             f.srcdoc = r.html; kvDatSua(true);
             st.textContent = '✏️ Đang sửa trực tiếp: bấm vào văn bản để gõ, xóa, điền số liệu. Tải Word / In / 📦 Bộ báo cáo dùng đúng bản đã sửa' + (kvMau.id === 'CT13' ? '; số “Kỳ này” đã sửa cũng vào bản Excel và được chốt làm “Kỳ trước” của kỳ sau.' : (kvMau.xlsx ? ' (Excel vẫn lấy từ dữ liệu).' : '.'));
         } catch (e) { st.textContent = 'Không bật được chế độ sửa: ' + e.message; }
@@ -18777,12 +19000,24 @@ table, td { font-family: "Times New Roman", serif; }
     const KV_SUA_MAU = ['KV8', 'CT13', 'KV9'];
     const kvSuaKhoa = (id, v) => id + '|' + T(v && v.tuNgay) + '|' + T(v && v.denNgay) + '|' + (((typeof currentUser !== 'undefined' && currentUser && currentUser.email) || '') + '').toLowerCase();
     const kvSuaBo = {};
-    function kvSuaGhi(id, v, html) { if (!KV_SUA_MAU.includes(id) || !html) return; const k = kvSuaKhoa(id, v); kvSuaBo[k] = { html, luc: Date.now() }; try { sessionStorage.setItem('kvSua:' + k, JSON.stringify(kvSuaBo[k])); } catch (e) { } }
-    function kvSuaLay(id, v) { const k = kvSuaKhoa(id, v); if (kvSuaBo[k]) return kvSuaBo[k]; try { const x = JSON.parse(sessionStorage.getItem('kvSua:' + k) || 'null'); if (x && x.html) { kvSuaBo[k] = x; return x; } } catch (e) { } return null; }
-    function kvSuaXoa(id, v) { const k = kvSuaKhoa(id, v); delete kvSuaBo[k]; try { sessionStorage.removeItem('kvSua:' + k); } catch (e) { } }
+    function kvSuaGhi(id, v, html) { if (!KV_SUA_MAU.includes(id) || !html) return; const k = kvSuaKhoa(id, v); kvSuaBo[k] = { html, luc: Date.now() }; try { sessionStorage.setItem('kvSua:' + k, JSON.stringify(kvSuaBo[k])); } catch (e) { } kvSuaLenMay(id, v, kvSuaBo[k]); }
+    let kvSuaHenMay = null;
+    function kvSuaLenMay(id, v, x) {   // lưu bản đã sửa lên máy chủ (so_cskv) theo mẫu + kỳ — đóng trình duyệt, in xong, đổi tháng rồi quay lại vẫn còn
+        const kk = 'bsHtml:' + id + '|' + T(v && v.tuNgay) + '|' + T(v && v.denNgay);
+        if (!kvSoCS.mayChu) return;   // không dùng máy chủ: bản đã sửa chỉ giữ trong phiên (không lưu nội dung báo cáo lâu dài trên máy)
+        const gt = x && x.html && x.html.length < 300000 ? JSON.stringify(x) : '';
+        let ds = []; try { ds = JSON.parse(nho('bsHtmlDs') || '[]'); } catch (e) { } ds = ds.filter(z => z !== kk);
+        ghiNho(kk, gt); if (gt) ds.push(kk);
+        // giới hạn dung lượng (tài liệu máy chủ tối đa 1 MB): giữ các bản mới nhất, tổng ≤ 600 KB, tối đa 6 bản
+        let tong = 0; for (let i = ds.length - 1; i >= 0; i--) { tong += String(nho(ds[i]) || '').length; if (tong > 600000 || ds.length - i > 6) { ds.slice(0, i + (tong > 600000 ? 1 : 1)).forEach(z => ghiNho(z, '')); ds = ds.slice(i + 1); break; } }
+        ghiNho('bsHtmlDs', JSON.stringify(ds));
+        clearTimeout(kvSuaHenMay); kvSuaHenMay = setTimeout(() => { try { kvSoLuu().catch(() => { }); } catch (e) { } }, 1500);
+    }
+    function kvSuaLay(id, v) { const k = kvSuaKhoa(id, v); if (kvSuaBo[k]) return kvSuaBo[k]; try { const x = JSON.parse(sessionStorage.getItem('kvSua:' + k) || 'null'); if (x && x.html) { kvSuaBo[k] = x; return x; } } catch (e) { } try { const y = JSON.parse(nho('bsHtml:' + id + '|' + T(v && v.tuNgay) + '|' + T(v && v.denNgay)) || 'null'); if (y && y.html) { kvSuaBo[k] = y; return y; } } catch (e) { } return null; }
+    function kvSuaXoa(id, v) { const k = kvSuaKhoa(id, v); delete kvSuaBo[k]; try { sessionStorage.removeItem('kvSua:' + k); } catch (e) { } if (KV_SUA_MAU.includes(id)) kvSuaLenMay(id, v, null); }
     // CT13: đọc số "Kỳ này" từ bản đã sửa (các ô có data-ct) → dùng làm số chốt kỳ và cho bản Excel
     function ct13DocSua(html) {
-        const R = { A: {}, B: {}, C: {}, III: {}, IV: {}, V: {}, I: {} }; if (!html) return null;
+        const R = { A: {}, B: {}, C: {}, III: {}, IV: {}, V: {}, VI: {}, I: {} }; if (!html) return null;
         const d = new DOMParser().parseFromString(html, 'text/html'); let n = 0;
         d.querySelectorAll('[data-ct]').forEach(el => { const [b, k] = String(el.getAttribute('data-ct')).split(':'); if (!R[b]) return; const t = String(el.textContent || '').replace(/[\s.\u00a0\u200b]/g, '').replace(',', '.'); if (t === '-') return; const x = t === '' ? 0 : Number(t); if (!isNaN(x)) { R[b][k] = x; n++; } });
         return n ? R : null;
@@ -18793,14 +19028,30 @@ table, td { font-family: "Times New Roman", serif; }
     window.kvMoBanSua = function () {
         if (!kvMau) return; const x = kvSuaLay(kvMau.id, kvDocV(kvMau)); if (!x) return;
         const f = document.getElementById('kvXem'), st = document.getElementById('kvTrangThai');
-        f.onload = () => { try { const d = f.contentDocument; d.designMode = 'on'; d.body.style.outline = '2px dashed #38bdf8'; d.body.spellcheck = false; kvSuaTheoDoi(f); } catch (e) { } f.onload = null; };
+        f.onload = () => { try { const d = f.contentDocument; d.designMode = 'on'; d.body.style.outline = '2px dashed #38bdf8'; d.body.spellcheck = false; kvSuaTheoDoi(f); bskGanSua(f, true); } catch (e) { } f.onload = null; };
         f.srcdoc = x.html; kvDatSua(true); st.textContent = '✏️ Đã mở lại bản đã sửa (lúc ' + new Date(x.luc).toLocaleTimeString('vi-VN') + '). Tải Word / In / Bộ báo cáo dùng đúng bản này.';
     };
+    function kvBoChamDaGo(doc) {
+        doc.querySelectorAll('p.tab[data-cols]').forEach(p => {
+            const dm = String(p.getAttribute('data-cols') || '').split('|'), sp = Array.from(p.children).filter(x => x.classList && x.classList.contains('t'));
+            if (sp.length !== dm.length) return; let doi = false;
+            for (let i = sp.length - 2; i >= 0; i--) {
+                const x = sp[i]; if (!x.hasAttribute('data-nhan') || !/:ld$/.test(dm[i + 1] || '')) continue;
+                const nay = kvChu(x.innerHTML), goc = x.getAttribute('data-nhan');
+                if (kvDaDien(x.innerHTML) || (nay !== goc && nay.replace(/[.…:\s]/g, '') !== '' && !/:$/.test(nay))) {
+                    const a = dm[i].split(':'); dm[i] = (+a[0] + 0.12).toFixed(2) + ':' + a.slice(1).join(':'); dm.splice(i + 1, 1); sp[i + 1].remove();
+                    x.style.borderBottom = 'none'; x.removeAttribute('data-nhan'); x.style.width = (parseFloat(x.style.width) + 0.12).toFixed(2) + 'cm'; doi = true;
+                }
+            }
+            if (doi) p.setAttribute('data-cols', dm.join('|'));
+        });
+    }
     function kvHtmlDaSua() {
         const f = document.getElementById('kvXem'); const d = f && f.contentDocument; if (!d) return null;
         const goc = d.designMode; try { d.designMode = 'off'; } catch (e) { }
-        const html = '<!DOCTYPE html>' + d.documentElement.outerHTML.replace(/outline:\s*2px dashed #38bdf8;?/, '');
+        let html = '<!DOCTYPE html>' + d.documentElement.outerHTML.replace(/outline:\s*2px dashed #38bdf8;?/, '');
         try { d.designMode = goc; } catch (e) { }
+        try { const x = new DOMParser().parseFromString(html, 'text/html'); x.querySelectorAll('#bskCss').forEach(e => e.remove()); x.querySelectorAll('[data-sua]').forEach(e => e.removeAttribute('data-sua')); x.querySelectorAll('[contenteditable]').forEach(e => e.removeAttribute('contenteditable')); x.querySelectorAll('td input').forEach(e => { e.parentNode.textContent = e.value; }); kvBoChamDaGo(x); html = '<!DOCTYPE html>' + x.documentElement.outerHTML; } catch (e) { }
         return html;
     }
     window.kvXuat = async function (kieu) {
@@ -19011,7 +19262,7 @@ table, td { font-family: "Times New Roman", serif; }
         window.cdLuuCauHinh = function () { const r = goc.apply(this, arguments); const m = document.getElementById('kvModal'); if (m && !m.classList.contains('hidden') && kvMau) kvChon(kvMau.id); return r; };
     }
     // cho kiểm thử
-    window.__kv = { kvSuaGhi, kvSuaLay, ct13DocSua, kvTaoDocx, kvDuongTuDiaChi, kvTuyenCua, kv2DsHo, kvTuyenSoLieu, ctNguoi, ctTinhCua, ctNoiTV, ttCongCT13: typeof ttCongCT13 === 'function' ? ttCongCT13 : null, ct13SoLieu, ct13KyTruoc, kvBoTao, kvZip, kvVMacDinh, kvSoCS, kvSoTai, kv8CotDT, kvTuanLay, kvKhoaTuan, kv1Dong, kv2Nguoi, kv3Trang, kv8SoLieu, kvBoiCanh, kvHtml, kvTaiNK, kvTaiTheoKy, kvDsNKOpts, KV8_SPEC: () => KV8_SPEC };
+    window.__kv = { bskCT, bskKV8, bskDoc, bskDat, bskGiaTri, bskApDung, ct13SoLieuGoc, kv8Html, kvBoChamDaGo, kvTab, kvSuaGhi, kvSuaLay, ct13DocSua, kvTaoDocx, kvDuongTuDiaChi, kvTuyenCua, kv2DsHo, kvTuyenSoLieu, ctNguoi, ctTinhCua, ctNoiTV, ttCongCT13: typeof ttCongCT13 === 'function' ? ttCongCT13 : null, ct13SoLieu, ct13KyTruoc, kvBoTao, kvZip, kvVMacDinh, kvSoCS, kvSoTai, kv8CotDT, kvTuanLay, kvKhoaTuan, kv1Dong, kv2Nguoi, kv3Trang, kv8SoLieu, kvBoiCanh, kvHtml, kvTaiNK, kvTaiTheoKy, kvDsNKOpts, KV8_SPEC: () => KV8_SPEC };
 })();
 
 </script>
