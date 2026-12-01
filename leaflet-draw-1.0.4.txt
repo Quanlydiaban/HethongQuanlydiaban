@@ -1,0 +1,1 @@
+leaflet-draw 1.0.4 — giấy phép: MIT (https://github.com/Leaflet/Leaflet.draw.git)

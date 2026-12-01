@@ -1,0 +1,1 @@
+firebase 10.7.0 — giấy phép: Apache-2.0 (https://github.com/firebase/firebase-js-sdk.git)
