@@ -15131,7 +15131,7 @@ ${kySo ? '' : `<p style="font-size:10pt;color:#555;margin-top:12pt"><i>Dự th�
         //  - File sao lưu có mã kiểm tra SHA-256 (phát hiện file hỏng/sửa nhầm) và có thể đặt mật khẩu (AES-GCM) vì chứa CCCD.
         //  - Khôi phục: chỉ Admin; mặc định chỉ THÊM bản ghi chưa có, ghi đè phải gõ xác nhận.
         // ======================================================================================================
-        const PHIEN_BAN_APP = '2026.12.11';
+        const PHIEN_BAN_APP = '2026.12.12';
         const SB_NHOM = [
             { k: 'households', nhan: 'Hộ gia đình & nhân khẩu', lay: () => layDuLieuTrongPhamViDuocGiao() },
             { k: 'doi_tuong_quan_ly', nhan: 'Đối tượng quản lý (KV3)', lay: () => anDoiTuongTrongPham() },
@@ -17116,11 +17116,11 @@ table, td { font-family: "Times New Roman", serif; }
         const cong = (R, o, k, n) => { R[o] = R[o] || {}; R[o][k] = (R[o][k] || 0) + (n == null ? 1 : n); };
         ks.forEach(o => (m[o] || []).forEach(ho => {
             const dien = ho.dienNghiepVu || 'Thường trú', tv = (ho.thanhVien || []).filter(kvConCuTru), nn = tv.some(t => T(t.quocTich) && !/vi[eệ]t nam/i.test(t.quocTich));
-            if (tv.length) { cong(R3, o, 2); if (dien === 'Thường trú') cong(R3, o, 3); if (dien === 'Tạm trú') cong(R3, o, 5); if (dien === 'NOHN') cong(R3, o, 6); if (nn) cong(R3, o, 7); }
+            if (tv.length) { cong(R3, o, 2); if (dien === 'Thường trú') { cong(R3, o, 3); if (tv.every(t => ctKhongCuTruTT(t, ho, c.ch) !== null)) cong(R3, o, 4); } if (dien === 'Tạm trú') cong(R3, o, 5); if (dien === 'NOHN') cong(R3, o, 6); if (nn) cong(R3, o, 7); }
             tv.forEach(t => {
                 const nu = kvNu(t), tuoi = kvTuoi(t.ngaySinh, moc), du14 = tuoi != null && tuoi >= 14, ngoai = T(t.quocTich) && !/vi[eệ]t nam/i.test(t.quocTich);
                 cong(R3, o, 8); if (nu) cong(R3, o, 9); if (du14) cong(R3, o, 10);
-                if (dien === 'Thường trú') { cong(R3, o, 11); if (T(t.trangThaiBienDong) === 'Ở nước ngoài' || (T(t.noiOHienTai) && boDauTiengViet(T(t.noiOHienTai)).toLowerCase() !== boDauTiengViet(T(ho.diaChi)).toLowerCase())) cong(R3, o, 12); if (nu) cong(R3, o, 13); if (du14) cong(R3, o, 14); }
+                if (dien === 'Thường trú') { cong(R3, o, 11); if (ctKhongCuTruTT(t, ho, c.ch) !== null) cong(R3, o, 12); if (nu) cong(R3, o, 13); if (du14) cong(R3, o, 14); }
                 if (dien === 'Tạm trú') { cong(R3, o, 15); if (nu) cong(R3, o, 16); if (du14) cong(R3, o, 17); }
                 if (dien === 'NOHN') { cong(R3, o, 18); if (nu) cong(R3, o, 19); if (du14) cong(R3, o, 20); }
                 if (ngoai) cong(R3, o, 21); if (dien === 'Lưu trú') cong(R3, o, 22);
@@ -17201,6 +17201,13 @@ table, td { font-family: "Times New Roman", serif; }
     }
     function kv8Html(c) {
         const v = c.v, M = kvDongMau('KV8'), sl = kv8SoLieu(c); let h = ''; try { c._bsk8 = bskKV8(c, sl); } catch (e) { c._bsk8 = null; c._loi = 'Bảng số liệu kỳ: ' + e.message; }
+        try {   // kiểm tra số không hợp lý ở III.3 (thường do ô đã sửa tay): hộ có mà nhân khẩu = 0; tổng NK khác tổng các diện
+            const t3 = (c._bsk8 && c._bsk8.T[3]) || {}, ng = [], so = k => +t3[k] || 0;
+            [[3, 11, 'thường trú'], [5, 15, 'tạm trú'], [6, 18, 'NOHN']].forEach(([h, n, ten]) => { if (so(h) > 0 && so(n) === 0) ng.push(`có ${so(h)} hộ ${ten} nhưng cột (${n}) nhân khẩu = 0`); });
+            if (so(12) > so(11)) ng.push('cột (12) lớn hơn cột (11)'); if (so(4) > so(3)) ng.push('cột (4) lớn hơn cột (3)');
+            const tong = so(11) + so(15) + so(18) + so(22); if (so(8) && tong && so(8) !== tong) ng.push(`cột (8) = ${so(8).toLocaleString('vi-VN')} khác (11)+(15)+(18)+(22) = ${tong.toLocaleString('vi-VN')}`);
+            if (ng.length) c._loi = (c._loi ? c._loi + '; ' : '') + 'Bảng III.3 cần xem lại: ' + ng.join('; ') + ' (ô tô vàng là ô đã sửa tay — để trống rồi Enter để trả về số tự tính)';
+        } catch (e) { }
         const kv = T(c.ch.khuVucPT).replace(/^Cảnh sát khu vực\s*/i, 'CSKV ');
         const D = [[`<b>CÔNG AN${c.xa ? ' ' + E(c.xa) : ''}</b>`, '<b>CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</b>', M[0]], [E(kv), '<b><u>Độc lập - Tự do - Hạnh phúc</u></b>', M[1]], [`(1)${T(v.soCV) ? E(v.soCV) : '......................'}`, '', M[2]], ['', '', M[3]]];
         h += kvKhungMau('KV8', 'kv8');
@@ -17364,6 +17371,32 @@ table, td { font-family: "Times New Roman", serif; }
         if (/(khu vuc|kv\s*\d|\bo\s*\d|hem|to\s*\d|khom|ap\s)/.test(n)) return 'xa';
         return '';
     }
+    // Nhân khẩu thường trú KHÔNG cư trú tại nơi đăng ký thường trú (KV8 cột 4, 12; CT13 cột 6–21).
+    // Trả về null = đang cư trú tại nơi ĐKTT; 'ngoai' | 'tinh' | 'xa' | '' (không rõ nơi đến) = không cư trú.
+    // Nguyên tắc: chỉ tính khi có căn cứ rõ — đang ở nước ngoài, đã ghi "chuyển đi/ở nơi khác", hoặc Nơi ở hiện tại
+    // khác số nhà/tuyến đường của hộ. Nơi ở hiện tại ghi cùng số nhà, cùng đường (kể cả viết khác: "P. Tân An", tên phường cũ,
+    // "KV7"…) là ĐANG CƯ TRÚ.
+    const ctSoNha = a => { const x = /^\s*(?:số nhà|số|sn|nhà số)?\s*(\d+[a-zA-Z]?(?:\s*\/\s*\d+[a-zA-Z]?)*)/i.exec(T(a).split(/[,;]/)[0] || ''); return x ? x[1].replace(/\s+/g, '').toLowerCase() : ''; };
+    const ctChuanDC = a => boDauTiengViet(T(a)).toLowerCase().replace(/\b(so nha|so|sn|duong|d\.|hem|kiet|khu vuc|kv|phuong|p\.|xa|quan|q\.|huyen|thanh pho|tp\.?|tinh|viet nam|khom|to)\b/g, ' ').replace(/[^a-z0-9/]+/g, ' ').replace(/\s+/g, ' ').trim();
+    function ctKhongCuTruTT(t, ho, ch) {
+        const tt = T(t.trangThaiBienDong);
+        if (tt === 'Ở nước ngoài') return '';
+        const noi = T(t.noiOHienTai), coCT = T(t.noiOXa) || T(t.noiOTinh);
+        if (!noi && !coCT) return null;
+        const dc = T(ho.diaChi);
+        if (noi && dc) {
+            const a = ctChuanDC(noi), b = ctChuanDC(dc);
+            if (a === b || (a.length >= 6 && (b.startsWith(a) || a.startsWith(b)))) return null;
+            const s1 = ctSoNha(noi), s2 = ctSoNha(dc), d1 = typeof kvDuongTuDiaChi === 'function' ? boDauTiengViet(kvDuongTuDiaChi(noi)).toLowerCase() : '', d2 = typeof kvDuongTuDiaChi === 'function' ? boDauTiengViet(kvDuongTuDiaChi(dc)).toLowerCase() : '';
+            if (s1 && s1 === s2 && (!d1 || !d2 || d1 === d2)) return null;   // cùng số nhà, cùng đường → đang ở tại nơi đăng ký
+        }
+        const l = ctNoiTV(t, 'noiO', ch, noi);
+        if (l === 'ngoai' || l === 'tinh') return l;
+        // trong phường (hoặc không xác định được): chỉ tính khi có số nhà/đường khác rõ ràng
+        if (noi && dc) { const s1 = ctSoNha(noi), s2 = ctSoNha(dc); if (s1 && s2 && s1 !== s2) return 'xa'; const d1 = typeof kvDuongTuDiaChi === 'function' ? kvDuongTuDiaChi(noi) : '', d2 = typeof kvDuongTuDiaChi === 'function' ? kvDuongTuDiaChi(dc) : ''; if (d1 && d2 && boDauTiengViet(d1).toLowerCase() !== boDauTiengViet(d2).toLowerCase()) return 'xa'; }
+        if (!dc && l === 'xa') return 'xa';
+        return null;
+    }
     const ctLoaiNoi = ho => { const l = boDauTiengViet(T(ho.loaiHinhNoiO)).toLowerCase(); return /chua benh|benh vien/.test(l) ? 'cb' : /luu tru du lich|khach san|nha nghi|homestay/.test(l) ? 'dl' : (!l || /ho gia dinh|cho thue|ky tuc|nguoi lao dong/.test(l)) ? 'hgd' : 'khac'; };
     let ctTVCache = null;
     async function ctTaiTamVang() {
@@ -17392,8 +17425,9 @@ table, td { font-family: "Times New Roman", serif; }
             if (tv.length) { R.I.ho++; tv.forEach(t => { R.I.nk++; if (kvNu(t)) R.I.nu++; if (du14(t)) R.I.du14++; }); }
             if (dien === 'Thường trú' && tv.length) {
                 cong(R.A, 2); tv.forEach(t => nguoi(R.A, [3, 4, 5], t));
-                const xa = tv.filter(t => T(t.trangThaiBienDong) === 'Ở nước ngoài' || (T(t.noiOHienTai) && boDauTiengViet(T(t.noiOHienTai)).toLowerCase() !== boDauTiengViet(T(ho.diaChi)).toLowerCase()));
-                const loai = t => T(t.trangThaiBienDong) === 'Ở nước ngoài' ? '' : ctNoiTV(t, 'noiO', ch, t.noiOHienTai);
+                const kc = new Map(); tv.forEach(t => kc.set(t, ctKhongCuTruTT(t, ho, ch)));
+                const xa = tv.filter(t => kc.get(t) !== null);
+                const loai = t => kc.get(t) || '';
                 xa.forEach(t => { nguoi(R.A, [7, 8, 9], t); const l = loai(t), b = l === 'ngoai' ? 10 : l === 'tinh' ? 14 : l === 'xa' ? 18 : 0; if (b) nguoi(R.A, [b + 1, b + 2, b + 3], t); });
                 if (xa.length && xa.length === tv.length) { cong(R.A, 6); const ls = new Set(xa.map(loai)); if (ls.size === 1) { const l = [...ls][0], b = l === 'ngoai' ? 10 : l === 'tinh' ? 14 : l === 'xa' ? 18 : 0; if (b) cong(R.A, b); } }
             }
@@ -18509,7 +18543,7 @@ table, td { font-family: "Times New Roman", serif; }
     // Bấm vào ô số trên bản xem trước để sửa → lưu MÁY CHỦ theo kỳ (Từ ngày – Đến ngày) và phạm vi khu vực/Ô;
     // ô "Tổng số" tự tính lại theo phần chênh lệch của các ô thành phần (giữ phần không phân loại được);
     // KV8 III.3 (và lượt kiểm tra) với CT13 là cùng một số: sửa bên nào, bên kia đổi theo. Đổi tháng rồi quay lại vẫn còn.
-    const BSK_LIEN = { 2: 'I:ho', 8: 'I:nk', 9: 'I:nu', 10: 'I:du14', 3: 'A:2', 11: 'A:3', 12: 'A:7', 13: 'A:4', 14: 'A:5', 5: 'B:22', 15: 'B:23', 16: 'B:24', 17: 'B:25', 6: 'C:38', 18: 'C:39', 19: 'C:40', 20: 'C:41', 22: 'C:42', 24: 'V:1' };
+    const BSK_LIEN = { 4: 'A:6', 2: 'I:ho', 8: 'I:nk', 9: 'I:nu', 10: 'I:du14', 3: 'A:2', 11: 'A:3', 12: 'A:7', 13: 'A:4', 14: 'A:5', 5: 'B:22', 15: 'B:23', 16: 'B:24', 17: 'B:25', 6: 'C:38', 18: 'C:39', 19: 'C:40', 20: 'C:41', 22: 'C:42', 24: 'V:1' };
     const BSK_K8CON = { 1: { 2: [3, 4], 7: [8, 9], 12: [13, 14] }, 3: { 2: [3, 5, 6], 8: [11, 15, 18, 22], 9: [13, 16, 19], 10: [14, 17, 20] }, 7: { 2: [3, 4, 5, 6, 7], 8: [9, 10, 11, 12, 13] } };
     const BSK_CON = (() => {
         const m = {}, d = (b, a, z) => Array.from({ length: z - a + 1 }, (_, i) => b + ':' + (a + i)), g = (p, ks) => { m[p] = ks; };
@@ -19262,7 +19296,7 @@ table, td { font-family: "Times New Roman", serif; }
         window.cdLuuCauHinh = function () { const r = goc.apply(this, arguments); const m = document.getElementById('kvModal'); if (m && !m.classList.contains('hidden') && kvMau) kvChon(kvMau.id); return r; };
     }
     // cho kiểm thử
-    window.__kv = { bskCT, bskKV8, bskDoc, bskDat, bskGiaTri, bskApDung, ct13SoLieuGoc, kv8Html, kvBoChamDaGo, kvTab, kvSuaGhi, kvSuaLay, ct13DocSua, kvTaoDocx, kvDuongTuDiaChi, kvTuyenCua, kv2DsHo, kvTuyenSoLieu, ctNguoi, ctTinhCua, ctNoiTV, ttCongCT13: typeof ttCongCT13 === 'function' ? ttCongCT13 : null, ct13SoLieu, ct13KyTruoc, kvBoTao, kvZip, kvVMacDinh, kvSoCS, kvSoTai, kv8CotDT, kvTuanLay, kvKhoaTuan, kv1Dong, kv2Nguoi, kv3Trang, kv8SoLieu, kvBoiCanh, kvHtml, kvTaiNK, kvTaiTheoKy, kvDsNKOpts, KV8_SPEC: () => KV8_SPEC };
+    window.__kv = { ctKhongCuTruTT, bskCT, bskKV8, bskDoc, bskDat, bskGiaTri, bskApDung, ct13SoLieuGoc, kv8Html, kvBoChamDaGo, kvTab, kvSuaGhi, kvSuaLay, ct13DocSua, kvTaoDocx, kvDuongTuDiaChi, kvTuyenCua, kv2DsHo, kvTuyenSoLieu, ctNguoi, ctTinhCua, ctNoiTV, ttCongCT13: typeof ttCongCT13 === 'function' ? ttCongCT13 : null, ct13SoLieu, ct13KyTruoc, kvBoTao, kvZip, kvVMacDinh, kvSoCS, kvSoTai, kv8CotDT, kvTuanLay, kvKhoaTuan, kv1Dong, kv2Nguoi, kv3Trang, kv8SoLieu, kvBoiCanh, kvHtml, kvTaiNK, kvTaiTheoKy, kvDsNKOpts, KV8_SPEC: () => KV8_SPEC };
 })();
 
 </script>
