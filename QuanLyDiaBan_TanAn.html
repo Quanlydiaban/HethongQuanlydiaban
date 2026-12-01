@@ -416,7 +416,61 @@ button.dt-chip{cursor:pointer}
 .cd-f label,.cd-f>span{color:#9ca3af;font-size:12px}.cd-o{width:100%;background:#111827;border:1px solid #374151;border-radius:6px;padding:6px 8px;color:#fff;font-size:13px}
 .cd-chk{display:flex;gap:6px;align-items:center;color:#e5e7eb;font-size:13px}.cd-kt{margin-top:10px;padding:8px;border:1px dashed #6b7280;border-radius:8px;display:grid;gap:8px}
 @media(max-width:820px){.cd-chia{flex-direction:column;overflow:auto}.cd-trai{width:100%}.cd-xem{height:60vh}.cd-luoi-f{grid-template-columns:1fr}}
-</style></head>
+</style><script id="ngayVN">
+// ===== Ô ngày kiểu Việt Nam dd/mm/yyyy cho MỌI ô ngày (v2026.12.14) =====
+// Ô <input type="date"> của trình duyệt hiển thị theo ngôn ngữ máy (máy cài tiếng Anh → mm/dd/yyyy, dễ nhập nhầm ngày/tháng).
+// Đoạn này đổi mọi ô ngày (kể cả ô tạo sau) thành ô gõ dd/mm/yyyy: gõ 01122026 tự thành 01/12/2026; bấm biểu tượng lịch
+// ở mép phải để chọn trên lịch. Mã phần mềm vẫn đọc/ghi .value dạng yyyy-mm-dd như cũ nên không phải sửa chỗ nào khác.
+(function () {
+    const D = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+    const hai = n => String(n).padStart(2, '0');
+    const hopLe = (y, m, d) => { const t = new Date(y, m - 1, d); return y >= 1900 && y <= 2100 && t.getFullYear() === y && t.getMonth() === m - 1 && t.getDate() === d; };
+    function sangISO(s) {
+        s = String(s || '').trim(); if (!s) return '';
+        let m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(s); if (m) return hopLe(+m[1], +m[2], +m[3]) ? m[1] + '-' + hai(m[2]) + '-' + hai(m[3]) : '';
+        m = /^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})$/.exec(s) || /^(\d{2})(\d{2})(\d{4})$/.exec(s);
+        return m && hopLe(+m[3], +m[2], +m[1]) ? m[3] + '-' + hai(m[2]) + '-' + hai(m[1]) : '';
+    }
+    function sangVN(v) { const iso = sangISO(v); if (!iso) return String(v || ''); const [y, m, d] = iso.split('-'); return d + '/' + m + '/' + y; }
+    function dinhDang(el) {   // gõ số liên tục → tự chèn dấu /
+        const cu = D.get.call(el); if (!/^[\d\/]*$/.test(cu)) return;
+        const so = cu.replace(/\D/g, '').slice(0, 8); let x = so;
+        if (so.length > 4) x = so.slice(0, 2) + '/' + so.slice(2, 4) + '/' + so.slice(4); else if (so.length > 2) x = so.slice(0, 2) + '/' + so.slice(2);
+        if (cu.endsWith('/') && (so.length === 2 || so.length === 4)) x += '/';
+        if (x !== cu) D.set.call(el, x);
+    }
+    function danhDau(el) { const raw = D.get.call(el).trim(), sai = raw !== '' && !sangISO(raw); el.style.borderColor = sai ? '#ef4444' : ''; el.title = sai ? 'Ngày chưa đúng — gõ theo dạng ngày/tháng/năm, VD 01/12/2026' : (el.dataset.ngayTitle || ''); }
+    let pk = null;
+    function moLich(el) {
+        if (!pk) { pk = document.createElement('input'); pk.type = 'date'; pk.tabIndex = -1; pk.setAttribute('aria-hidden', 'true'); pk.style.cssText = 'position:fixed;opacity:0;width:1px;height:1px;border:0;padding:0;pointer-events:none'; document.body.appendChild(pk); }
+        const r = el.getBoundingClientRect(); pk.style.left = r.left + 'px'; pk.style.top = r.bottom + 'px';
+        D.set.call(pk, el.value || '');
+        pk.onchange = () => { el.value = D.get.call(pk); danhDau(el); el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); el.focus(); };
+        try { pk.showPicker(); } catch (e) { pk.focus(); pk.click(); }
+    }
+    function doi(el) {
+        if (el.__ngayVN || el.type !== 'date') return; el.__ngayVN = true;
+        const iso = D.get.call(el);
+        el.dataset.ngayTitle = el.title || '';
+        el.type = 'text'; el.inputMode = 'numeric'; el.autocomplete = 'off'; el.maxLength = 10;
+        el.placeholder = 'dd/mm/yyyy';
+        el.classList.add('o-ngay-vn');
+        Object.defineProperty(el, 'value', { configurable: true, get() { return sangISO(D.get.call(this)); }, set(v) { D.set.call(this, sangVN(v)); danhDau(this); } });
+        D.set.call(el, sangVN(iso));
+        el.addEventListener('input', () => { dinhDang(el); danhDau(el); }, true);
+        el.addEventListener('blur', () => { const iso2 = sangISO(D.get.call(el)); if (iso2) D.set.call(el, sangVN(iso2)); danhDau(el); });
+        el.addEventListener('mousedown', ev => { const r = el.getBoundingClientRect(); if (ev.clientX > r.right - 26 && !el.disabled && !el.readOnly) { ev.preventDefault(); moLich(el); } });
+        el.addEventListener('keydown', ev => { if ((ev.altKey && ev.key === 'ArrowDown') || ev.key === 'F4') { ev.preventDefault(); moLich(el); } });
+    }
+    const quet = goc => { if (!goc || !goc.querySelectorAll) return; if (goc.matches && goc.matches('input[type="date"]')) doi(goc); goc.querySelectorAll('input[type="date"]').forEach(doi); };
+    const st = document.createElement('style');
+    st.textContent = 'input.o-ngay-vn{padding-right:26px!important;background-image:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2716%27 height=%2716%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%239ca3af%27 stroke-width=%272%27%3E%3Crect x=%273%27 y=%275%27 width=%2718%27 height=%2716%27 rx=%272%27/%3E%3Cpath d=%27M16 3v4M8 3v4M3 10h18%27/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 6px center;background-size:16px}';
+    document.head.appendChild(st);
+    new MutationObserver(ds => ds.forEach(d => { d.addedNodes.forEach(quet); if (d.type === 'attributes' && d.target.type === 'date') doi(d.target); })).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['type'] });
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => quet(document)); else quet(document);
+    window.ngayVN = { sangISO, sangVN };
+})();
+</script></head>
 <body class="bg-gray-950 text-white min-h-screen p-2 md:p-4 select-none">
 
     <!-- BƯỚC 1: ĐĂNG NHẬP CSKV -->
@@ -15144,7 +15198,7 @@ ${kySo ? '' : `<p style="font-size:10pt;color:#555;margin-top:12pt"><i>Dự th�
         //  - File sao lưu có mã kiểm tra SHA-256 (phát hiện file hỏng/sửa nhầm) và có thể đặt mật khẩu (AES-GCM) vì chứa CCCD.
         //  - Khôi phục: chỉ Admin; mặc định chỉ THÊM bản ghi chưa có, ghi đè phải gõ xác nhận.
         // ======================================================================================================
-        const PHIEN_BAN_APP = '2026.12.13';
+        const PHIEN_BAN_APP = '2026.12.14';
         const SB_NHOM = [
             { k: 'households', nhan: 'Hộ gia đình & nhân khẩu', lay: () => layDuLieuTrongPhamViDuocGiao() },
             { k: 'doi_tuong_quan_ly', nhan: 'Đối tượng quản lý (KV3)', lay: () => anDoiTuongTrongPham() },
