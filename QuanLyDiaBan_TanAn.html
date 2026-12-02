@@ -12760,6 +12760,8 @@ ${mau.vien && !choWord ? 'body { border: 3px solid #000; padding: 0.6cm; }' : ''
                     if (el && !String(el.value || '').trim() && v) { el.value = v; el.style.background = '#3a3000'; el.title = 'Tự lấy từ dữ liệu hộ' + ((x._suy || []).length ? ' (' + x._suy.join('; ') + ')' : '') + ' — kiểm tra lại rồi bấm Lưu để ghi vào hồ sơ'; }
                 });
             } catch (e) { }
+            // Cán bộ quản lý: hồ sơ chưa có dòng bàn giao → điền sẵn tên cán bộ đang đăng nhập (theo phân quyền), ngày nhận, Trưởng CA
+            try { dtDienSanCanBo(d); } catch (e) { }
             // Nạp lại ảnh đã lưu (nếu có) khi mở hồ sơ cũ; xóa sạch khi thêm mới
             document.getElementById('dt_anhBase64').value = (d && d.anhBase64) ? d.anhBase64 : '';
             const elAnh = document.getElementById('dt_anhXemTruoc');
@@ -12841,6 +12843,15 @@ ${mau.vien && !choWord ? 'body { border: 3px solid #000; padding: 0.6cm; }' : ''
                 </div>`).join('');
         }
 
+        function dtDienSanCanBo(d) {
+            const ids = ['dtcb_hoTen', 'dtcb_ngayNhan', 'dtcb_ngayBanGiao', 'dtcb_nguoiGiao', 'dtcb_nguoiNhan', 'dtcb_truongCA', 'dtcb_ghiChu'];
+            ids.forEach(id => { const el = document.getElementById(id); if (el) { el.value = ''; el.style.background = ''; } });
+            if (dtCanBoQuanLyTam.length) return;
+            const ch = typeof cdCauHinh === 'function' ? cdCauHinh() : {}, ten = String(ch.canBoTen || '').trim(); if (!ten) return;
+            const homNay = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+            const dat = (id, v) => { const el = document.getElementById(id); if (el && v) { el.value = v; el.style.background = '#3a3000'; el.title = 'Điền sẵn theo tài khoản đang đăng nhập — sửa nếu cần; bấm Lưu hồ sơ là tự thêm dòng bàn giao'; } };
+            dat('dtcb_hoTen', ten); dat('dtcb_nguoiNhan', ten); dat('dtcb_ngayNhan', (d && d.tuNgayQL) || homNay); dat('dtcb_truongCA', String(ch.truongCA || '').trim());
+        }
         function themCanBoQuanLyDoiTuong() {
             const hoTen = document.getElementById('dtcb_hoTen').value.trim();
             if (!hoTen) return alert("Vui lòng nhập họ tên cán bộ quản lý.");
@@ -12861,6 +12872,8 @@ ${mau.vien && !choWord ? 'body { border: 3px solid #000; padding: 0.6cm; }' : ''
             const dienDoiTuong = document.getElementById('dt_dienDoiTuong').value;
             if (!hoTen) return alert("Vui lòng nhập Họ tên khai sinh.");
             if (!dienDoiTuong) return alert("Vui lòng chọn Diện đối tượng.");
+            // Chưa có dòng bàn giao mà ô cán bộ quản lý đã điền (điền sẵn hoặc gõ) → tự thêm, khỏi quên bấm "Thêm dòng"
+            try { if (!dtCanBoQuanLyTam.length && document.getElementById('dtcb_hoTen').value.trim()) themCanBoQuanLyDoiTuong(); } catch (e) { }
             const truong = ['dienDoiTuong', 'soHoSo', 'hoTen', 'gioiTinh', 'tenGoiKhac', 'sinhNgay', 'queQuan', 'quocTich',
                 'danToc', 'tonGiao', 'soDinhDanh', 'ngayCap', 'noiCap', 'noiThuongTru', 'noiOHienTai', 'soDienThoai',
                 'trinhDoHocVan', 'ngheNghiep', 'hoTenCha', 'giayToCha', 'hoTenMe', 'giayToMe', 'nguoiGiamHo', 'giayToGiamHo',
@@ -15198,7 +15211,7 @@ ${kySo ? '' : `<p style="font-size:10pt;color:#555;margin-top:12pt"><i>Dự th�
         //  - File sao lưu có mã kiểm tra SHA-256 (phát hiện file hỏng/sửa nhầm) và có thể đặt mật khẩu (AES-GCM) vì chứa CCCD.
         //  - Khôi phục: chỉ Admin; mặc định chỉ THÊM bản ghi chưa có, ghi đè phải gõ xác nhận.
         // ======================================================================================================
-        const PHIEN_BAN_APP = '2026.12.14';
+        const PHIEN_BAN_APP = '2026.12.15';
         const SB_NHOM = [
             { k: 'households', nhan: 'Hộ gia đình & nhân khẩu', lay: () => layDuLieuTrongPhamViDuocGiao() },
             { k: 'doi_tuong_quan_ly', nhan: 'Đối tượng quản lý (KV3)', lay: () => anDoiTuongTrongPham() },
@@ -16446,8 +16459,33 @@ table, td { font-family: "Times New Roman", serif; }
     // ===================== KV2 — DANH SÁCH HỘ, NHÂN KHẨU =====================
     const KV2_COT = [3.1, 7.8, 6.2, 4.1, 4, 5.2, 8.1, 4, 4.1, 4.1, 5.6, 6.2, 7.1, 4.7, 10.5, 6.2, 5.6, 3.4];
     const KV2_HDR = [[{ t: 'TT', rs: 2 }, { t: 'Họ và tên', rs: 2 }, { t: 'Quan<br>hệ với<br>chủ hộ/<br>người<br>đại diện', rs: 2 }, { t: 'Ngày,<br>tháng,<br>năm sinh', cs: 2 }, { t: 'Quê<br>quán', rs: 2 }, { t: 'Số định<br>danh cá<br>nhân/căn<br>cước/Số<br>giấy tờ tùy<br>thân khác<br>còn giá trị<br>sử dụng', rs: 2 }, { t: 'Dân<br>tộc', rs: 2 }, { t: 'Quốc<br>tịch', rs: 2 }, { t: 'Tôn<br>giáo', rs: 2 }, { t: 'Nghề<br>nghiệp,<br>nơi làm<br>việc', rs: 2 }, { t: 'Ở đâu<br>đến,<br>ngày<br>đến,<br>mục<br>đích', rs: 2 }, { t: 'Chuyển<br>đi đâu,<br>ngày đi,<br>mục đích', rs: 2 }, { t: 'Thái<br>độ<br>chính<br>trị', rs: 2 }, { t: 'Thực tế sinh<br>sống nhưng<br>không đủ điều<br>kiện đăng<br>ký thường<br>trú, tạm trú,<br>chưa khai báo<br>thông tin cư<br>trú', rs: 2 }, { t: 'Quan hệ<br>xã hội<br>cần chú<br>ý <span style="font-weight:normal">(nếu<br>có)</span>', rs: 2 }, { t: 'Số điện<br>thoại', rs: 2 }, { t: 'Ghi<br>chú', rs: 2 }], [{ t: 'Nam' }, { t: 'Nữ' }]];
-    function kv2DsHoGoc() {
-        const ds = kvDsHo();
+    // ---- Bộ lọc hộ dùng chung cho KV2, Phiếu đi địa bàn, Tổng hợp theo tuyến: diện cư trú, số nhà, chẵn/lẻ ----
+    const KV_LOC_DIEN = [['', '(Tất cả diện)'], ['Thường trú', 'Thường trú'], ['Tạm trú', 'Tạm trú'], ['NOHN', 'Nơi ở hiện nay (thực tế cư trú, chưa ĐK)'], ['Lưu trú', 'Lưu trú'],
+        ['TT+LT', 'Tạm trú và lưu trú'], ['khongCT', 'Thường trú — hộ có người KHÔNG cư trú tại nơi ĐK (theo Nơi ở hiện tại)']];
+    // "1-99, 120-200, 305" → hàm kiểm tra số nhà; để trống → null
+    function kvLocSoNha(txt) {
+        const ds = String(txt || '').split(/[,;]+/).map(T).filter(Boolean).map(x => { const m = /^(\d+)?\s*(?:-|–|đến)\s*(\d+)?$/i.exec(x); if (m && (m[1] || m[2])) return [m[1] ? +m[1] : 0, m[2] ? +m[2] : 1e9]; const n = parseInt(x, 10); return isNaN(n) ? null : [n, n]; }).filter(Boolean);
+        return ds.length ? n => ds.some(([a, b]) => n >= a && n <= b) : null;
+    }
+    const kvSoNhaCua = ho => { const s = typeof ctSoNha === 'function' ? ctSoNha(ho.diaChi) : (/^\s*(?:số nhà|số|sn)?\s*(\d+)/i.exec(T(ho.diaChi)) || [])[1]; const n = parseInt(String(s || '').split('/')[0], 10); return isNaN(n) ? null : n; };
+    function kvLocHo(ds, v, c) {
+        if (!v) return ds; const dien = v.locDien || '', soN = kvLocSoNha(v.locSoNha), cl = v.locChanLe || '';
+        if (!dien && !soN && !cl) return ds;
+        let khongSo = 0;
+        const kq = ds.filter(ho => {
+            const d = T(ho.dienNghiepVu) || 'Thường trú';
+            if (dien === 'TT+LT') { if (d !== 'Tạm trú' && d !== 'Lưu trú') return false; }
+            else if (dien === 'khongCT') { if (d !== 'Thường trú') return false; const tv = (ho.thanhVien || []).filter(kvConCuTru); if (!tv.some(t => ctKhongCuTruTT(t, ho, (c && c.ch) || cdCauHinh()) !== null)) return false; }
+            else if (dien && d !== dien) return false;
+            if (soN || cl) { const n = kvSoNhaCua(ho); if (n == null) { khongSo++; return false; } if (soN && !soN(n)) return false; if (cl === 'chan' && n % 2) return false; if (cl === 'le' && !(n % 2)) return false; }
+            return true;
+        });
+        if (c) c._locGhi = `lọc: ${kq.length}/${ds.length} hộ` + (khongSo ? ` (${khongSo} hộ không đọc được số nhà bị loại)` : '');
+        return kq;
+    }
+    const kvLocTruong = () => [F.sel('locDien', 'Diện cư trú', KV_LOC_DIEN, () => ''), F.txt('locSoNha', 'Số nhà (để trống = tất cả). VD: 1-99 hoặc 1-50, 120-200', () => ''), F.sel('locChanLe', 'Bên đường', [['', 'Cả hai bên'], ['chan', 'Chỉ số chẵn'], ['le', 'Chỉ số lẻ']], () => '')];
+    function kv2DsHoGoc(v, c) {
+        const ds = kvLocHo(kvDsHo(), v, c);
         ds.sort((a, b) => (kvSoO(a) || '~').localeCompare(kvSoO(b) || '~', 'vi', { numeric: true }) || String(a.diaChi || '').localeCompare(String(b.diaChi || ''), 'vi', { numeric: true }));
         return ds;
     }
@@ -16553,7 +16591,7 @@ table, td { font-family: "Times New Roman", serif; }
     // ---------- Tổng hợp theo tuyến ----------
     function kvTuyenSoLieu(c) {
         const v = c.v, loc = kvTuyenLoc(v.chonTuyen), hom = new Date(), h0 = new Date(hom.getFullYear(), hom.getMonth(), hom.getDate());
-        const nhom = kvNhomHo(kvDsHo(), v.tachTheo === 'o' ? 'o' : 'tuyen', false).filter(g => !loc || loc(g.ten));
+        const nhom = kvNhomHo(kvLocHo(kvDsHo(), v, c), v.tachTheo === 'o' ? 'o' : 'tuyen', !!v.chanLe).filter(g => !loc || loc(g.ten));
         return nhom.map(g => {
             const r = { ten: g.ten, ds: g.ds, ho: g.ds.length, nk: 0, nu: 0, tt: 0, sapHet: 0, quaHan: 0, nohn: 0, dt: 0, chuaKT: 0, ktCuoi: '' };
             g.ds.forEach(ho => {
@@ -16607,7 +16645,7 @@ table, td { font-family: "Times New Roman", serif; }
     }
     // ---------- KV2: mỗi tuyến một file Word trong .zip ----------
     window.kvKV2TheoTuyen = async function () {
-        const v = kvDocV(); const loc = kvTuyenLoc(v.chonTuyen), nhom = kvNhomHo(kv2DsHoGoc(), v.tachTheo === 'o' ? 'o' : 'tuyen', v.chanLe).filter(g => !loc || loc(g.ten));
+        const v = kvDocV(); const loc = kvTuyenLoc(v.chonTuyen), nhom = kvNhomHo(kv2DsHoGoc(v), v.tachTheo === 'o' ? 'o' : 'tuyen', v.chanLe).filter(g => !loc || loc(g.ten));
         if (!nhom.length) return alert('Không có tuyến nào khớp bộ lọc.');
         if (!confirm('Tạo ' + nhom.length + ' file KV2 (mỗi ' + (v.tachTheo === 'o' ? 'Ô' : 'tuyến') + ' một file), nén chung một file .zip?')) return;
         const tt = document.getElementById('kvTrangThai'), files = [], che = !!(document.getElementById('kvChe') || {}).checked;
@@ -16624,8 +16662,8 @@ table, td { font-family: "Times New Roman", serif; }
     // KV2: lọc theo tuyến tự chọn (VD "B6-B10, Nam Cao, /4") và/hoặc tách theo tuyến / Ô. Trả danh sách hộ đã xếp; c._nhom = [{ten, tu, den}] vị trí từng nhóm
     function kv2DsHo(c) {
         const v = c.v, theo = v.tachTheo || '', loc = kvTuyenLoc(v.chonTuyen);
-        if (!theo && !loc && !v._chiNhom) { c._nhom = null; return kv2DsHoGoc(); }
-        let nhom = kvNhomHo(kv2DsHoGoc(), theo === 'o' ? 'o' : 'tuyen', !!v.chanLe);
+        if (!theo && !loc && !v._chiNhom) { c._nhom = null; return kv2DsHoGoc(v, c); }
+        let nhom = kvNhomHo(kv2DsHoGoc(v, c), theo === 'o' ? 'o' : 'tuyen', !!v.chanLe);
         if (loc) nhom = nhom.filter(g => loc(g.ten));
         if (v._chiNhom) nhom = nhom.filter(g => g.ten === v._chiNhom);
         const ds = []; c._nhom = theo ? nhom.map(g => { const x = { ten: g.ten, tu: ds.length, n: g.ds.length }; ds.push(...g.ds); return x; }) : null;
@@ -16679,7 +16717,7 @@ table, td { font-family: "Times New Roman", serif; }
                 }
             });
         }
-        c._tong = tong + ' hộ, ' + soNguoi + ' nhân khẩu';
+        c._tong = tong + ' hộ, ' + soNguoi + ' nhân khẩu' + (c._locGhi ? ' — ' + c._locGhi : '');
         return h;
     }
     function kv2Xlsx(c) {
@@ -18957,7 +18995,7 @@ table, td { font-family: "Times New Roman", serif; }
             truong: CA.concat(SO('KV1'), [F.date('tuNgay', 'Kiểm tra từ ngày', dauNam), F.date('denNgay', 'đến ngày', kvHomNay), F.sel('phamVi', 'Hộ đưa vào sổ', [['kt', 'Các lần kiểm tra trong khoảng thời gian trên'], ['tatca', 'Thêm các hộ chưa kiểm tra (để kiểm tra, ghi tay)']], () => 'kt'), F.txt('soDong', 'Số dòng mỗi trang (tối đa 16)', () => '16'), CT], PHAN('KV1')),
             ghi: 'Mỗi lần bấm “Đã kiểm tra” trong chi tiết hộ là một dòng sổ (ngày, loại kiểm tra, kết quả). Trang trái cột (1)–(7), trang phải cột (8)–(19), dòng hai trang khớp nhau. Nhân khẩu có thay đổi ghi tiếp các dòng bên phải.' },
         { id: 'KV2', ten: 'Danh sách hộ, nhân khẩu', ngang: true, html: kv2Html, xlsx: kv2Xlsx, co: 12,
-            truong: CA.concat(SO('KV2'), [F.sel('tachTheo', 'Tách sổ theo', [['', 'Không tách (theo Ô, địa chỉ)'], ['tuyen', 'Tuyến (đường, hẻm) — mỗi tuyến một phần'], ['o', 'Ô — mỗi Ô một phần']], () => ''),
+            truong: CA.concat(SO('KV2'), [...kvLocTruong(), F.sel('tachTheo', 'Tách sổ theo', [['', 'Không tách (theo Ô, địa chỉ)'], ['tuyen', 'Tuyến (đường, hẻm) — mỗi tuyến một phần'], ['o', 'Ô — mỗi Ô một phần']], () => ''),
                 F.txt('chonTuyen', 'Chỉ lấy các tuyến (để trống = tất cả). VD: B6-B10, Nam Cao, /4', () => ''), F.chk('chanLe', 'Trong mỗi tuyến xếp số nhà chẵn trước, lẻ sau', () => false), F.chk('trangNgan', 'Trang ngăn đầu mỗi tuyến/Ô (khi tách)', () => true),
                 F.nut('📦 Mỗi tuyến một file Word (.zip)', 'kvKV2TheoTuyen()', 'Theo bộ lọc tuyến ở trên; mỗi file đủ bìa, mục lục, trang hộ; dòng Địa bàn ghi kèm tên tuyến.'),
                 F.chk('moiHoMotTrang', 'Mỗi hộ một trang (như sổ giấy)', () => true), F.chk('boGiam', 'Bỏ người đã chết, đã xóa khẩu, đã chuyển đi', () => false), F.chk('ghiChuHo', 'Ghi chú của hộ vào cột Ghi chú (dòng chủ hộ)', () => false), F.chk('dtQHXH', 'Cột (16): ghi người trong hộ thuộc diện đối tượng KV3', () => true), CT], PHAN('KV2', true)),
@@ -18969,7 +19007,7 @@ table, td { font-family: "Times New Roman", serif; }
                 F.sel('tachTheo', 'Tổng hợp theo', [['tuyen', 'Tuyến'], ['o', 'Ô']], () => 'tuyen'), F.txt('chonTuyen', 'Chỉ lấy các tuyến (để trống = tất cả). VD: B6-B10, Nam Cao', () => '')]),
             ghi: 'Mỗi tuyến: số hộ, nhân khẩu, tạm trú sắp/đã hết hạn, đối tượng KV3, hộ lâu chưa kiểm tra. Hộ gán tuyến tay ở Chi tiết hộ (ô “Tuyến”) được ưu tiên.' },
         { id: 'PDB', ten: 'Phiếu đi địa bàn theo tuyến', ngang: true, html: kvPdbHtml, co: 11, khongSo: true,
-            truong: CA.concat([F.txt('diaBan', 'Địa bàn', ch => kvDiaBanMacDinh(ch), true), F.sel('tachTheo', 'Chia phiếu theo', [['tuyen', 'Tuyến'], ['o', 'Ô']], () => 'tuyen'), F.txt('chonTuyen', 'Tuyến cần đi (để trống = tất cả). VD: B6-B10', () => '')]),
+            truong: CA.concat([F.txt('diaBan', 'Địa bàn', ch => kvDiaBanMacDinh(ch), true), F.sel('tachTheo', 'Chia phiếu theo', [['tuyen', 'Tuyến'], ['o', 'Ô']], () => 'tuyen'), F.txt('chonTuyen', 'Tuyến cần đi (để trống = tất cả). VD: B6-B10', () => ''), ...kvLocTruong(), F.chk('chanLe', 'Xếp số chẵn trước, lẻ sau', () => false)]),
             ghi: 'Mỗi tuyến một trang: hộ theo thứ tự số nhà, lưu ý tạm trú hết hạn và đối tượng, ô đánh dấu đã kiểm tra và cột ghi biến động — in mang theo khi đi địa bàn.' },
         { id: 'KV3', ten: 'Danh sách đối tượng', ngang: true, html: kv3Html, xlsx: kv3Xlsx, co: 12,
             truong: CA.concat(SO('KV3'), [F.sel('locDien', 'Diện đối tượng', DIEN_KV3, () => '(Tất cả diện)'), F.chk('chiDangQL', 'Bỏ hồ sơ đã kết thúc quản lý', () => true), F.chk('boSungHo', 'Ô còn trống (cha, mẹ, vợ/chồng, ngày sinh, CCCD, nơi ở…) tự lấy từ dữ liệu hộ, nhân khẩu đang quản lý', () => true), CT], PHAN('KV3', true)),
