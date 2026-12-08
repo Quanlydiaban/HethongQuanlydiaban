@@ -615,7 +615,7 @@ button.dt-chip{cursor:pointer}
                 </label><label id="btnNhapBoSungDanTocTonGiao" class="nm-item" title="Chỉ cập nhật đúng 2 cột Dân tộc/Tôn giáo — khớp theo CCCD nếu có, hoặc theo Số HSCT + Họ tên nếu file không có CCCD. KHÔNG đụng đến bất kỳ dữ liệu nào khác đã sửa tay trên phần mềm"><span class="nm-w">
                     <span class="nm-t">🧬 Bổ Sung Dân Tộc/Tôn Giáo</span><small>Chỉ cập nhật 2 cột dân tộc, tôn giáo</small>
                     </span><input type="file" id="excelFileBoSung" accept=".xlsx, .xls" class="hidden" onchange="nhapBoSungDanTocTonGiao(event)">
-                </label><button id="btnHoanTacNhap" onclick="hoanTacLanNhapExcelGanNhat()" class="nm-item" title="Chỉ xóa đúng những hộ CHÍNH BẠN vừa nhập gần nhất — không đụng đến dữ liệu người khác"><span class="nm-w"><span class="nm-t">↩️ Hoàn Tác Lần Nhập Của Tôi</span><small>Xóa đúng những hộ bạn vừa nhập gần nhất</small></span></button><button onclick="moModalHuongDanExcel()" class="nm-item"><span class="nm-w"><span class="nm-t">❓ Hướng Dẫn Mẫu Excel</span><small>Cột nào, định dạng nào cho đúng mẫu</small></span></button><button id="btnDongBoDuLieuCu" onclick="dongBoDuLieuCuLenMayChu()" class="nm-item hidden"><span class="nm-w"><span class="nm-t">⬆️ Đồng Bộ Dữ Liệu Cũ Lên Máy Chủ</span><small>Đẩy dữ liệu lưu trên máy lên máy chủ</small></span></button><button id="btnRaSoatLoi" onclick="moModalRaSoatLoi()" class="nm-item hidden"><span class="nm-w"><span class="nm-t">🔧 Rà Soát Lỗi DL</span><small>Tìm hộ thiếu, trùng, sai thông tin</small></span></button><button id="btnXoaDL" onclick="moModalXoaDuLieu()" class="nm-item nm-danger hidden"><span class="nm-w"><span class="nm-t">🗑️ Xóa DL</span><small>Xóa theo lô — cẩn thận</small></span></button></div></div><div class="nm-g" data-nm="cu_tru"><button type="button" class="nm-top nm-gb" onclick="nmMo('cu_tru',event)" aria-haspopup="true" aria-expanded="false"><span class="nm-ic">🏠</span><span>Cư trú</span><span class="nm-dot hidden"></span><span class="nm-car">▾</span></button><div class="nm-panel hidden" role="menu"><button id="btnRaSoatQuaHan" onclick="moModalRaSoatQuaHan()" class="nm-item hidden"><span class="nm-w"><span class="nm-t">⏰ Tạm Trú Quá Hạn</span><small>Hộ tạm trú đã quá hạn cần xử lý</small></span></button><button onclick="moModalNhacHanTamTru()" class="nm-item"><span class="nm-w"><span class="nm-t">🏠 Nhắc Hạn Tạm Trú</span><small>Hộ sắp hết hạn tạm trú</small></span><span id="badgeSoTamTruSapHet" class="hidden absolute -top-1.5 -right-1.5 bg-red-600 text-white text-[9px] font-bold rounded-full w-4 h-4 flex items-center justify-center">0</span></button><button onclick="moModalNhacCCCD()" class="nm-item"><span class="nm-w"><span class="nm-t">🔔 Nhắc Mốc CCCD</span><small>Người đến mốc đổi/cấp CCCD</small></span></button><button id="btnDeXuatXoa" onclick="moDeXuatXoa()" class="nm-item hidden" title="Chỉ gợi ý để xác minh, không tự xóa"><span class="nm-w"><span class="nm-t">🧾 Đề Xuất Xem Xét Xóa ĐK</span><small>Hộ, người có dấu hiệu cần xác minh</small></span></button><button id="btnSoXoaDK" onclick="moSoXoaDK()" class="nm-item hidden" title="Sổ theo dõi hồ sơ xóa đăng ký thường trú: nhắc hạn 07 ngày, soạn biên bản, thông báo"><span class="nm-w"><span class="nm-t">📒 Sổ Hồ Sơ Xóa ĐKTT</span><small>Theo dõi hồ sơ, nhắc hạn, soạn văn bản</small></span><span id="badgeSoXoaDK" class="hidden absolute -top-1.5 -right-1.5 bg-red-600 text-white text-[9px] font-bold rounded-full w-4 h-4 flex items-center justify-center">0</span></button><button onclick="icsMo()" class="nm-item"><span class="nm-w"><span class="nm-t">📅 Xuất Lịch Nhắc Việc</span><small>File .ics cho lịch điện thoại</small></span></button><button id="btnKhaiBaoTamVang" onclick="moModalKhaiBaoTamVang()" class="nm-item hidden"><span class="nm-w"><span class="nm-t">📋 Khai Báo Tạm Vắng</span><small>Lập, theo dõi khai báo tạm vắng</small></span></button><button onclick="ttMoSo()" class="nm-item" title="Mỗi hồ sơ một dòng: tiếp nhận, hạn giải quyết, in CT04/CT12/CT08/CT06, tự cộng vào CT13"><span class="nm-w"><span class="nm-t">📑 Sổ Thủ Tục Cư Trú</span><small>Tiếp nhận, nhắc hạn, in CT04 → CT12 → CT08</small></span><span id="badgeTTHan" class="hidden absolute -top-1.5 -right-1.5 bg-red-600 text-white text-[9px] font-bold rounded-full w-4 h-4 flex items-center justify-center">0</span></button><button onclick="ctMo('CT01')" class="nm-item"><span class="nm-w"><span class="nm-t">📝 Biểu Mẫu Cư Trú CT01–CT14</span><small>Đúng mẫu TT 116/2026 — tự điền từ dữ liệu</small></span></button><button onclick="rsMo()" class="nm-item" title="Tạm trú sắp/đã hết hạn, vắng mặt 12 tháng, diện phải khai báo tạm vắng, lưu trú quá 30 ngày"><span class="nm-w"><span class="nm-t">⚖️ Rà Soát Cư Trú Theo Luật</span><small>Gia hạn, xóa tạm trú, vắng mặt, tạm vắng, lưu trú</small></span></button><button id="btnSoCT15" onclick="moModalSoCT15()" class="nm-item hidden"><span class="nm-w"><span class="nm-t">📚 Sổ Giao Nhận Hồ Sơ</span><small>Lịch sử biểu mẫu đã xuất, giao cho công dân</small></span></button><button onclick="moModalNguonNVQS()" class="nm-item" title="Danh sách nam trong độ tuổi thực hiện NVQS/NVCA"><span class="nm-w"><span class="nm-t">🎖️ Nguồn NVQS/NVCA</span><small>Nam trong độ tuổi nghĩa vụ quân sự, CAND</small></span></button></div></div><div class="nm-g" data-nm="dia_ban"><button type="button" class="nm-top nm-gb" onclick="nmMo('dia_ban',event)" aria-haspopup="true" aria-expanded="false"><span class="nm-ic">🛡️</span><span>Địa bàn & đối tượng</span><span class="nm-dot hidden"></span><span class="nm-car">▾</span></button><div class="nm-panel hidden" role="menu"><button onclick="moModalDoiTuong()" class="nm-item"><span class="nm-w"><span class="nm-t">🗂️ Quản Lý Đối Tượng (KV3)</span><small>Hồ sơ, nhắc hạn, theo dõi đối tượng</small></span></button><button onclick="moModalCoSo()" class="nm-item" title="Hồ sơ cơ sở lưu trú, kinh doanh có điều kiện ANTT, thờ tự... kèm nhắc hạn giấy phép và kiểm tra"><span class="nm-w"><span class="nm-t">🏪 Cơ Sở Địa Bàn</span><small>Cơ sở kinh doanh, giấy phép, hạn kiểm tra</small></span><span id="badgeCoSoCanXuLy" class="hidden absolute -top-1.5 -right-1.5 bg-red-600 text-white text-[9px] font-bold rounded-full w-4 h-4 flex items-center justify-center">0</span></button><button onclick="kvMo('TUYEN')" class="nm-item" title="Danh mục tuyến của khu vực/Ô, tổng hợp hộ – nhân khẩu theo tuyến, phiếu đi địa bàn, KV2 tách theo tuyến"><span class="nm-w"><span class="nm-t">🛣️ Tuyến & Phiếu Đi Địa Bàn</span><small>Danh mục tuyến, tổng hợp theo tuyến, KV2 theo tuyến</small></span></button><button onclick="kvMo('TBDC')" class="nm-item" title="Công văn phối hợp gửi Công an các địa phương khi đối tượng đi khỏi nơi cư trú"><span class="nm-w"><span class="nm-t">📨 Thông Báo Đối Tượng Di Chuyển</span><small>Đối tượng vắng mặt tại địa phương — tự điền từ KV3</small></span></button><button onclick="moModalNhatKyDiaBan()" class="nm-item"><span class="nm-w"><span class="nm-t">📋 Nhật Ký Địa Bàn</span><small>Sự vụ, tình hình ghi nhận hằng ngày</small></span></button><button onclick="moModalLichKiemTraDinhKy()" class="nm-item"><span class="nm-w"><span class="nm-t">🗓️ Lịch Kiểm Tra Định Kỳ</span><small>Lịch kiểm tra, nhắc đến hạn</small></span></button><button id="btnBanGiao" onclick="moModalBanGiao()" class="nm-item hidden"><span class="nm-w"><span class="nm-t">🔄 Bàn Giao Địa Bàn</span><small>Chuyển giao địa bàn khi đổi cán bộ</small></span></button></div></div><div class="nm-g" data-nm="bao_cao"><button type="button" class="nm-top nm-gb" onclick="nmMo('bao_cao',event)" aria-haspopup="true" aria-expanded="false"><span class="nm-ic">📄</span><span>Báo cáo</span><span class="nm-dot hidden"></span><span class="nm-car">▾</span></button><div class="nm-panel hidden" role="menu"><button onclick="moModalBaoCaoVanBan()" class="nm-item" title="Tự điền số liệu vào văn bản báo cáo tuần/tháng/quý để tải về Word"><span class="nm-w"><span class="nm-t">📝 Soạn Báo Cáo (Word)</span><small>Xuất báo cáo công tác, hỗ trợ ký số / PDF</small></span></button><button onclick="kvMo('CT13')" class="nm-item"><span class="nm-w"><span class="nm-t">📊 Thống Kê Cư Trú CT13</span><small>Đúng mẫu TT 116/2026 — Word, Excel, In; đi kèm KV8</small></span></button><button onclick="moModalChonKyBaoCao()" class="nm-item"><span class="nm-w"><span class="nm-t">📈 Báo Cáo Thống Kê</span><small>Số liệu theo kỳ báo cáo</small></span></button><button onclick="kvMo('KV1')" class="nm-item"><span class="nm-w"><span class="nm-t">📚 Sổ &amp; Biểu Mẫu CSKV (KV1–KV10)</span><small>Đúng mẫu TT 24/2022, sửa đổi bởi TT 89/2025 — Word, Excel, In</small></span></button><button onclick="kvMo('KV1')" class="nm-item"><span class="nm-w"><span class="nm-t">📋 Sổ Kiểm Tra Cư Trú (KV1)</span><small>Hộ đã kiểm tra trong kỳ, nhân khẩu có thay đổi</small></span></button><button onclick="kvMo('KV2')" class="nm-item"><span class="nm-w"><span class="nm-t">📊 Danh Sách Hộ, Nhân Khẩu (KV2)</span><small>Bìa, cán bộ quản lý, mục lục, mỗi hộ một trang</small></span></button></div></div><div class="nm-g" data-nm="he_thong"><button type="button" class="nm-top nm-gb" onclick="nmMo('he_thong',event)" aria-haspopup="true" aria-expanded="false"><span class="nm-ic">⚙️</span><span>Hệ thống</span><span class="nm-dot hidden"></span><span class="nm-car">▾</span></button><div class="nm-panel hidden" role="menu"><button onclick="sbMoModal()" class="nm-item" title="Sao lưu / khôi phục dữ liệu, tự đăng xuất, phiên bản"><span class="nm-w"><span class="nm-t">🛡️ Sao Lưu &amp; Bảo Mật</span><small>Sao lưu mã hóa, khôi phục, tự đăng xuất</small></span></button><button id="btnSaoLuu" onclick="xuatSaoLuuJSON()" class="nm-item"><span class="nm-w"><span class="nm-t">💾 Sao lưu nhanh (cũ)</span><small>Xuất JSON dạng cũ — nên dùng mục trên</small></span></button><label id="btnPhucHoi" class="nm-item"><span class="nm-w"><span class="nm-t">⬆️ Khôi phục (cũ)</span><small>Nhập lại file JSON dạng cũ</small></span></label><button onclick="moModalNhatKy()" class="nm-item"><span class="nm-w"><span class="nm-t">📜 Nhật Ký</span><small>Ai làm gì, lúc nào</small></span></button><button id="btnBatThongBao" onclick="xinPhepThongBao()" class="nm-item"><span class="nm-w"><span class="nm-t">🔔 Bật Thông Báo</span><small>Nhận nhắc việc trên thiết bị này</small></span></button><button id="btnCheDoNgoaiTroi" onclick="doiCheDoNgoaiTroi()" class="nm-item" title="Tăng độ sáng/tương phản màn hình — dễ đọc hơn khi làm việc ngoài trời nắng gắt"><span class="nm-w"><span class="nm-t">☀️ Chế Độ Ngoài Trời</span><small>Tăng tương phản khi dùng ngoài nắng</small></span></button><button id="btnXuatCheSo" onclick="doiXuatCheSo()" class="nm-item" title="Khi gửi file ra ngoài đơn vị nên để che số"><span class="nm-w"><span class="nm-t">🙈 Xuất file: ĐANG che số</span><small>Bấm để chuyển sang xuất đầy đủ CCCD/HSCT</small></span></button><button onclick="moModalDoiMatKhau()" class="nm-item"><span class="nm-w"><span class="nm-t">🔑 Đổi Mật Khẩu</span><small>Đổi mật khẩu đăng nhập</small></span></button></div></div><span class="nm-sep"></span><button onclick="dangXuat()" class="nm-top nm-out">🔒 Thoát</button></div>
+                </label><button id="btnHoanTacNhap" onclick="hoanTacLanNhapExcelGanNhat()" class="nm-item" title="Chỉ xóa đúng những hộ CHÍNH BẠN vừa nhập gần nhất — không đụng đến dữ liệu người khác"><span class="nm-w"><span class="nm-t">↩️ Hoàn Tác Lần Nhập Của Tôi</span><small>Xóa đúng những hộ bạn vừa nhập gần nhất</small></span></button><button onclick="moModalHuongDanExcel()" class="nm-item"><span class="nm-w"><span class="nm-t">❓ Hướng Dẫn Mẫu Excel</span><small>Cột nào, định dạng nào cho đúng mẫu</small></span></button><button id="btnDongBoDuLieuCu" onclick="dongBoDuLieuCuLenMayChu()" class="nm-item hidden"><span class="nm-w"><span class="nm-t">⬆️ Đồng Bộ Dữ Liệu Cũ Lên Máy Chủ</span><small>Đẩy dữ liệu lưu trên máy lên máy chủ</small></span></button><button id="btnRaSoatLoi" onclick="moModalRaSoatLoi()" class="nm-item hidden"><span class="nm-w"><span class="nm-t">🔧 Rà Soát Lỗi DL</span><small>Tìm hộ thiếu, trùng, sai thông tin</small></span></button><button id="btnXoaDL" onclick="moModalXoaDuLieu()" class="nm-item nm-danger hidden"><span class="nm-w"><span class="nm-t">🗑️ Xóa DL</span><small>Xóa theo lô — cẩn thận</small></span></button></div></div><div class="nm-g" data-nm="cu_tru"><button type="button" class="nm-top nm-gb" onclick="nmMo('cu_tru',event)" aria-haspopup="true" aria-expanded="false"><span class="nm-ic">🏠</span><span>Cư trú</span><span class="nm-dot hidden"></span><span class="nm-car">▾</span></button><div class="nm-panel hidden" role="menu"><button id="btnRaSoatQuaHan" onclick="moModalRaSoatQuaHan()" class="nm-item hidden"><span class="nm-w"><span class="nm-t">⏰ Tạm Trú Quá Hạn</span><small>Hộ tạm trú đã quá hạn cần xử lý</small></span></button><button onclick="moModalNhacHanTamTru()" class="nm-item"><span class="nm-w"><span class="nm-t">🏠 Nhắc Hạn Tạm Trú</span><small>Hộ sắp hết hạn tạm trú</small></span><span id="badgeSoTamTruSapHet" class="hidden absolute -top-1.5 -right-1.5 bg-red-600 text-white text-[9px] font-bold rounded-full w-4 h-4 flex items-center justify-center">0</span></button><button onclick="moModalNhacCCCD()" class="nm-item"><span class="nm-w"><span class="nm-t">🔔 Nhắc Mốc CCCD</span><small>Người đến mốc đổi/cấp CCCD</small></span></button><button id="btnDeXuatXoa" onclick="moDeXuatXoa()" class="nm-item hidden" title="Chỉ gợi ý để xác minh, không tự xóa"><span class="nm-w"><span class="nm-t">🧾 Đề Xuất Xem Xét Xóa ĐK</span><small>Hộ, người có dấu hiệu cần xác minh</small></span></button><button id="btnSoXoaDK" onclick="moSoXoaDK()" class="nm-item hidden" title="Sổ theo dõi hồ sơ xóa đăng ký thường trú: nhắc hạn 07 ngày, soạn biên bản, thông báo"><span class="nm-w"><span class="nm-t">📒 Sổ Hồ Sơ Xóa ĐKTT</span><small>Theo dõi hồ sơ, nhắc hạn, soạn văn bản</small></span><span id="badgeSoXoaDK" class="hidden absolute -top-1.5 -right-1.5 bg-red-600 text-white text-[9px] font-bold rounded-full w-4 h-4 flex items-center justify-center">0</span></button><button onclick="icsMo()" class="nm-item"><span class="nm-w"><span class="nm-t">📅 Xuất Lịch Nhắc Việc</span><small>File .ics cho lịch điện thoại</small></span></button><button id="btnKhaiBaoTamVang" onclick="moModalKhaiBaoTamVang()" class="nm-item hidden"><span class="nm-w"><span class="nm-t">📋 Khai Báo Tạm Vắng</span><small>Lập, theo dõi khai báo tạm vắng</small></span></button><button onclick="ttMoSo()" class="nm-item" title="Mỗi hồ sơ một dòng: tiếp nhận, hạn giải quyết, in CT04/CT12/CT08/CT06, tự cộng vào CT13"><span class="nm-w"><span class="nm-t">📑 Sổ Thủ Tục Cư Trú</span><small>Tiếp nhận, nhắc hạn, in CT04 → CT12 → CT08</small></span><span id="badgeTTHan" class="hidden absolute -top-1.5 -right-1.5 bg-red-600 text-white text-[9px] font-bold rounded-full w-4 h-4 flex items-center justify-center">0</span></button><button onclick="ctMo('CT01')" class="nm-item"><span class="nm-w"><span class="nm-t">📝 Biểu Mẫu Cư Trú CT01–CT14</span><small>Đúng mẫu TT 116/2026 — tự điền từ dữ liệu</small></span></button><button onclick="rsMo()" class="nm-item" title="Tạm trú sắp/đã hết hạn, vắng mặt 12 tháng, diện phải khai báo tạm vắng, lưu trú quá 30 ngày"><span class="nm-w"><span class="nm-t">⚖️ Rà Soát Cư Trú Theo Luật</span><small>Gia hạn, xóa tạm trú, vắng mặt, tạm vắng, lưu trú</small></span></button><button onclick="stMo()" class="nm-item" title="Điều kiện, thời hạn, hồ sơ theo Luật Cư trú — kèm nút mở mẫu CT và ghi vào Sổ thủ tục"><span class="nm-w"><span class="nm-t">📖 Sổ Tay Tra Cứu Nhanh</span><small>Gõ “gia hạn”, “tạm vắng”… ra điều luật, thời hạn, mẫu</small></span></button><button onclick="kvMo('TH')" class="nm-item" title="Mỗi khu vực/Ô một dòng — cho tổ trưởng, chỉ huy"><span class="nm-w"><span class="nm-t">📊 Tổng Hợp Địa Bàn Theo Khu Vực</span><small>Hộ, nhân khẩu, tạm trú, đối tượng, kiểm tra, sự vụ, thủ tục</small></span></button><button id="btnSoCT15" onclick="moModalSoCT15()" class="nm-item hidden"><span class="nm-w"><span class="nm-t">📚 Sổ Giao Nhận Hồ Sơ</span><small>Lịch sử biểu mẫu đã xuất, giao cho công dân</small></span></button><button onclick="moModalNguonNVQS()" class="nm-item" title="Danh sách nam trong độ tuổi thực hiện NVQS/NVCA"><span class="nm-w"><span class="nm-t">🎖️ Nguồn NVQS/NVCA</span><small>Nam trong độ tuổi nghĩa vụ quân sự, CAND</small></span></button></div></div><div class="nm-g" data-nm="dia_ban"><button type="button" class="nm-top nm-gb" onclick="nmMo('dia_ban',event)" aria-haspopup="true" aria-expanded="false"><span class="nm-ic">🛡️</span><span>Địa bàn & đối tượng</span><span class="nm-dot hidden"></span><span class="nm-car">▾</span></button><div class="nm-panel hidden" role="menu"><button onclick="moModalDoiTuong()" class="nm-item"><span class="nm-w"><span class="nm-t">🗂️ Quản Lý Đối Tượng (KV3)</span><small>Hồ sơ, nhắc hạn, theo dõi đối tượng</small></span></button><button onclick="moModalCoSo()" class="nm-item" title="Hồ sơ cơ sở lưu trú, kinh doanh có điều kiện ANTT, thờ tự... kèm nhắc hạn giấy phép và kiểm tra"><span class="nm-w"><span class="nm-t">🏪 Cơ Sở Địa Bàn</span><small>Cơ sở kinh doanh, giấy phép, hạn kiểm tra</small></span><span id="badgeCoSoCanXuLy" class="hidden absolute -top-1.5 -right-1.5 bg-red-600 text-white text-[9px] font-bold rounded-full w-4 h-4 flex items-center justify-center">0</span></button><button onclick="kvMo('TUYEN')" class="nm-item" title="Danh mục tuyến của khu vực/Ô, tổng hợp hộ – nhân khẩu theo tuyến, phiếu đi địa bàn, KV2 tách theo tuyến"><span class="nm-w"><span class="nm-t">🛣️ Tuyến & Phiếu Đi Địa Bàn</span><small>Danh mục tuyến, tổng hợp theo tuyến, KV2 theo tuyến</small></span></button><button onclick="kvMo('TBDC')" class="nm-item" title="Công văn phối hợp gửi Công an các địa phương khi đối tượng đi khỏi nơi cư trú"><span class="nm-w"><span class="nm-t">📨 Thông Báo Đối Tượng Di Chuyển</span><small>Đối tượng vắng mặt tại địa phương — tự điền từ KV3</small></span></button><button onclick="moModalNhatKyDiaBan()" class="nm-item"><span class="nm-w"><span class="nm-t">📋 Nhật Ký Địa Bàn</span><small>Sự vụ, tình hình ghi nhận hằng ngày</small></span></button><button onclick="moModalLichKiemTraDinhKy()" class="nm-item"><span class="nm-w"><span class="nm-t">🗓️ Lịch Kiểm Tra Định Kỳ</span><small>Lịch kiểm tra, nhắc đến hạn</small></span></button><button id="btnBanGiao" onclick="moModalBanGiao()" class="nm-item hidden"><span class="nm-w"><span class="nm-t">🔄 Bàn Giao Địa Bàn</span><small>Chuyển giao địa bàn khi đổi cán bộ</small></span></button></div></div><div class="nm-g" data-nm="bao_cao"><button type="button" class="nm-top nm-gb" onclick="nmMo('bao_cao',event)" aria-haspopup="true" aria-expanded="false"><span class="nm-ic">📄</span><span>Báo cáo</span><span class="nm-dot hidden"></span><span class="nm-car">▾</span></button><div class="nm-panel hidden" role="menu"><button onclick="moModalBaoCaoVanBan()" class="nm-item" title="Tự điền số liệu vào văn bản báo cáo tuần/tháng/quý để tải về Word"><span class="nm-w"><span class="nm-t">📝 Soạn Báo Cáo (Word)</span><small>Xuất báo cáo công tác, hỗ trợ ký số / PDF</small></span></button><button onclick="kvMo('CT13')" class="nm-item"><span class="nm-w"><span class="nm-t">📊 Thống Kê Cư Trú CT13</span><small>Đúng mẫu TT 116/2026 — Word, Excel, In; đi kèm KV8</small></span></button><button onclick="moModalChonKyBaoCao()" class="nm-item"><span class="nm-w"><span class="nm-t">📈 Báo Cáo Thống Kê</span><small>Số liệu theo kỳ báo cáo</small></span></button><button onclick="kvMo('KV1')" class="nm-item"><span class="nm-w"><span class="nm-t">📚 Sổ &amp; Biểu Mẫu CSKV (KV1–KV10)</span><small>Đúng mẫu TT 24/2022, sửa đổi bởi TT 89/2025 — Word, Excel, In</small></span></button><button onclick="kvMo('KV1')" class="nm-item"><span class="nm-w"><span class="nm-t">📋 Sổ Kiểm Tra Cư Trú (KV1)</span><small>Hộ đã kiểm tra trong kỳ, nhân khẩu có thay đổi</small></span></button><button onclick="kvMo('KV2')" class="nm-item"><span class="nm-w"><span class="nm-t">📊 Danh Sách Hộ, Nhân Khẩu (KV2)</span><small>Bìa, cán bộ quản lý, mục lục, mỗi hộ một trang</small></span></button></div></div><div class="nm-g" data-nm="he_thong"><button type="button" class="nm-top nm-gb" onclick="nmMo('he_thong',event)" aria-haspopup="true" aria-expanded="false"><span class="nm-ic">⚙️</span><span>Hệ thống</span><span class="nm-dot hidden"></span><span class="nm-car">▾</span></button><div class="nm-panel hidden" role="menu"><button onclick="sbMoModal()" class="nm-item" title="Sao lưu / khôi phục dữ liệu, tự đăng xuất, phiên bản"><span class="nm-w"><span class="nm-t">🛡️ Sao Lưu &amp; Bảo Mật</span><small>Sao lưu mã hóa, khôi phục, tự đăng xuất</small></span></button><button id="btnSaoLuu" onclick="xuatSaoLuuJSON()" class="nm-item"><span class="nm-w"><span class="nm-t">💾 Sao lưu nhanh (cũ)</span><small>Xuất JSON dạng cũ — nên dùng mục trên</small></span></button><label id="btnPhucHoi" class="nm-item"><span class="nm-w"><span class="nm-t">⬆️ Khôi phục (cũ)</span><small>Nhập lại file JSON dạng cũ</small></span></label><button onclick="moModalNhatKy()" class="nm-item"><span class="nm-w"><span class="nm-t">📜 Nhật Ký</span><small>Ai làm gì, lúc nào</small></span></button><button id="btnBatThongBao" onclick="xinPhepThongBao()" class="nm-item"><span class="nm-w"><span class="nm-t">🔔 Bật Thông Báo</span><small>Nhận nhắc việc trên thiết bị này</small></span></button><button id="btnCheDoNgoaiTroi" onclick="doiCheDoNgoaiTroi()" class="nm-item" title="Tăng độ sáng/tương phản màn hình — dễ đọc hơn khi làm việc ngoài trời nắng gắt"><span class="nm-w"><span class="nm-t">☀️ Chế Độ Ngoài Trời</span><small>Tăng tương phản khi dùng ngoài nắng</small></span></button><button id="btnXuatCheSo" onclick="doiXuatCheSo()" class="nm-item" title="Khi gửi file ra ngoài đơn vị nên để che số"><span class="nm-w"><span class="nm-t">🙈 Xuất file: ĐANG che số</span><small>Bấm để chuyển sang xuất đầy đủ CCCD/HSCT</small></span></button><button onclick="moModalDoiMatKhau()" class="nm-item"><span class="nm-w"><span class="nm-t">🔑 Đổi Mật Khẩu</span><small>Đổi mật khẩu đăng nhập</small></span></button></div></div><span class="nm-sep"></span><button onclick="dangXuat()" class="nm-top nm-out">🔒 Thoát</button></div>
         </header>
 
         <section id="uiKpi" aria-label="Số liệu chính"></section>
@@ -6251,6 +6251,8 @@ button.dt-chip{cursor:pointer}
                     if (!khDc.ds.length) { event.target.value = ""; return alert('Sau khi đối chiếu không còn hộ nào để nhập.'); }
                     danhSachMoi = khDc.ds;
                     try { ghiNhatKy('Đối chiếu trùng khi nhập Excel', dcTomTat(khDc) + ` | người ở hộ khác: ${khDc.B.length}, khác thông tin: ${khDc.C.length}, nghi trùng: ${khDc.D.length}`); } catch (e) { }
+                    // BIẾN ĐỘNG so với dữ liệu đang có (người mới, gia hạn tạm trú, hộ không còn trong file) — cán bộ chọn ghi vào Sổ thủ tục/biến động
+                    let bdChon = null; try { if (typeof window.bdDoiChieu === 'function') bdChon = await window.bdDoiChieu(danhSachMoi, khDc, file.name); } catch (e) { bdChon = null; }
                     let ketQuaLuu = { soHoCapNhat: 0, soHoTaoMoi: danhSachMoi.length };
                     if (CHE_DO_FIREBASE) {
                         ketQuaLuu = await luuDanhSachMoiLenFirestore(danhSachMoi, khDc); // onSnapshot sẽ tự cập nhật giao diện
@@ -6286,6 +6288,7 @@ button.dt-chip{cursor:pointer}
                         phanTichDuLieuPhanCap();
                         capNhatGiaoDienSauKhiTai();
                     }
+                    if (bdChon) { try { const m = await window.bdApDung(bdChon); if (!CHE_DO_FIREBASE && bdChon.vang && bdChon.vang.length) localStorage.setItem("danhSachHoGiaDinhCacheGIS_V5", JSON.stringify(danhSachHoGiaDinh)); if (m) setTimeout(() => alert('📊 BIẾN ĐỘNG' + m), 300); } catch (e) { } }
                     let ghiChuKV = khuVucTuTenFile
                         ? `\n📍 Đã tự nhận diện "${khuVucTuTenFile}" từ tên file, áp dụng cho các hộ chưa ghi rõ khu vực trong địa chỉ.`
                         : `\nℹ️ Không nhận diện được khu vực từ tên file (VD nên đặt tên: "Thuong_tru_khu_vuc_7_Tan_An.xlsx") — các hộ chưa ghi khu vực sẽ mặc định "Khu Vực 1", anh/chị nên kiểm tra lại.`;
@@ -8679,8 +8682,9 @@ button.dt-chip{cursor:pointer}
                 let tvKq = final;
                 if (dich) {
                     const conLai = (dich.thanhVien || []).filter(tv => !daKhop.has(tv));
-                    conLai.forEach(tv => kq.V.push({ ho: dich.chuHo || '', ten: tv.hoTen || '', so: cheSoRaw(tv.cccd || tv.ngaySinh || ''), xuLy: cs.V === 'giu' ? 'Giữ lại trong hộ' : 'Bỏ khỏi hộ' }));
+                    conLai.forEach(tv => kq.V.push({ ho: dich.chuHo || '', ten: tv.hoTen || '', so: cheSoRaw(tv.cccd || tv.ngaySinh || ''), xuLy: cs.V === 'giu' ? 'Giữ lại trong hộ' : cs.V === 'bd' ? 'Giữ, ghi biến động Đã xóa khẩu' : 'Bỏ khỏi hộ' }));
                     if (cs.V === 'giu') tvKq = final.concat(conLai);
+                    if (cs.V === 'bd') { const hn = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10); tvKq = final.concat(conLai.map(tv => (!tv.trangThaiBienDong || tv.trangThaiBienDong === 'Đang cư trú') ? Object.assign({}, tv, { trangThaiBienDong: 'Đã xóa khẩu', ngayBienDong: hn, ghiChuBienDong: 'Không có trong file nhập ngày ' + hn.split('-').reverse().join('/') }) : tv)); }
                 }
                 let hsFinal = H.hsct || '', hsCu = dich ? dich.hsct || '' : '';
                 if (dich) { if (dcHsctTam(dcHsct(hsFinal)) && hsCu) hsFinal = hsCu; else if (hsCu && dcHsct(hsCu) !== dcHsct(hsFinal) && dcHsctTam(dcHsct(hsCu))) kq.hsctMoi.push({ ho: H.chuHo || '', ghiChu: 'Cập nhật HSCT chính thức thay cho mã tạm' }); }
@@ -8719,7 +8723,7 @@ button.dt-chip{cursor:pointer}
                         `<div class="mt-3 p-2 rounded" style="background:#1f2937;font-size:12px"><b>Cách xử lý:</b>` +
                         (kq.B.length ? `<div class="mt-1"><span class="text-amber-300">Người đã ở hộ khác:</span>${rd('B', 'giu', 'Giữ ở hộ cũ, bỏ qua dòng trong file (an toàn, khuyến nghị)')}${rd('B', 'chuyen', 'Chuyển người sang hộ trong file (gỡ khỏi hộ cũ)')}${rd('B', 'trung', 'Cho phép có mặt ở cả hai hộ (không khuyến nghị)')}</div>` : '') +
                         (kq.C.length ? `<div class="mt-1"><span class="text-rose-300">Cùng CCCD khác thông tin:</span>${rd('C', 'giu', 'Giữ thông tin cũ trong phần mềm')}${rd('C', 'ghide', 'Ghi đè theo file')}</div>` : '') +
-                        (kq.V.length || cs.V === 'bo' ? `<div class="mt-1"><span>Người không có trong file:</span>${rd('V', 'giu', 'Giữ lại trong hộ (không mất dữ liệu, khuyến nghị)')}${rd('V', 'bo', 'Bỏ khỏi hộ (file là danh sách đầy đủ của các hộ này)')}</div>` : '') +
+                        (kq.V.length || cs.V === 'bo' ? `<div class="mt-1"><span>Người không có trong file:</span>${rd('V', 'giu', 'Giữ lại trong hộ (không mất dữ liệu, khuyến nghị)')}${rd('V', 'bd', 'Giữ trong hộ nhưng ghi biến động “Đã xóa khẩu” ngày hôm nay (file là danh sách đầy đủ; CT13 tự cộng, vẫn giữ lịch sử)')}${rd('V', 'bo', 'Bỏ khỏi hộ (file là danh sách đầy đủ của các hộ này)')}</div>` : '') +
                         `</div></div><div style="padding:10px 16px;border-top:1px solid #374151;display:flex;gap:8px;flex-wrap:wrap"><button onclick="dcTaiExcel()" style="background:#374151;border-radius:8px;padding:6px 12px">📥 Tải danh sách cảnh báo</button><span style="flex:1"></span><button onclick="dcHuy()" style="background:#4b5563;border-radius:8px;padding:6px 14px">Hủy, không nhập</button><button onclick="dcTiep()" style="background:#047857;border-radius:8px;padding:6px 14px;font-weight:bold">Tiến hành nhập</button></div></div>`;
                 };
                 window.dcDoi = (k, v) => { cs[k] = v; ve(); }; window._dcLoiChuHo = kq.CH; window.dcVeLai = () => ve();
@@ -15216,7 +15220,7 @@ ${kySo ? '' : `<p style="font-size:10pt;color:#555;margin-top:12pt"><i>Dự th�
         //  - File sao lưu có mã kiểm tra SHA-256 (phát hiện file hỏng/sửa nhầm) và có thể đặt mật khẩu (AES-GCM) vì chứa CCCD.
         //  - Khôi phục: chỉ Admin; mặc định chỉ THÊM bản ghi chưa có, ghi đè phải gõ xác nhận.
         // ======================================================================================================
-        const PHIEN_BAN_APP = '2026.12.16';
+        const PHIEN_BAN_APP = '2026.12.17';
         const SB_NHOM = [
             { k: 'households', nhan: 'Hộ gia đình & nhân khẩu', lay: () => layDuLieuTrongPhamViDuocGiao() },
             { k: 'doi_tuong_quan_ly', nhan: 'Đối tượng quản lý (KV3)', lay: () => anDoiTuongTrongPham() },
@@ -18136,43 +18140,57 @@ table, td { font-family: "Times New Roman", serif; }
 
     // ===================== THÔNG BÁO PHỐI HỢP TRAO ĐỔI THÔNG TIN ĐỐI TƯỢNG DI CHUYỂN (công văn NĐ 30/2020) =====================
     const TBDC_CC = {
-        'ma túy': 'Thực hiện Hướng dẫn số 26/HD-C04, ngày 29/4/2025 của Bộ Công an về công tác rà soát, quản lý, phát hiện và xử lý người sử dụng trái phép chất ma túy, người nghiện ma túy, người bị quản lý sau cai nghiện; đối tượng mua, bán trái phép chất ma túy và điểm tổ chức, chứa chấp sử dụng trái phép chất ma túy.',
-        '': 'Thực hiện quy định về công tác quản lý đối tượng trên địa bàn cơ sở.'
+        'ma túy': 'Thực hiện Hướng dẫn số 26/HD-BCA-C04 ngày 29/4/2025 của Bộ Công an về công tác rà soát, phát hiện, quản lý người sử dụng trái phép chất ma túy, người bị quản lý sau cai, đối tượng mua bán, tàng trữ trái phép chất ma túy và điểm tổ chức, chứa chấp sử dụng trái phép chất ma túy; Nghị định số 163/2026/NĐ-CP ngày 15/5/2026 của Chính phủ quy định chi tiết và hướng dẫn thi hành một số điều của Luật Phòng, chống ma túy; Hướng dẫn số 1157/HD-C06 ngày 30/6/2026 của C06 về thực hiện công tác quản lý cư trú theo chức năng của Cảnh sát khu vực.',
+        '': 'Thực hiện Hướng dẫn số 1157/HD-C06 ngày 30/6/2026 của C06 về thực hiện công tác quản lý cư trú theo chức năng của Cảnh sát khu vực và quy định về công tác quản lý đối tượng trên địa bàn cơ sở.'
     };
     const tbdcLaMaTuy = d => /ma t[uú]y|nghi[eệ]n|cai nghi[eệ]n|s[uử] d[uụ]ng tr[aá]i ph[eé]p/i.test(T(d.dienDoiTuong) + ' ' + T(d.dienChiTiet));
+    // "thành phố Cần Thơ" (đúng chính tả trong câu) từ "THÀNH PHỐ CẦN THƠ" / "Thành phố Cần Thơ"
+    const tbdcTenTinh = c => { if (!c.tinh) return ''; const w = c.tinh.toLowerCase().split(/\s+/); return w.map((x, i) => /^(thành|phố|tỉnh)$/.test(x) && i < 2 ? x : x.charAt(0).toUpperCase() + x.slice(1)).join(' '); };
+    // Thông báo (tên loại văn bản + trích yếu) theo Nghị định 30/2020/NĐ-CP — bố cục theo Thông báo số 50/TB-CAX của Công an xã Đại Ngãi
     function tbdcHtml(c) {
         const v = c.v, ch = c.ch, dt = kvDoiTuongChon(c), nk = kvNhanKhauChon(c), d = dt || nk || {};
         const caX = c.xa ? 'CÔNG AN ' + c.xa.toUpperCase() : 'CÔNG AN .........................', caT = c.tinh ? 'CÔNG AN ' + c.tinh.toUpperCase() : 'CÔNG AN .........................';
-        const tenCA = ctTenCQ(c) || 'Công an ..........';
+        const tenCA = ctTenCQ(c) || 'Công an ..........', tinh = tbdcTenTinh(c), tenDu = tenCA + (tinh ? ', ' + tinh : '');
+        const CH = '..............................', FS = 13;
         let h = '';
+        // Phần đầu: cơ quan ban hành | Quốc hiệu, tiêu ngữ; số, ký hiệu | địa danh, ngày tháng
         h += kvTab([{ w: 7.0, a: 'c', h: `<span style="font-size:12pt">${E(caT)}</span>` }, { w: 9.4, a: 'c', h: '<b style="font-size:12pt">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</b>' }], { m: '0 -0.4cm 0 -0.4cm' });
         h += kvTab([{ w: 7.0, a: 'c', h: `<b style="font-size:12pt"><u>${E(caX)}</u></b>` }, { w: 9.4, a: 'c', h: '<b style="font-size:13pt"><u>Độc lập - Tự do - Hạnh phúc</u></b>' }], { m: '0 -0.4cm 0 -0.4cm' });
-        h += kvTab([{ w: 7.0, a: 'c', h: `Số: ${T(v.so) ? E(v.so) : '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'}/${E(v.kyHieu || 'CAP')}` }, { w: 9.4, a: 'c', h: '<i>' + (v.ngay ? kvNgayDong(c, v.ngay) : E(ch.diaDanh || '') + ', ngày&nbsp;&nbsp;&nbsp;&nbsp;tháng&nbsp;&nbsp;&nbsp;&nbsp;năm ' + new Date().getFullYear()) + '</i>' }], { m: '6pt -0.4cm 0 -0.4cm', fs: 13 });
-        h += kvTab([{ w: 7.0, a: 'c', h: '<span style="font-size:12pt">V/v phối hợp trao đổi thông tin</span>' }], { m: '2pt 0 0 -0.4cm' }) + kvTab([{ w: 7.0, a: 'c', h: '<span style="font-size:12pt">đối tượng di chuyển</span>' }], { m: '0 0 10pt -0.4cm' });
+        h += kvTab([{ w: 7.0, a: 'c', h: `<span style="font-size:13pt">Số: ${T(v.so) ? E(v.so) : '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'}/${E(v.kyHieu || 'TB-CAP')}</span>` }, { w: 9.4, a: 'c', h: '<i style="font-size:13pt">' + (v.ngay ? kvNgayDong(c, v.ngay) : E(ch.diaDanh || '') + ', ngày&nbsp;&nbsp;&nbsp;&nbsp;tháng&nbsp;&nbsp;&nbsp;&nbsp;năm ' + new Date().getFullYear()) + '</i>' }], { m: '6pt -0.4cm 0 -0.4cm' });
+        // Tên loại văn bản và trích yếu nội dung (chữ in hoa / in thường, đứng, đậm, căn giữa; đường kẻ ngang dưới trích yếu)
+        h += kvGiua('<b>THÔNG BÁO</b>', { m: '12pt 0 0 0', fs: 14 });
+        h += kvGiua('<b>' + E(T(v.trichYeu) || 'Về việc phối hợp trao đổi thông tin đối tượng di chuyển') + '</b>', { m: '0', fs: 14 });
+        h += kvGiua('<u>' + '&nbsp;'.repeat(36) + '</u>', { m: '0 0 6pt 0', fs: 8 });
         const kg = String(v.kinhGui || '').split(/\n+/).map(T).filter(Boolean);
-        h += kvP('Kính gửi: ' + E(kg[0] || ''), { a: 'center', m: '0 0 ' + (kg.length > 1 ? '0' : '10pt') + ' 0', fs: 14 }) + kg.slice(1).map((x, i, a) => kvP(E(x), { m: '0 0 ' + (i === a.length - 1 ? '10pt' : '0') + ' 4.2cm', fs: 14 })).join('');
-        const doan = x => kvP(E(x), { a: 'justify', ti: '1.27cm', m: '0 0 6pt 0', fs: 14 });
-        String(v.canCu || '').split(/\n+/).map(T).filter(Boolean).forEach(x => { h += doan(x); });
-        h += doan(`Hiện nay, ${tenCA} đang rà soát, quản lý ${T(v.loaiQL) || 'đối tượng có liên quan đến ma túy'}. Thông tin cơ bản về đối tượng như sau:`);
-        const ns = d.sinhNgay || d.ngaySinh, nc = d.ngayCap;
-        const dong = x => kvP(x, { a: 'justify', ti: '1.27cm', m: '0 0 2pt 0', fs: 14 });
-        h += dong(`- Họ tên: <b>${E(T(d.hoTen).toUpperCase()) || '..........................................'}</b>, giới tính: ${E(d.gioiTinh) || '..........'}`);
-        h += dong('- Sinh ngày: ' + (ns ? E(kvNgay(ns)) : '................................'));
-        h += dong('- CCCD/thẻ căn cước: ' + (T(d.soDinhDanh) ? E(ctSo(d.soDinhDanh)) : '................................') + ', ngày cấp: ' + (nc ? E(kvNgay(nc)) : '....................'));
-        h += dong('- ĐKTT: ' + (E(d.noiThuongTru) || '..............................................................'));
-        h += dong('- Nơi ở hiện nay: ' + E(T(v.noiOHienNay) || 'Không rõ'));
-        h += dong('- Họ tên cha: ' + (E(d.hoTenCha) || '....................................'));
-        h += dong('- Họ tên mẹ: ' + (E(d.hoTenMe) || '....................................'));
-        h += doan(T(v.tinhHinh) || `Hiện tại đối tượng trên đã đi khỏi địa phương nơi cư trú${T(v.tuNgayVang) ? ' từ ngày ' + kvNgay(v.tuNgayVang) : ''}, ${tenCA} đã tiến hành triển khai thực hiện các biện pháp nghiệp vụ xác minh tuy nhiên chưa xác định được nơi ở hiện tại, nơi đến của đối tượng, đang làm gì, ở đâu.`);
-        const lh = [T(ch.canBoTen) ? 'qua đồng chí ' + T(ch.canBoTen) : '', T(v.chucDanhLH || 'Cán bộ CSKV phụ trách địa bàn'), T(ch.sdtCB) ? 'SĐT: ' + T(ch.sdtCB) : ''].filter(Boolean).join(', ').replace(', SĐT', '. SĐT');
-        h += doan(`Căn cứ theo quy định về công tác quản lý đối tượng, ${tenCA} thông báo đến Công an các địa phương cấp xã, phường, đặc khu, đồn KCN trên toàn quốc biết để phối hợp rà soát, nắm kịp thời trao đổi thông tin nghiệp vụ khi có vấn đề phát sinh liên quan đến đối tượng. Chi tiết vui lòng liên hệ: ${tenCA}${lh ? ' (' + lh + ')' : ''} để phối hợp quản lý theo quy định./.`);
+        if (kg.length) h += kvP('Kính gửi: ' + E(kg[0]), { a: 'center', m: '0 0 ' + (kg.length > 1 ? '0' : '10pt') + ' 0', fs: FS }) + kg.slice(1).map((x, i, a) => kvP(E(x), { m: '0 0 ' + (i === a.length - 1 ? '10pt' : '0') + ' 4.2cm', fs: FS })).join('');
+        const doan = x => kvP(x, { a: 'justify', ti: '1.27cm', m: '0 0 3pt 0', fs: FS });
+        const dong = x => kvP(x, { a: 'justify', ti: '1.27cm', m: '0 0 0 0', fs: FS });
+        String(v.canCu || '').split(/\n+/).map(T).filter(Boolean).forEach(x => { h += doan(E(x)); });
+        h += doan(`- Hiện nay, ${E(tenDu)} đang quản lý ${E(T(v.loaiQL) || 'đối tượng')} có thông tin sau:`);
+        const ns = d.sinhNgay || d.ngaySinh, nc = d.ngayCap, g = x => T(x) ? E(T(x)) : CH;
+        const cham = s => /[.!?]$/.test(s) ? s : s + '.';
+        h += dong(`Họ và tên: ${T(d.hoTen) ? E(T(d.hoTen)) : CH}; Sinh ngày: ${ns ? E(kvNgay(ns)) : '....../....../........'}; Giới tính: ${T(d.gioiTinh) ? E(T(d.gioiTinh)) : '..........'}.`);
+        h += dong(`Quốc tịch: ${T(d.quocTich) ? E(T(d.quocTich)) : '..........'}; Dân tộc: ${T(d.danToc) ? E(T(d.danToc)) : '..........'}; Tôn giáo: ${T(d.tonGiao) ? E(T(d.tonGiao)) : '..........'}.`);
+        h += dong(`Số CCCD: ${T(d.soDinhDanh) ? E(ctSo(d.soDinhDanh)) : CH}, cấp ngày: ${nc ? E(kvNgay(nc)) : '....../....../........'}, nơi cấp: ${g(d.noiCap)}.`);
+        h += dong('Quê quán: ' + cham(g(d.queQuan)));
+        h += dong('Nơi đăng ký HKTT: ' + cham(g(d.noiThuongTru)));
+        if (v.ghiNoiO !== false && T(v.noiOHienNay)) h += dong('Nơi ở hiện nay: ' + cham(E(T(v.noiOHienNay))));
+        if (v.ghiChaMe) { h += dong('Họ tên cha: ' + cham(g(d.hoTenCha))); h += dong('Họ tên mẹ: ' + cham(g(d.hoTenMe))); }
+        const tuQL = T(v.tuNgayQL) || T(d.tuNgayQL);
+        h += kvP('Thời gian bắt đầu quản lý: ' + (tuQL ? 'ngày ' + E(kvNgay(tuQL)) : '....../....../........'), { a: 'justify', ti: '1.27cm', m: '0 0 3pt 0', fs: FS });
+        const ten = T(d.hoTen) || '..............................';
+        const lh = [T(ch.canBoTen) ? 'qua đồng chí ' + T(ch.canBoTen) : '', T(v.chucDanhLH), T(ch.sdtCB) ? 'SĐT: ' + T(ch.sdtCB) : ''].filter(Boolean).join(', ');
+        h += doan(E(T(v.tinhHinh) || `- Quá trình quản lý và thu thập tài liệu xác định, hiện nay ${ten} không có mặt tại địa phương và không rõ đi đâu, làm gì và cư trú ở địa điểm nào từ ngày ${T(v.tuNgayVang) ? kvNgay(v.tuNgayVang) : '....../....../........'} cho đến nay.`)
+            + ` Để đảm bảo công tác quản lý đối tượng kịp thời và đúng quy định, ${E(tenDu)} thông báo đến ${E(kg[0] ? kg[0].replace(/\.$/, '') : 'Công an các xã, phường, đặc khu, đồn KCN trên toàn quốc')} biết, phối hợp và kịp thời trao đổi thông tin khi có vấn đề liên quan đến đối tượng trên. Nếu có thông tin về đối tượng, vui lòng liên hệ ${E(tenCA)}${lh ? ' (' + E(lh) + ')' : ''} để phối hợp quản lý theo quy định.`);
+        h += doan(E(T(v.deNghi) || `Kính đề nghị ${kg[0] ? kg[0].replace(/\.$/, '') : 'Công an các xã, phường, đặc khu, đồn KCN trên toàn quốc'} quan tâm, phối hợp./.`));
+        // Nơi nhận (trái) | quyền hạn, chức vụ người ký, chữ ký, cấp bậc + họ tên (phải)
         const nn = String(v.noiNhan || '').split(/\n+/).map(T).filter(Boolean), K = String(v.chucDanhKy || '').split(/\n+/).map(T).filter(Boolean);
         const L = ['<b><i style="font-size:12pt">Nơi nhận:</i></b>'].concat(nn.map(x => `<span style="font-size:11pt">${E(x)}</span>`));
-        const R = K.map(x => `<b style="font-size:13pt">${E(x)}</b>`); while (R.length < 2) R.push('');
+        const R = K.map(x => `<b style="font-size:14pt">${E(x)}</b>`); while (R.length < 1) R.push('');
         const n = Math.max(L.length, R.length + 5);
         for (let i = 0; i < n + 1; i++) {
-            const r = i < R.length ? R[i] : (i === n ? (T(v.nguoiKy) ? `<b style="font-size:13pt">${E(v.nguoiKy)}</b>` : '') : '');
-            h += kvTab([{ w: 7.2, h: L[i] || '' }, { w: 8.8, a: 'c', h: r }], { m: i === 0 ? '10pt 0 0 0' : '0', kn: i < n, lh: '14pt' });
+            const r = i < R.length ? R[i] : (i === n ? (T(v.nguoiKy) ? `<b style="font-size:14pt">${E(v.nguoiKy)}</b>` : '') : '');
+            h += kvTab([{ w: 7.2, h: L[i] || '' }, { w: 8.8, a: 'c', h: r }], { m: i === 0 ? '6pt 0 0 0' : '0', kn: i < n, lh: '13pt' });
         }
         return h;
     }
@@ -18219,13 +18237,16 @@ table, td { font-family: "Times New Roman", serif; }
         ky('CT14', 'Phiếu thông báo lưu trú', ct14Html, CT_CA.concat([NK_F, F.area('daiDien', '(3) Đại diện (tên cơ sở khám chữa bệnh, cơ sở lưu trú, phương tiện…)', () => ''), F.txt('diaChiLT', '(4) Địa chỉ lưu trú mặc định', () => '', true),
             F.area('dsLuuTru', 'II. Người lưu trú — mỗi dòng: Họ tên; ngày sinh; giới tính; số ĐDCN/hộ chiếu; địa chỉ lưu trú; thời gian lưu trú; lý do', () => '', 'Nguyễn Văn A; 01/01/1990; Nam; 092090000000; ; 29/11–01/12/2026; Thăm người thân', 4), CT_CT]),
             'Mẫu CT14 — Thông tư 116/2026/TT-BCA (trang 40). Người lưu trú quá 30 ngày phải đăng ký tạm trú (khoản 1 Điều 27 Luật Cư trú) — xem “Rà soát cư trú theo Luật”.');
-        ky('TBDC', 'Thông báo phối hợp — đối tượng đi khỏi địa phương', tbdcHtml, CT_CA.concat([F.txt('so', 'Số', () => ''), F.txt('kyHieu', 'Ký hiệu', ch => T(ch.maCa) || 'CAP'), F.date('ngay', 'Ngày ký (để trống = để chấm)', () => ''),
+        ky('TBDC', 'Thông báo phối hợp — đối tượng đi khỏi địa phương', tbdcHtml, CT_CA.concat([F.txt('so', 'Số', () => ''), F.txt('kyHieu', 'Ký hiệu (TB-…)', ch => 'TB-' + (T(ch.maCa) || 'CAP')), F.date('ngay', 'Ngày ký (để trống = để chấm)', () => ''),
             F.sel('doiTuongId', 'Đối tượng — chọn từ hồ sơ KV3', DT_OPTS, () => ''), F.dl('nhanKhau', 'hoặc chọn nhân khẩu trong địa bàn', kvDsNKOpts, 'Gõ họ tên…'),
-            F.area('kinhGui', 'Kính gửi (mỗi dòng một nơi)', () => 'Công an các xã, phường, đặc khu, đồn KCN trên toàn quốc.', '', 2), F.area('canCu', 'Đoạn căn cứ (tự đổi theo diện đối tượng — sửa được)', () => TBDC_CC['ma túy'], '', 3),
-            F.txt('loaiQL', 'Đang rà soát, quản lý …', () => 'đối tượng có liên quan đến ma túy', true), F.date('tuNgayVang', 'Đi khỏi địa phương từ ngày (nếu biết)', () => ''), F.txt('noiOHienNay', 'Nơi ở hiện nay', () => 'Không rõ', true), F.area('tinhHinh', 'Đoạn tình hình (để trống = câu chuẩn: đã xác minh nhưng chưa xác định được nơi đến)', () => ''),
-            F.txt('chucDanhLH', 'Chức danh người liên hệ', () => 'Cán bộ CSKV phụ trách địa bàn', true),
-            F.area('noiNhan', 'Nơi nhận (mỗi dòng)', ch => '- Như kính gửi;\n- BCH (' + (T(ch.maCa) || 'CAP') + ' ' + T(ch.diaDanh) + ');\n- Lưu: HS (CSKV).', '', 3), F.area('chucDanhKy', 'Chức danh người ký (mỗi dòng)', () => 'KT. TRƯỞNG CÔNG AN\nPHÓ TRƯỞNG CÔNG AN', '', 2), F.txt('nguoiKy', 'Họ tên người ký (in dưới chữ ký)', () => '')]),
-            'Công văn theo Nghị định 30/2020/NĐ-CP, đúng bố cục mẫu Thông báo di chuyển của đơn vị. Tự điền họ tên, giới tính, ngày sinh, CCCD + ngày cấp, ĐKTT, cha, mẹ từ hồ sơ KV3; người liên hệ và số điện thoại lấy từ “Thông tin cán bộ” của chính người lập (không có tên mặc định).',
+            F.txt('trichYeu', 'Trích yếu', () => 'Về việc phối hợp trao đổi thông tin đối tượng di chuyển', true),
+            F.area('kinhGui', 'Kính gửi (mỗi dòng một nơi)', () => 'Công an các xã, phường, đặc khu, đồn KCN trên toàn quốc.', '', 2), F.area('canCu', 'Đoạn căn cứ (tự đổi theo diện đối tượng — sửa được)', () => TBDC_CC['ma túy'], '', 4),
+            F.txt('loaiQL', 'Đang quản lý … (VD: người sử dụng trái phép chất ma túy)', () => 'người sử dụng trái phép chất ma túy', true), F.date('tuNgayQL', 'Thời gian bắt đầu quản lý (để trống = theo hồ sơ KV3)', () => ''),
+            F.date('tuNgayVang', 'Không có mặt tại địa phương từ ngày', () => ''), F.txt('noiOHienNay', 'Nơi ở hiện nay (để trống = không ghi dòng này)', () => '', true), F.chk('ghiChaMe', 'Ghi thêm họ tên cha, mẹ', () => false),
+            F.area('tinhHinh', 'Câu tình hình (để trống = câu chuẩn “Quá trình quản lý và thu thập tài liệu xác định…”)', () => ''),
+            F.txt('chucDanhLH', 'Chức danh người liên hệ', ch => 'Cán bộ tổ CSKV ' + (ctTenCQ({ xa: kvBoCongAn(ch.donVi) }) || ''), true), F.area('deNghi', 'Câu kết (để trống = “Kính đề nghị … quan tâm, phối hợp./.”)', () => ''),
+            F.area('noiNhan', 'Nơi nhận (mỗi dòng)', () => '- Như trên;\n- Đ/c Trưởng Công an (thay báo cáo);\n- Lưu: VT, Hồ sơ quản lý.', '', 3), F.area('chucDanhKy', 'Quyền hạn, chức vụ người ký (mỗi dòng; VD: TRƯỞNG CÔNG AN, hoặc KT. TRƯỞNG CÔNG AN / PHÓ TRƯỞNG CÔNG AN)', () => 'TRƯỞNG CÔNG AN', '', 2), F.txt('nguoiKy', 'Cấp bậc, họ tên người ký (VD: Thượng tá Nguyễn Văn A)', () => '')]),
+            'Thông báo theo Nghị định 30/2020/NĐ-CP (tên loại văn bản “THÔNG BÁO” + trích yếu; Kính gửi; nơi nhận; quyền hạn, chức vụ, cấp bậc, họ tên người ký), nội dung theo mẫu Thông báo phối hợp trao đổi thông tin đối tượng di chuyển. Tự điền họ tên, ngày sinh, giới tính, quốc tịch, dân tộc, tôn giáo, CCCD (ngày cấp, nơi cấp), quê quán, nơi ĐKTT, thời gian bắt đầu quản lý từ hồ sơ KV3 (ô trống lấy từ dữ liệu hộ); người liên hệ, số điện thoại lấy từ “Thông tin cán bộ” của người lập.',
             { co: 14, le: [2, 1.5, 2, 3], sauVe: () => { const s = document.getElementById('kvf_doiTuongId'); if (s) { s.addEventListener('change', window.tbdcDoiDien); window.tbdcDoiDien(); } } });
         DS.push({ id: 'SoTT', ten: '📑 Sổ thủ tục cư trú (theo dõi hồ sơ, nhắc hạn)', laNut: 'ttMoSo()' }, { id: 'RaSoat', ten: '⚖️ Rà soát cư trú theo Luật', laNut: 'rsMo()' });
     }
@@ -18254,7 +18275,7 @@ table, td { font-family: "Times New Roman", serif; }
         const d = (typeof danhSachDoiTuong !== 'undefined' ? danhSachDoiTuong : []).find(x => x.id === s.value); if (!d) return;
         const mt = tbdcLaMaTuy(d), cu = T(cc.value);
         if (!cu || cu === TBDC_CC['ma túy'] || cu === TBDC_CC['']) cc.value = mt ? TBDC_CC['ma túy'] : TBDC_CC[''];
-        if (lq && (!T(lq.value) || /^đối tượng/.test(T(lq.value)))) lq.value = mt ? 'đối tượng có liên quan đến ma túy' : 'đối tượng ' + (T(d.dienChiTiet) || T(d.dienDoiTuong) || '').toLowerCase();
+        if (lq && (!T(lq.value) || /^(đối tượng|người sử dụng trái phép chất ma túy)$/.test(T(lq.value)) || /^đối tượng /.test(T(lq.value)))) lq.value = mt ? 'người sử dụng trái phép chất ma túy' : 'đối tượng ' + (T(d.dienChiTiet) || T(d.dienDoiTuong) || '').toLowerCase();
     };
 
     // ===================== SỔ THỦ TỤC CƯ TRÚ (theo dõi từng hồ sơ: tiếp nhận → giải quyết → trả kết quả) =====================
@@ -19077,6 +19098,238 @@ table, td { font-family: "Times New Roman", serif; }
         const m = document.getElementById('dtbsModal'); if (m) m.remove();
     };
 
+    // ===================== BIẾN ĐỘNG KHI NHẬP LẠI FILE (v2026.12.17) =====================
+    // Sau bước "Đối chiếu trước khi nhập", so file mới với dữ liệu đang có để tự nhận ra:
+    //  (1) người MỚI có trong file (chưa có trong phần mềm); (2) người tạm trú được GIA HẠN (hạn mới muộn hơn);
+    //  (3) HỘ có trong phần mềm (cùng diện, cùng khu vực/Ô với file) nhưng KHÔNG còn trong file.
+    // Cán bộ chọn ghi gì: hồ sơ vào Sổ thủ tục cư trú (đã giải quyết → CT13 mục IV tự cộng), biến động "Đã xóa khẩu" cho hộ không còn.
+    const bdChuan = s => boDauTiengViet(T(s)).toLowerCase().replace(/\s+/g, ' ');
+    const bdSo = s => String(s || '').replace(/\D/g, '');
+    const bdNam = s => ((String(s || '').match(/(\d{4})/) || [])[1]) || '';
+    const bdKhoaNguoi = t => { const c = bdSo(t.cccd); return c.length >= 9 ? 'c' + c : 'n' + bdChuan(t.hoTen) + '|' + bdNam(t.ngaySinh); };
+    const bdConCT = t => !T(t.trangThaiBienDong) || T(t.trangThaiBienDong) === 'Đang cư trú';
+    function bdLap(dsMoi, khDc) {
+        const cu = (typeof danhSachHoGiaDinh !== 'undefined' ? danhSachHoGiaDinh : []);
+        const ixCu = new Map(); cu.forEach(ho => (ho.thanhVien || []).forEach(t => { const k = bdKhoaNguoi(t); if (!ixCu.has(k)) ixCu.set(k, { ho, t }); }));
+        const R = { moi: [], giaHan: [], vang: [], tong: 0 };
+        const dien = new Set(), kv = new Set(), daKhopHo = new Set();
+        dsMoi.forEach(H => {
+            dien.add(T(H.dienNghiepVu) || 'Thường trú'); kv.add((typeof layNhanKhuVucTuDiaChi === 'function' ? layNhanKhuVucTuDiaChi(H.diaChi, H.phuong) : '') || 'Khu Vực 1');
+            const dich = khDc && khDc.dich ? khDc.dich.get(H) : null; if (dich) daKhopHo.add(dich);
+            (H.thanhVien || []).forEach(t => {
+                R.tong++; const x = ixCu.get(bdKhoaNguoi(t));
+                if (x) { daKhopHo.add(x.ho);
+                    const d = T(H.dienNghiepVu); const hanMoi = T(t.denNgayTT) || (d === 'Tạm trú' ? T(H.ngayHetHan) : ''), hanCu = T(x.t.denNgayTT) || T(x.ho.ngayHetHan);
+                    if ((d === 'Tạm trú') && hanMoi && hanCu && hanMoi > hanCu) R.giaHan.push({ H, t, hanCu, hanMoi, chon: true });
+                } else R.moi.push({ H, t, dien: T(H.dienNghiepVu) || 'Thường trú', chon: false });
+            });
+        });
+        const pv = typeof choGhiDuoc === 'function' ? choGhiDuoc : (() => true);
+        cu.forEach(ho => {
+            if (daKhopHo.has(ho)) return; const d = T(ho.dienNghiepVu) || 'Thường trú', k = (typeof layNhanKhuVucTuDiaChi === 'function' ? layNhanKhuVucTuDiaChi(ho.diaChi, ho.phuong) : '') || 'Khu Vực 1';
+            if (!dien.has(d) || !kv.has(k)) return; let ok = true; try { ok = pv(ho); } catch (e) { } if (!ok) return;
+            const tv = (ho.thanhVien || []).filter(bdConCT); if (!tv.length) return;
+            R.vang.push({ ho, tv, chon: false });
+        });
+        R.dien = [...dien]; R.kv = [...kv];
+        return R;
+    }
+    window.bdDoiChieu = function (dsMoi, khDc, tenFile) {
+        let R; try { R = bdLap(dsMoi, khDc); } catch (e) { console.warn(e); return Promise.resolve(null); }
+        if (!R.moi.length && !R.giaHan.length && !R.vang.length) return Promise.resolve(null);
+        const lanDau = R.moi.length > 0.8 * R.tong && R.tong > 20;   // file nhập lần đầu: gần như toàn bộ là "mới" → không ghi thủ tục
+        return new Promise(res => {
+            let ov = document.getElementById('bdModal'); if (ov) ov.remove();
+            ov = document.createElement('div'); ov.id = 'bdModal'; ov.style.cssText = 'position:fixed;inset:0;z-index:2147482000;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:10px'; document.body.appendChild(ov);
+            const che = s => { s = bdSo(s); return s ? '*'.repeat(Math.max(0, s.length - 3)) + s.slice(-3) : ''; };
+            const nhom = (id, tieuDe, mau, ds, dong, ghi) => !ds.length ? '' : `<details class="mb-2" ${ds.length <= 8 ? 'open' : ''}><summary class="cursor-pointer font-semibold ${mau}">${tieuDe} (${ds.length})</summary><p class="text-[11px] text-gray-400 my-1">${ghi}</p>
+                <label class="text-[11px]"><input type="checkbox" data-tatca="${id}" ${ds.every(r => r.chon) ? 'checked' : ''}> Chọn tất cả</label>
+                <div class="overflow-x-auto max-h-56 overflow-y-auto"><table class="w-full text-[11px]">${ds.map((r, i) => `<tr class="border-t border-gray-800"><td class="p-1 w-5"><input type="checkbox" data-nhom="${id}" data-i="${i}" ${r.chon ? 'checked' : ''}></td>${dong(r)}</tr>`).join('')}</table></div></details>`;
+            ov.innerHTML = `<div style="background:#111827;color:#e5e7eb;border:1px solid #374151;border-radius:12px;max-width:860px;width:100%;max-height:92vh;display:flex;flex-direction:column">
+              <div style="padding:12px 16px;border-bottom:1px solid #374151"><b class="text-base">📊 Biến động so với dữ liệu đang có</b><p class="text-[12px] text-gray-300 mt-1">File “${E(tenFile || '')}”: ${R.tong} người, diện ${E(R.dien.join(', '))}, ${E(R.kv.join(', '))}. Chọn những gì muốn ghi — dữ liệu hộ vẫn được nhập như bình thường dù không chọn gì.</p>
+              ${lanDau ? '<p class="text-[12px] text-amber-300 mt-1">⚠️ Gần như mọi người trong file đều “mới” — có thể đây là lần nhập đầu tiên, nên KHÔNG ghi họ vào Sổ thủ tục.</p>' : ''}</div>
+              <div style="padding:10px 16px;overflow:auto;flex:1">
+              ${nhom('giaHan', '🔁 Tạm trú được gia hạn', 'text-emerald-300', R.giaHan, r => `<td class="p-1">${E(r.t.hoTen)}</td><td class="p-1 text-gray-400">${E(che(r.t.cccd))}</td><td class="p-1">${E(kvNgay(r.hanCu))} → <b>${E(kvNgay(r.hanMoi))}</b></td>`, 'Ghi mỗi người một hồ sơ “Gia hạn tạm trú — Đã giải quyết” ngày hôm nay vào Sổ thủ tục cư trú → CT13 mục IV cột 39–40 tự cộng.')}
+              ${nhom('moi', '🆕 Người mới (chưa có trong phần mềm)', 'text-sky-300', R.moi, r => `<td class="p-1">${E(r.t.hoTen)}</td><td class="p-1 text-gray-400">${E(che(r.t.cccd))}</td><td class="p-1">${E(r.dien)}</td><td class="p-1 text-gray-400">${E(r.H.chuHo || '')}</td>`, 'Mặc định KHÔNG chọn. Chọn nếu đây là người mới ĐĂNG KÝ trong kỳ: ghi hồ sơ “Đăng ký thường trú/tạm trú — Đã giải quyết” ngày hôm nay (CT13 mục IV cột 1–2 hoặc 23–24). Người tạm trú có “Tạm trú từ ngày” thì CT13 đã tự đếm, không cần chọn.')}
+              ${nhom('vang', '🚪 Hộ KHÔNG còn trong file', 'text-rose-300', R.vang, r => `<td class="p-1">${E(r.ho.chuHo || '')}</td><td class="p-1 text-gray-400">${E(r.ho.diaChi || '')}</td><td class="p-1">${r.tv.length} người</td>`, 'Chỉ dùng khi file là danh sách ĐẦY ĐỦ của khu vực/diện này. Chọn hộ để ghi biến động “Đã xóa khẩu” ngày hôm nay cho mọi người còn cư trú trong hộ (giữ nguyên hồ sơ, không xóa) và ghi hồ sơ xóa đăng ký vào Sổ thủ tục → CT13 mục IV tự cộng.')}
+              </div>
+              <div style="padding:10px 16px;border-top:1px solid #374151;display:flex;gap:8px;flex-wrap:wrap;align-items:center"><span id="bdDem" class="text-[12px] text-gray-300"></span><span style="flex:1"></span>
+              <button id="bdBoQua" style="background:#4b5563;border-radius:8px;padding:6px 14px">Không ghi gì thêm, chỉ nhập</button><button id="bdTiep" style="background:#2563eb;border-radius:8px;padding:6px 14px;font-weight:600">Nhập và ghi các mục đã chọn</button></div></div>`;
+            const dem = () => { const n = k => R[k].filter(r => r.chon).length; ov.querySelector('#bdDem').textContent = `Sẽ ghi: ${n('giaHan')} gia hạn, ${n('moi')} đăng ký mới, ${n('vang')} hộ xóa khẩu`; };
+            ov.querySelectorAll('input[data-nhom]').forEach(c => c.addEventListener('change', () => { R[c.dataset.nhom][+c.dataset.i].chon = c.checked; dem(); }));
+            ov.querySelectorAll('input[data-tatca]').forEach(c => c.addEventListener('change', () => { const k = c.dataset.tatca; R[k].forEach(r => { r.chon = c.checked; }); ov.querySelectorAll(`input[data-nhom="${k}"]`).forEach(x => { x.checked = c.checked; }); dem(); }));
+            ov.querySelector('#bdBoQua').onclick = () => { ov.remove(); res(null); };
+            ov.querySelector('#bdTiep').onclick = () => { ov.remove(); res({ giaHan: R.giaHan.filter(r => r.chon), moi: R.moi.filter(r => r.chon), vang: R.vang.filter(r => r.chon), tenFile }); };
+            dem();
+        });
+    };
+    // Ghi sau khi dữ liệu hộ đã nhập xong
+    window.bdApDung = async function (bd) {
+        if (!bd) return ''; const hom = kvHomNay(), ghiChu = 'Tự ghi khi nhập file ' + (bd.tenFile || '') + ' ngày ' + kvNgay(hom);
+        let tt = 0, xk = 0, loi = 0, loiTT = '';
+        const ghiTT = async r => { try { await ttLuu(Object.assign({ trangThai: 'Đã giải quyết', ngayNhan: hom, ngayXong: hom, nguon: '', ketQua: ghiChu }, r)); tt++; } catch (e) { loi++; loiTT = e.message || String(e); } };
+        try { if (!ttCS.tai) await ttTaiDs(true); } catch (e) { }
+        for (const r of bd.giaHan) await ghiTT({ loai: 'giahan', hoTen: T(r.t.hoTen), cccd: T(r.t.cccd), ngaySinh: T(r.t.ngaySinh), diaChi: T(r.H.diaChi), hoId: (r.H.id || ''), soNK: '1', noiDung: 'Hạn cũ ' + kvNgay(r.hanCu) + ' → hạn mới ' + kvNgay(r.hanMoi) });
+        const daGhiHo = new Set();
+        for (const r of bd.moi) { const tt0 = r.dien === 'Thường trú' ? 'dktt' : r.dien === 'Tạm trú' ? 'dktamtru' : r.dien === 'Lưu trú' ? 'luutru' : 'khaibao'; const k = r.H.chuHo + '|' + r.H.diaChi; const hoMoi = !daGhiHo.has(k); daGhiHo.add(k);
+            await ghiTT({ loai: tt0, hoTen: T(r.t.hoTen), cccd: T(r.t.cccd), ngaySinh: T(r.t.ngaySinh), diaChi: T(r.H.diaChi), soNK: '1', hoMoi: hoMoi && T(r.t.quanHe).toLowerCase().includes('chủ hộ') }); }
+        for (const r of bd.vang) {
+            const ho = r.ho, d = T(ho.dienNghiepVu) || 'Thường trú';
+            try {
+                (ho.thanhVien || []).forEach(t => { if (bdConCT(t)) { t.trangThaiBienDong = 'Đã xóa khẩu'; t.ngayBienDong = hom; t.ghiChuBienDong = ghiChu; } });
+                if (typeof luuHoLenFirestore === 'function' && typeof CHE_DO_FIREBASE !== 'undefined' && CHE_DO_FIREBASE) await luuHoLenFirestore(ho); xk++;
+                await ghiTT({ loai: d === 'Thường trú' ? 'xtt' : 'xtamtru', hoTen: T(ho.chuHo), diaChi: T(ho.diaChi), hoId: ho.id || '', soNK: String(r.tv.length), hoMoi: true, lyDoXoa: '', noiDung: 'Hộ không còn trong file nhập ' + (bd.tenFile || '') });
+            } catch (e) { loi++; loiTT = e.message || String(e); }
+        }
+        try { if (typeof ghiNhatKy === 'function') ghiNhatKy('Ghi biến động khi nhập file', `${bd.giaHan.length} gia hạn, ${bd.moi.length} đăng ký mới, ${xk} hộ xóa khẩu — ${bd.tenFile || ''}`); } catch (e) { }
+        return (tt || xk ? `\n📊 Đã ghi ${tt} hồ sơ vào Sổ thủ tục cư trú` + (xk ? `, ${xk} hộ ghi biến động “Đã xóa khẩu”` : '') + ' — CT13 kỳ này tự cộng.' : '') + (loi ? `\n⚠️ ${loi} mục chưa ghi được: ${loiTT}` : '');
+    };
+
+    // ===================== TỔNG HỢP TÌNH HÌNH ĐỊA BÀN THEO KHU VỰC / Ô (v2026.12.17) =====================
+    // Một bảng cho tổ trưởng, chỉ huy: mỗi khu vực (hoặc Ô) một dòng — hộ, nhân khẩu, thường trú, tạm trú (sắp/đã hết hạn), NOHN,
+    // lưu trú, đối tượng, kiểm tra cư trú, sự vụ và thủ tục trong kỳ. Lấy số đúng NGÀY CUỐI KỲ như KV8/CT13; chỉ trong phạm vi
+    // tài khoản được xem (CSKV thấy khu vực/Ô của mình; chỉ huy, cán bộ dữ liệu thấy toàn phường).
+    function thNhom(v) {
+        const theo = v.theoTH || 'kv';
+        const kvCua = (x, ho) => T(x && x.khuVuc) || (ho && T(ho.khuVuc)) || (ho && typeof layNhanKhuVucTuDiaChi === 'function' ? layNhanKhuVucTuDiaChi(ho.diaChi, ho.phuong) : '') || '(Chưa rõ khu vực)';
+        const oCua = (x, ho) => kvSoO(x || {}) || (ho ? kvSoO(ho) : '') || '';
+        return (x, ho) => theo === 'o' ? (oCua(x, ho) || '(Chưa gắn Ô)') : theo === 'kvo' ? kvCua(x, ho) + (oCua(x, ho) ? ' — ' + oCua(x, ho) : '') : kvCua(x, ho);
+    }
+    function thSoLieu(c) {
+        const v = c.v, tu = kvDate(v.tuNgay), den = kvDate(v.denNgay), g = thNhom(v), M = {}, h0 = den || new Date(); h0.setHours(0, 0, 0, 0);
+        const r = k => (M[k] = M[k] || { ten: k, ho: 0, nk: 0, nu: 0, d14: 0, hoTT: 0, nkTT: 0, khongCT: 0, hoTam: 0, nkTam: 0, sapHet: 0, quaHan: 0, hoNOHN: 0, nkNOHN: 0, nkLT: 0, dt: 0, kt: 0, chuaKT: 0, suVu: 0, ttXong: 0, ttQua: 0 });
+        const ch = c.ch;
+        kyDsHo(c).forEach(ho => {
+            const tv = (ho.thanhVien || []).filter(kvConCuTru); if (!tv.length) return; const x = r(g(null, ho)), d = T(ho.dienNghiepVu) || 'Thường trú';
+            x.ho++; x.nk += tv.length; x.nu += tv.filter(kvNu).length; x.d14 += tv.filter(t => { const a = kvTuoi(t.ngaySinh, den); return a != null && a >= 14; }).length;
+            if (d === 'Thường trú') { x.hoTT++; x.nkTT += tv.length; x.khongCT += tv.filter(t => ctKhongCuTruTT(t, ho, ch) !== null).length; }
+            else if (d === 'Tạm trú') { x.hoTam++; x.nkTam += tv.length; const het = kvDate(ho.ngayHetHan); if (het) { const con = Math.round((het - h0) / 864e5); if (con < 0) x.quaHan++; else if (con <= 15) x.sapHet++; } }
+            else if (d === 'NOHN') { x.hoNOHN++; x.nkNOHN += tv.length; } else if (d === 'Lưu trú') x.nkLT += tv.length;
+            if (kvLanKiemTra(ho, tu, den).length) x.kt++;
+            const kt = ho.ngayKiemTraGanNhat; if (!kt || (h0 - new Date(kt)) > 90 * 864e5) x.chuaKT++;
+        });
+        (typeof danhSachDoiTuong !== 'undefined' ? danhSachDoiTuong : []).forEach(d => { if (/kết thúc|chấm dứt|đã xong/i.test(T(d.trangThai))) return; const hc = kvHoCuaDT(d); r(g(d, hc && hc.ho)).dt++; });
+        (c._nk || []).forEach(n => { r(g(n, null)).suVu++; });
+        (c._tt || []).forEach(t => { const ho = t.hoId ? kvDsHo().find(h => h.id === t.hoId) : null; if (t.trangThai === 'Đã giải quyết' && kvTrongKy(t.ngayXong || t.ngayNhan, tu, den)) r(g(t, ho)).ttXong++; else if ((!t.trangThai || t.trangThai === 'Đang giải quyết') && t.hanTra && t.hanTra < kvHomNay()) r(g(t, ho)).ttQua++; });
+        return Object.values(M).sort((a, b) => a.ten.localeCompare(b.ten, 'vi', { numeric: true }));
+    }
+    const TH_COT = ['ho', 'nk', 'nu', 'd14', 'hoTT', 'nkTT', 'khongCT', 'hoTam', 'nkTam', 'sapHet', 'quaHan', 'hoNOHN', 'nkNOHN', 'nkLT', 'dt', 'kt', 'chuaKT', 'suVu', 'ttXong', 'ttQua'];
+    const thTong = R => { const t = { ten: 'Tổng cộng' }; TH_COT.forEach(k => { t[k] = R.reduce((s, x) => s + x[k], 0); }); return t; };
+    const TH_HDR = (nhan) => [[{ t: 'TT', rs: 2 }, { t: nhan, rs: 2 }, { t: 'Đang cư trú', cs: 4 }, { t: 'Thường trú', cs: 3 }, { t: 'Tạm trú', cs: 4 }, { t: 'Nơi ở hiện nay', cs: 2 }, { t: 'Lưu trú (NK)', rs: 2 }, { t: 'Đối tượng KV3 đang QL', rs: 2 }, { t: 'Kiểm tra cư trú', cs: 2 }, { t: 'Trong kỳ', cs: 3 }],
+        [{ t: 'Hộ' }, { t: 'NK' }, { t: 'Nữ' }, { t: 'Từ 14 tuổi' }, { t: 'Hộ' }, { t: 'NK' }, { t: 'NK không ở nơi ĐK' }, { t: 'Hộ' }, { t: 'NK' }, { t: 'Hết hạn ≤15 ngày' }, { t: 'Quá hạn' }, { t: 'Hộ' }, { t: 'NK' }, { t: 'Hộ đã KT trong kỳ' }, { t: 'Hộ chưa KT >90 ngày' }, { t: 'Sự vụ' }, { t: 'Thủ tục đã GQ' }, { t: 'Thủ tục quá hạn' }]];
+    function thHtml(c) {
+        const R = thSoLieu(c), v = c.v, nhan = v.theoTH === 'o' ? 'Ô' : 'Khu vực', t = thTong(R), fm = n => n ? Number(n).toLocaleString('vi-VN') : '0';
+        let h = kvTab([{ w: 9, a: 'c', h: (c.tinh ? 'CÔNG AN ' + E(c.tinh.toUpperCase()) : '') }, { w: 16.7, a: 'r', h: '<i>' + E(c.ch.diaDanh || '') + ', ngày ' + kvNgay(v.ngay || kvHomNay()) + '</i>' }], { fs: 12 })
+            + kvTab([{ w: 9, a: 'c', h: '<b>' + (c.xa ? 'CÔNG AN ' + E(c.xa.toUpperCase()) : '') + '</b>' }], { fs: 12 })
+            + kvGiua('<b style="font-size:14pt">BẢNG TỔNG HỢP TÌNH HÌNH ĐỊA BÀN THEO ' + (nhan === 'Ô' ? 'Ô' : 'KHU VỰC') + '</b>', { m: '8pt 0 0 0' })
+            + kvGiua(`<i>Từ ngày ${kvNgay(v.tuNgay)} đến ngày ${kvNgay(v.denNgay)} — số hộ, nhân khẩu tính tại ngày ${kvNgay(v.denNgay)}</i>`, { m: '0 0 6pt 0', fs: 11 });
+        const rows = R.map((x, i) => [i + 1, E(x.ten), ...TH_COT.map(k => fm(x[k]))]);
+        rows.push(['', '<b>Tổng cộng</b>', ...TH_COT.map(k => '<b>' + fm(t[k]) + '</b>')]);
+        h += kvBang({ cols: [0.8, 3.2, ...TH_COT.map(() => 1.135)], hdr: TH_HDR(nhan), so: kvSo(22), rows, h: '0.6cm', fs: 9.5, fsH: 8.5, can: ['c', 'l', ...TH_COT.map(() => 'c')] });
+        h += kvP('<i>Ghi chú: “NK không ở nơi ĐK” = nhân khẩu thường trú có Nơi ở hiện tại ở nơi khác; “Hết hạn ≤15 ngày”, “Quá hạn”, “Thủ tục” tính theo hộ/hồ sơ; Sự vụ theo Nhật ký địa bàn; Thủ tục theo Sổ thủ tục cư trú. Chỉ gồm phạm vi tài khoản được xem.</i>', { fs: 9.5, m: '4pt 0 0 0' });
+        h += kvTab([{ w: 16 }, { w: 9.7, a: 'c', h: '<b>NGƯỜI LẬP BẢNG</b>' }], { m: '8pt 0 0 0', kn: true }) + kvP('&nbsp;', { m: '30pt 0 0 0' }) + kvTab([{ w: 16 }, { w: 9.7, a: 'c', h: T(c.ch.canBoTen) ? '<b>' + E(c.ch.canBoTen) + '</b>' : '' }]);
+        c._tong = R.length + ' ' + nhan.toLowerCase() + ', ' + t.ho + ' hộ, ' + t.nk + ' nhân khẩu; ' + t.suVu + ' sự vụ, ' + t.ttXong + ' thủ tục trong kỳ';
+        return h;
+    }
+    function thXlsx(c) {
+        const R = thSoLieu(c), v = c.v, nhan = v.theoTH === 'o' ? 'Ô' : 'Khu vực', t = thTong(R), wb = new ExcelJS.Workbook();
+        kvXlsSheet(wb, 'Tong hop dia ban', { tieuDe: 'BẢNG TỔNG HỢP TÌNH HÌNH ĐỊA BÀN THEO ' + nhan.toUpperCase(), phu: [`Từ ngày ${kvNgay(v.tuNgay)} đến ngày ${kvNgay(v.denNgay)}`].concat(kvXlsPhu(c, 'TH') || []),
+            cols: [5, 20, ...TH_COT.map(() => 9)], hdr: TH_HDR(nhan), so: kvSo(22),
+            rows: R.map((x, i) => [i + 1, x.ten, ...TH_COT.map(k => x[k])]).concat([['', 'Tổng cộng', ...TH_COT.map(k => t[k])]]) });
+        return { wb, ten: 'Tong_hop_dia_ban_' + T(v.denNgay) + '.xlsx', dem: R.length + ' ' + nhan.toLowerCase() };
+    }
+
+    // ===================== SỔ TAY TRA CỨU NHANH (v2026.12.17) =====================
+    // Gõ "gia hạn", "tạm vắng", "xóa thường trú"… → điều kiện, thời hạn, hồ sơ, căn cứ (Luật Cư trú 2020, VBHN 2025) và nút mở mẫu,
+    // ghi hồ sơ vào Sổ thủ tục. Nội dung là TÓM TẮT để tra nhanh — khi giải quyết hồ sơ đối chiếu văn bản gốc và văn bản hướng dẫn hiện hành.
+    const ST_MUC = [
+        { id: 'dktt', ten: 'Đăng ký thường trú', tu: 'dang ky thuong tru dktt nhap khau chuyen den', tt: 'dktt', ct: ['CT01', 'CT04', 'CT12', 'CT08', 'CT06'],
+          nd: ['Điều kiện (Điều 20): có chỗ ở hợp pháp thuộc sở hữu của mình; hoặc chỗ ở không thuộc sở hữu nhưng được chủ hộ, chủ sở hữu đồng ý trong các trường hợp vợ về ở với chồng, chồng về với vợ, con về với cha mẹ, cha mẹ về với con, người cao tuổi, người khuyết tật, người chưa thành niên về ở với người thân (k2); chỗ ở thuê, mượn, ở nhờ: được chủ sở hữu đồng ý và đủ diện tích tối thiểu do HĐND cấp tỉnh quy định, không thấp hơn 08 m² sàn/người (k3); cơ sở tín ngưỡng, tôn giáo (k4); cơ sở trợ giúp xã hội (k5); phương tiện (k6).',
+              'Người chưa thành niên: phải có ý kiến đồng ý của cha, mẹ hoặc người giám hộ (Điều 20 k7).',
+              'Không được đăng ký thường trú mới tại chỗ ở thuộc Điều 23 (lấn chiếm, khu vực cấm, đã có quyết định thu hồi đất, đang tranh chấp, bị tịch thu, có quyết định phá dỡ…) — trừ trường hợp vợ/chồng/con/cha mẹ về ở với nhau.',
+              'Hồ sơ (Điều 21): tờ khai thay đổi thông tin cư trú (CT01) có ý kiến đồng ý của chủ hộ, chủ sở hữu (khi cần); giấy tờ chứng minh chỗ ở hợp pháp; giấy tờ chứng minh quan hệ nhân thân (nếu CSDL chưa có); hợp đồng thuê/mượn/ở nhờ đã công chứng, chứng thực và giấy tờ chứng minh đủ diện tích (trường hợp k3).',
+              'Thời hạn (Điều 22 k3): 07 ngày làm việc kể từ ngày nhận đủ hồ sơ hợp lệ; từ chối phải trả lời bằng văn bản, nêu rõ lý do.',
+              'Người đã đăng ký thường trú chuyển đến chỗ ở hợp pháp khác, đủ điều kiện thì phải đăng ký thường trú tại nơi ở mới trong 12 tháng (Điều 22 k4).'] },
+        { id: 'tach', ten: 'Tách hộ', tu: 'tach ho', tt: 'tach', ct: ['CT01', 'CT04', 'CT12', 'CT08'],
+          nd: ['Điều kiện (Điều 25 k1): người tách hộ có năng lực hành vi dân sự đầy đủ (nhiều người cùng tách thì ít nhất một người); được chủ hộ, chủ sở hữu chỗ ở đồng ý — trừ vợ, chồng đã ly hôn vẫn được cùng sử dụng chỗ ở; nơi thường trú không thuộc Điều 23.',
+              'Hồ sơ (k2): tờ khai CT01 ghi rõ ý kiến đồng ý của chủ hộ, chủ sở hữu; tách hộ sau ly hôn thì kèm giấy tờ chứng minh ly hôn và việc tiếp tục được sử dụng chỗ ở.',
+              'Thời hạn (k3): 05 ngày làm việc.'] },
+        { id: 'xtt', ten: 'Xóa đăng ký thường trú', tu: 'xoa dang ky thuong tru xoa khau xtt vang mat 12 thang chet', tt: 'xtt', ct: ['CT04', 'CT12', 'CT08'], nut: [['📒 Sổ hồ sơ xóa ĐKTT', "typeof moSoXoaDK==='function'&&moSoXoaDK()"]],
+          nd: ['Các trường hợp bị xóa (Điều 24 k1): a) chết, có quyết định của Tòa án tuyên bố mất tích hoặc đã chết; b) ra nước ngoài để định cư; c) có quyết định hủy bỏ đăng ký thường trú (Điều 35); d) vắng mặt liên tục tại nơi thường trú từ 12 tháng trở lên mà không đăng ký tạm trú ở chỗ ở khác hoặc không khai báo tạm vắng (trừ xuất cảnh không để định cư, đang chấp hành án phạt tù, biện pháp đưa vào cơ sở giáo dục bắt buộc, cai nghiện bắt buộc, trường giáo dưỡng); đ) thôi, bị tước quốc tịch, hủy quyết định cho nhập quốc tịch; e) đã chấm dứt thuê, mượn, ở nhờ mà sau 12 tháng chưa đăng ký thường trú ở chỗ ở mới; g) chỗ ở đã chuyển quyền sở hữu mà sau 12 tháng chưa đăng ký ở chỗ ở mới (trừ chủ mới đồng ý); h) không được chủ cho thuê/chủ sở hữu mới đồng ý cho giữ đăng ký; i) chỗ ở bị phá dỡ, tịch thu hoặc phương tiện đã bị xóa đăng ký.',
+              'Cơ quan đã đăng ký thường trú có thẩm quyền xóa, ghi rõ lý do, thời điểm xóa trong CSDL về cư trú (k2).',
+              'Chủ hộ có nghĩa vụ thông báo khi trong hộ có thành viên thuộc trường hợp bị xóa (Điều 10 k5).',
+              'Phần mềm: “⚖️ Rà soát cư trú theo Luật” lọc sẵn người vắng mặt 12 tháng; KV2 lọc “có người không cư trú tại nơi ĐK thường trú”.'] },
+        { id: 'dieuchinh', ten: 'Điều chỉnh thông tin cư trú (chủ hộ, hộ tịch, địa chỉ)', tu: 'dieu chinh thay doi chu ho ho tich dia gioi doi ten duong', tt: 'dieuchinh', ct: ['CT01', 'CT04', 'CT08'],
+          nd: ['Trường hợp (Điều 26 k1): a) thay đổi chủ hộ; b) thay đổi thông tin hộ tịch so với CSDL về cư trú; c) thay đổi địa chỉ do điều chỉnh địa giới, đổi tên đơn vị hành chính, tên đường, cách đánh số nhà.',
+              'Hồ sơ (a, b): tờ khai CT01 và giấy tờ chứng minh việc điều chỉnh. Trường hợp b: nộp trong 30 ngày kể từ ngày có quyết định thay đổi hộ tịch.',
+              'Thời hạn: 03 ngày làm việc (a, b). Trường hợp c: cơ quan đăng ký cư trú tự điều chỉnh, cập nhật.'] },
+        { id: 'dktamtru', ten: 'Đăng ký tạm trú', tu: 'dang ky tam tru phong tro thue nha 30 ngay', tt: 'dktamtru', ct: ['CT01', 'CT04', 'CT12', 'CT08'],
+          nd: ['Ai phải đăng ký (Điều 27 k1): công dân đến sinh sống tại chỗ ở hợp pháp ngoài phạm vi đơn vị hành chính cấp xã nơi đã đăng ký thường trú để lao động, học tập hoặc mục đích khác từ 30 ngày trở lên.',
+              'Thời hạn tạm trú tối đa 02 năm, được gia hạn nhiều lần (k2). Không được đăng ký tạm trú mới tại chỗ ở thuộc Điều 23 (k3).',
+              'Hồ sơ (Điều 28 k1): tờ khai CT01 (người chưa thành niên phải có ý kiến đồng ý của cha, mẹ hoặc người giám hộ); giấy tờ chứng minh chỗ ở hợp pháp.',
+              'Thời hạn (k2): 03 ngày làm việc.',
+              'Ở dưới 30 ngày là lưu trú — xem mục Thông báo lưu trú.'] },
+        { id: 'giahan', ten: 'Gia hạn tạm trú', tu: 'gia han tam tru het han tam tru', tt: 'giahan', ct: ['CT01', 'CT04', 'CT08'], nut: [['⚖️ Danh sách sắp hết hạn', 'rsMo()']],
+          nd: ['Thời điểm (Điều 28 k3): trong thời hạn 15 ngày trước ngày kết thúc thời hạn tạm trú đã đăng ký, công dân phải làm thủ tục gia hạn.',
+              'Hồ sơ, thủ tục như đăng ký tạm trú (CT01, giấy tờ chỗ ở hợp pháp); thời hạn giải quyết 03 ngày làm việc.',
+              'Phần mềm: thanh “🛣️ Lọc thêm” ở Danh sách hộ → “Tạm trú hết hạn trong 15 ngày tới” để nhắc từng hộ; nhập lại file tạm trú thì phần mềm tự phát hiện người đã gia hạn.'] },
+        { id: 'xtamtru', ten: 'Xóa đăng ký tạm trú', tu: 'xoa dang ky tam tru xoa tam tru vang mat 6 thang', tt: 'xtamtru', ct: ['CT04', 'CT08'],
+          nd: ['Các trường hợp (Điều 29 k1): a) chết, mất tích; b) có quyết định hủy bỏ đăng ký tạm trú; c) vắng mặt liên tục tại nơi tạm trú từ 06 tháng trở lên mà không đăng ký tạm trú ở chỗ ở khác; d) thôi, bị tước quốc tịch; đ) đã được đăng ký thường trú tại chính nơi tạm trú; e) đã chấm dứt thuê, mượn, ở nhờ mà không đăng ký tạm trú ở chỗ ở khác; g) chỗ ở đã chuyển quyền sở hữu (trừ chủ mới đồng ý cho tiếp tục sinh sống); h) chỗ ở bị phá dỡ, tịch thu hoặc phương tiện đã bị xóa đăng ký.',
+              'Cơ quan đã đăng ký tạm trú có thẩm quyền xóa, ghi rõ lý do, thời điểm xóa (k2).'] },
+        { id: 'luutru', ten: 'Thông báo lưu trú', tu: 'luu tru thong bao luu tru khach o nho duoi 30 ngay', tt: 'luutru', ct: [],
+          nd: ['Lưu trú là ở lại một địa điểm không phải nơi thường trú, tạm trú dưới 30 ngày (Điều 2 k6).',
+              'Ai thông báo (Điều 30 k1): thành viên hộ gia đình, người đại diện cơ sở chữa bệnh, cơ sở lưu trú du lịch, cơ sở khác có chức năng lưu trú; chủ nhà vắng mặt thì người đến lưu trú tự thông báo.',
+              'Thời điểm (k4): trước 23 giờ của ngày bắt đầu lưu trú; đến sau 23 giờ thì trước 08 giờ sáng hôm sau. Ông, bà, cha, mẹ, vợ, chồng, con, cháu, anh, chị, em ruột đến lưu trú nhiều lần chỉ cần thông báo một lần.',
+              'Nội dung (k3): họ tên, số định danh cá nhân (hoặc CMND, hộ chiếu), lý do, thời gian, địa chỉ lưu trú. Hình thức: trực tiếp, điện thoại, phương tiện điện tử… (k2); ghi vào sổ tiếp nhận lưu trú (k5).',
+              'Lưu trú quá 30 ngày → hướng dẫn đăng ký tạm trú (Rà soát cư trú theo Luật có danh sách).'] },
+        { id: 'tamvang', ten: 'Khai báo tạm vắng', tu: 'tam vang khai bao tam vang di khoi dia phuong an treo quan che', tt: 'tamvang', ct: ['CT03'], nut: [['📨 Thông báo đối tượng di chuyển', "ctMo('TBDC')"]],
+          nd: ['Phải khai báo TRƯỚC khi đi, khi đi khỏi phạm vi cấp xã nơi đang cư trú từ 01 ngày trở lên (Điều 31 k1 a, b): bị can, bị cáo đang tại ngoại; người bị kết án phạt tù chưa có quyết định thi hành án hoặc đang tại ngoại, được hoãn, tạm đình chỉ; người được hưởng án treo đang trong thời gian thử thách; người chấp hành án phạt quản chế, cải tạo không giam giữ; người được tha tù trước thời hạn có điều kiện đang thử thách; người chấp hành biện pháp xử lý chuyển hướng tại cộng đồng; người chấp hành biện pháp giáo dục tại xã, phường; người phải đưa vào cơ sở giáo dục bắt buộc, cai nghiện bắt buộc, trường giáo dưỡng nhưng đang được hoãn, tạm đình chỉ; người bị quản lý trong thời gian làm thủ tục áp dụng các biện pháp đó.',
+              'Hồ sơ (k2): đề nghị khai báo tạm vắng (CT03) và văn bản đồng ý của cơ quan có thẩm quyền giám sát, quản lý, giáo dục người đó. Thời hạn: 01 ngày làm việc, phức tạp không quá 02 ngày làm việc.',
+              'Điểm c: đi khỏi đơn vị hành chính cấp huyện từ 03 tháng liên tục trở lên đối với người trong độ tuổi thực hiện nghĩa vụ quân sự hoặc đang phải thực hiện nghĩa vụ khác với Nhà nước — đối chiếu văn bản hiện hành về phạm vi đơn vị hành chính sau sắp xếp.',
+              'Điểm d: đi khỏi cấp xã nơi thường trú từ 12 tháng liên tục trở lên (trừ đã đăng ký tạm trú ở nơi mới hoặc đã xuất cảnh). Điểm c, d được khai báo trực tiếp hoặc qua điện thoại, phương tiện điện tử (k3); người chưa thành niên thì cha, mẹ, người giám hộ khai báo.',
+              'Nội dung (k4): họ tên, số định danh, lý do, thời gian tạm vắng, địa chỉ nơi đến.'] },
+        { id: 'khaibao', ten: 'Khai báo thông tin cư trú (người không có nơi thường trú, tạm trú)', tu: 'khai bao thong tin cu tru noi o hien tai nohn chua dang ky', tt: 'khaibao', ct: ['CT01', 'CT04'],
+          nd: ['Người không có nơi thường trú, tạm trú do không đủ điều kiện đăng ký: nơi cư trú là nơi ở hiện tại; phải khai báo thông tin về cư trú tại nơi ở hiện tại (Điều 19 k1).',
+              'Thời hạn kiểm tra, xác minh: chưa có thông tin trong CSDL — 30 ngày (phức tạp không quá 60 ngày) (k3); đã có thông tin — 05 ngày làm việc (k4). Sau đó cập nhật nơi ở hiện tại và thông báo cho người khai báo (k5).',
+              'Khi đủ điều kiện thì phải làm thủ tục đăng ký thường trú, tạm trú (k6).',
+              'Phần mềm: hộ diện “NOHN” (Nơi ở hiện nay); KV2 lọc diện “Nơi ở hiện nay”.'] },
+        { id: 'xacnhan', ten: 'Xác nhận thông tin về cư trú', tu: 'xac nhan cu tru ct07 giay xac nhan', tt: 'xacnhan', ct: ['CT07'],
+          nd: ['Công dân được cơ quan đăng ký cư trú trong cả nước, không phụ thuộc nơi cư trú, xác nhận thông tin về cư trú khi có yêu cầu (Điều 8 k3).',
+              'Thời hạn theo TT 116/2026/TT-BCA: ½ ngày làm việc nếu thông tin có trong CSDL; 03 ngày làm việc nếu phải xác minh (kiểm tra lại với văn bản hiện hành).'] },
+        { id: 'chuho', ten: 'Chủ hộ — quyền, nghĩa vụ', tu: 'chu ho thanh vien ho gia dinh', tt: 'dieuchinh', ct: ['CT01'],
+          nd: ['Những người cùng ở một chỗ ở hợp pháp, có quan hệ ông bà, cha mẹ, vợ chồng, con, anh chị em ruột, cháu ruột có thể đăng ký theo hộ gia đình; người khác đủ điều kiện cũng được đăng ký vào cùng hộ (Điều 10 k1, k2).',
+              'Chủ hộ do thành viên thống nhất đề cử (người có năng lực hành vi dân sự đầy đủ); không đề cử được thì Tòa án quyết định; hộ một người thì người đó là chủ hộ (k4).',
+              'Chủ hộ phải thông báo với cơ quan đăng ký cư trú khi trong hộ có thành viên thuộc trường hợp bị xóa đăng ký thường trú, tạm trú (k5).'] },
+        { id: 'hanche', ten: 'Người bị hạn chế quyền tự do cư trú', tu: 'han che quyen tu do cu tru cam di khoi noi cu tru doi tuong', tt: '', ct: ['CT03'], nut: [['🗂️ Quản lý đối tượng KV3', "typeof moModalDoiTuong==='function'&&moModalDoiTuong()"]],
+          nd: ['Điều 4 k2: người bị áp dụng biện pháp cấm đi khỏi nơi cư trú, tạm giữ, tạm giam; người bị kết án phạt tù chưa thi hành hoặc đang tại ngoại, được hoãn, tạm đình chỉ; án treo đang thử thách; đang chấp hành án phạt tù, cấm cư trú, quản chế, cải tạo không giam giữ; tha tù trước hạn có điều kiện đang thử thách; người chấp hành biện pháp giáo dục tại xã, đưa vào cơ sở giáo dục bắt buộc, cai nghiện bắt buộc, trường giáo dưỡng (kể cả đang được hoãn, tạm đình chỉ, đang làm thủ tục); người bị cách ly phòng dịch; địa bàn có tình trạng khẩn cấp…',
+              'Nội dung, thời gian hạn chế thực hiện theo bản án, quyết định có hiệu lực hoặc theo luật liên quan (k3).'] },
+        { id: 'camcu', ten: 'Hành vi bị nghiêm cấm về cư trú (lưu ý cán bộ)', tu: 'nghiem cam hanh vi cam can bo', tt: 'xuly', ct: [],
+          nd: ['Điều 7 (một số khoản liên quan trực tiếp đến cán bộ): không tiếp nhận, trì hoãn tiếp nhận hồ sơ hoặc nhũng nhiễu; không thực hiện hoặc thực hiện không đúng thời hạn khi hồ sơ đủ điều kiện; xóa đăng ký trái quy định (k4); tự đặt thời hạn, thủ tục, giấy tờ, biểu mẫu trái quy định, làm sai lệch thông tin, sổ sách, hồ sơ (k6); giải quyết đăng ký khi biết rõ người đăng ký không sinh sống tại chỗ ở đó (k11); truy nhập, khai thác, thay đổi, phát tán, cung cấp trái phép thông tin trong CSDL về cư trú (k13).',
+              'Phía công dân: làm giả, sử dụng giấy tờ giả; khai man điều kiện; mua bán, cho thuê, cho mượn giấy tờ về cư trú (k9); đồng ý cho người khác đăng ký vào chỗ ở của mình để vụ lợi hoặc khi thực tế không sinh sống (k12).'] }
+    ];
+    window.stMo = function (tim) {
+        let m = document.getElementById('stModal'); if (m) m.remove();
+        document.body.insertAdjacentHTML('beforeend', `<div id="stModal" class="fixed inset-0 z-[80] bg-black/70 flex items-center justify-center p-2"><div class="bg-gray-950 border border-sky-800 rounded-xl w-full max-w-4xl max-h-[92vh] flex flex-col text-[13px] text-gray-200">
+            <div class="flex justify-between items-center px-3 py-2 border-b border-gray-800"><b class="text-sky-300">📖 Sổ tay tra cứu nhanh — đăng ký, quản lý cư trú</b><button onclick="document.getElementById('stModal').remove()" class="text-lg">&times;</button></div>
+            <div class="px-3 py-2 border-b border-gray-800"><input id="stTim" placeholder="Gõ để tìm: gia hạn, tạm vắng, xóa thường trú, lưu trú, tách hộ, chủ hộ…" class="w-full bg-gray-900 border border-gray-700 rounded px-2 py-1.5 text-white">
+              <p class="text-[11px] text-gray-500 mt-1">Tóm tắt theo Luật Cư trú số 68/2020/QH14 (văn bản hợp nhất 2025) để tra nhanh. Khi giải quyết hồ sơ, đối chiếu văn bản gốc và văn bản hướng dẫn hiện hành.</p></div>
+            <div id="stDs" class="overflow-y-auto flex-1 px-3 py-2 space-y-2"></div></div></div>`);
+        const ve = () => {
+            const q = boDauTiengViet(T(document.getElementById('stTim').value)).toLowerCase().split(/\s+/).filter(Boolean);
+            const bd = x => boDauTiengViet(x).toLowerCase(), cau = q.join(' ');
+            const diem = x => { const tde = bd(x.ten + ' ' + x.tu); if (cau && tde.includes(cau)) return 3; if (q.every(w => tde.includes(w))) return 2; return q.every(w => bd(x.ten + ' ' + x.tu + ' ' + x.nd.join(' ')).includes(w)) ? 1 : 0; };
+            const ds = !q.length ? ST_MUC : ST_MUC.map(x => [x, diem(x)]).filter(a => a[1]).sort((a, b) => b[1] - a[1]).map(a => a[0]);
+            document.getElementById('stDs').innerHTML = ds.length ? ds.map(x => {
+                const L = x.tt ? ttLoai(x.tt) : null;
+                const nut = [...(x.tt ? [[`📑 Ghi hồ sơ “${L.ten}” vào Sổ thủ tục`, `document.getElementById('stModal').remove();ttMoSo({moi:true,loai:'${x.tt}'})`]] : []), ...x.ct.map(c => ['📝 Mở mẫu ' + c, `document.getElementById('stModal').remove();ctMo('${c}')`]), ...(x.nut || []).map(n => [n[0], `document.getElementById('stModal').remove();${n[1]}`])];
+                return `<details class="bg-gray-900/60 border border-gray-800 rounded" ${ds.length <= 2 ? 'open' : ''}><summary class="cursor-pointer px-2 py-1.5 font-semibold text-sky-200">${E(x.ten)}${L && L.han ? `<span class="ml-2 text-[11px] text-amber-300 font-normal">hạn giải quyết: ${L.han < 1 ? '½' : L.han} ngày làm việc</span>` : ''}</summary>
+                    <ul class="list-disc pl-6 pr-2 py-1 space-y-1">${x.nd.map(t => `<li>${E(t)}</li>`).join('')}</ul>
+                    <div class="flex flex-wrap gap-1.5 px-2 pb-2">${nut.map(n => `<button onclick="${E(n[1])}" class="bg-gray-700 hover:bg-gray-600 rounded px-2 py-1 text-[12px]">${E(n[0])}</button>`).join('')}</div></details>`;
+            }).join('') : '<p class="text-gray-400 p-3">Không tìm thấy mục phù hợp. Thử từ khóa khác (VD: “tạm trú”, “vắng mặt”).</p>';
+        };
+        const el = document.getElementById('stTim'); el.value = tim || ''; el.addEventListener('input', ve); ve(); setTimeout(() => el.focus(), 50);
+    };
+
     // ===================== DANH MỤC MẪU & HỘP THOẠI =====================
     const F = {
         txt: (k, nhan, mac, rong) => ({ k, nhan, loai: 'text', mac, rong }), date: (k, nhan, mac) => ({ k, nhan, loai: 'date', mac }),
@@ -19171,6 +19424,10 @@ table, td { font-family: "Times New Roman", serif; }
                 F.nut('📦 Mỗi tuyến một file Word (.zip)', 'kvKV2TheoTuyen()', 'Theo bộ lọc tuyến ở trên; mỗi file đủ bìa, mục lục, trang hộ; dòng Địa bàn ghi kèm tên tuyến.'),
                 F.chk('moiHoMotTrang', 'Mỗi hộ một trang (như sổ giấy)', () => true), F.chk('boGiam', 'Bỏ người đã chết, đã xóa khẩu, đã chuyển đi', () => false), F.chk('ghiChuHo', 'Ghi chú của hộ vào cột Ghi chú (dòng chủ hộ)', () => false), F.chk('dtQHXH', 'Cột (16): ghi người trong hộ thuộc diện đối tượng KV3', () => true), CT], PHAN('KV2', true)),
             ghi: '“Mục lục” tự đánh số trang theo thứ tự hộ (mỗi hộ bắt đầu một trang mới). Cột (12) lấy nơi thường trú gốc của hộ tạm trú; cột (13) từ biến động chuyển đi; cột (15) hộ “Nơi ở hiện nay”.' },
+        { id: 'TH', ten: 'Tổng hợp tình hình địa bàn theo khu vực/Ô (cho tổ trưởng, chỉ huy)', ngang: true, html: thHtml, xlsx: thXlsx, co: 10, khongSo: true,
+            tai: async c => { const nk = await kvTaiTheoKy(c); try { c._tt = await ttTaiDs(true); } catch (e) { c._tt = []; } return nk; },
+            truong: CA.concat([...kyFields(), F.date('tuNgay', 'Từ ngày', () => kyMacDinh().tu), F.date('denNgay', 'Đến ngày', () => kyMacDinh().den), F.sel('theoTH', 'Mỗi dòng là', [['kv', 'Một khu vực'], ['o', 'Một Ô'], ['kvo', 'Khu vực — Ô']], () => 'kv'), F.date('ngay', 'Ngày lập', kvHomNay)]), sauVe: kySauVe,
+            ghi: 'Mỗi khu vực/Ô một dòng: hộ, nhân khẩu, thường trú, tạm trú (sắp/đã hết hạn), NOHN, lưu trú, đối tượng, kiểm tra cư trú, sự vụ và thủ tục trong kỳ. Chỉ huy, cán bộ dữ liệu thấy toàn phường; CSKV thấy khu vực/Ô của mình.' },
         { id: 'TUYEN', ten: 'Tổng hợp theo tuyến (danh mục tuyến của Ô)', ngang: true, html: kvTuyenHtml, xlsx: kvTuyenXlsx, co: 12, khongSo: true,
             truong: CA.concat([F.txt('diaBan', 'Địa bàn', ch => kvDiaBanMacDinh(ch), true),
                 F.area('dmTuyen', 'Danh mục tuyến của khu vực/Ô — mỗi dòng một tuyến, theo thứ tự đi địa bàn; gộp cách viết khác bằng “Tên: từ khóa, từ khóa”', () => kvTuyenDmTxt(), 'B1\nB2\nNam Cao: Nam Cao, Đường Nam Cao\n/4', 6),
