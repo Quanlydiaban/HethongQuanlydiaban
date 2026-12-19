@@ -15258,7 +15258,7 @@ ${kySo ? '' : `<p style="font-size:10pt;color:#555;margin-top:12pt"><i>Dự th�
         //  - File sao lưu có mã kiểm tra SHA-256 (phát hiện file hỏng/sửa nhầm) và có thể đặt mật khẩu (AES-GCM) vì chứa CCCD.
         //  - Khôi phục: chỉ Admin; mặc định chỉ THÊM bản ghi chưa có, ghi đè phải gõ xác nhận.
         // ======================================================================================================
-        const PHIEN_BAN_APP = '2026.12.21';
+        const PHIEN_BAN_APP = '2026.12.22';
         const SB_NHOM = [
             { k: 'households', nhan: 'Hộ gia đình & nhân khẩu', lay: () => layDuLieuTrongPhamViDuocGiao() },
             { k: 'doi_tuong_quan_ly', nhan: 'Đối tượng quản lý (KV3)', lay: () => anDoiTuongTrongPham() },
@@ -19479,7 +19479,7 @@ table, td { font-family: "Times New Roman", serif; }
         h += ctTieuDe('PHIẾU BÁO THAY ĐỔI HỘ KHẨU, NHÂN KHẨU', '4pt 0 2pt 0');
         h += kvGiua('Kính gửi: ' + (T(v.kinhGui) ? E(v.kinhGui) : '…………………………………….'), { m: '0 0 6pt 0' });
         // I. người viết phiếu báo: để trống khi chính người có thay đổi viết (Ghi chú cuối mẫu)
-        const nv = v.nguoiViet === 'chuHo' && chu && chu !== tv ? chu : null;
+        const nv = v.nguoiViet !== 'tuViet' && chu ? chu : null;   // mặc định: chủ hộ là người viết phiếu báo (kể cả khi chủ hộ là người có thay đổi)
         h += kvP('<b>I. Thông tin về người viết phiếu báo</b>', { m: '0 0 2pt 0' });
         h += ctD2(`1. Họ và tên${S(1)}: ` + E(nv ? T(nv.hoTen).toUpperCase() : ''), 10.6, '2. Giới tính: ' + E(nv ? nv.gioiTinh : ''));
         h += ctD2('3. CMND số: ' + E(nv ? ctSo(shCMND(nv, v)) : ''), 7.6, '4. Hộ chiếu số: ');
@@ -19589,7 +19589,7 @@ table, td { font-family: "Times New Roman", serif; }
                 F.txt('chonTuyen', 'Chỉ lấy các tuyến (để trống = tất cả). VD: B6-B10, Nam Cao', () => ''), ...kvLocTruong(),
                 F.txt('toiDa', 'Tối đa số tờ trong 1 file', () => '100'),
                 F.sel('soHK02', 'HK02 — ô “CMND số”', [['', 'Chỉ số CMND cũ — chưa có thì để chấm ghi tay'], ['cccd', 'Số CMND cũ; chưa có thì ghi số CCCD/định danh']], () => ''),
-                F.sel('nguoiViet', 'HK02 — mục I người viết phiếu báo', [['', 'Để trống (người có thay đổi tự viết)'], ['chuHo', 'Chủ hộ']], () => ''),
+                F.sel('nguoiViet', 'HK02 — mục I người viết phiếu báo', [['chuHo', 'Chủ hộ (mặc định)'], ['tuViet', 'Để trống (người có thay đổi tự viết)']], () => 'chuHo'),
                 F.date('ngayKy', 'Ngày ghi trên các ô ký (để trống = để chấm, ghi tay)', () => ''), CT_CT], sauVe: kvLocSauVe,
             ghi: 'Lập nhanh hồ sơ khắc phục số hóa cho nhiều hộ trong MỘT file Word, mỗi tờ một trang mới, xếp theo tuyến và số nhà. Dữ liệu chưa có ngày ĐK thường trú thì chọn mẫu ở ô “Mẫu” (bổ sung ngày sau, chọn “Theo ngày ĐK thường trú” để phần mềm tự chia HK02/CT01). Lọc theo tuyến, số nhà hoặc đúng địa chỉ (VD 384C, 383A/4, 10 B11) để lập từng đợt.' });
 
@@ -19601,7 +19601,7 @@ table, td { font-family: "Times New Roman", serif; }
         DS.push({ id: 'CT01C', ten: '[Khắc phục số hóa] CT01 — Tờ khai thay đổi thông tin cư trú (TT 56/2021)', ngang: false, html: ct01cHtml, co: 13, le: [1, 2, 0.75, 3], khongSo: true, sauXuat: ctSauXuat,
             truong: [...F_CHUNG(), CT_CT], ghi: 'CHỈ dùng để lập lại tài liệu cho hồ sơ cư trú bị rỗng khi số hóa — người đăng ký thường trú TỪ 01/7/2021 (Luật Cư trú 2020). Mẫu theo TT 56/2021/TT-BCA. Dòng trạng thái cho biết ngày đăng ký thường trú và mẫu phù hợp.' });
         DS.push({ id: 'HK02', ten: '[Khắc phục số hóa] HK02 — Phiếu báo thay đổi hộ khẩu, nhân khẩu (TT 36/2014)', ngang: false, html: hk02Html, co: 13, le: [2, 2, 2, 3], khongSo: true, sauXuat: ctSauXuat,
-            truong: [...F_CHUNG(), F.sel('nguoiViet', 'I. Người viết phiếu báo', [['', 'Chính người có thay đổi (để trống mục I)'], ['chuHo', 'Chủ hộ']], () => ''),
+            truong: [...F_CHUNG(), F.sel('nguoiViet', 'I. Người viết phiếu báo', [['chuHo', 'Chủ hộ (mặc định)'], ['tuViet', 'Chính người có thay đổi (để trống mục I)']], () => 'chuHo'),
                 F.sel('soHK02', 'Ô “CMND số”', [['', 'Chỉ số CMND cũ — chưa có thì để chấm ghi tay'], ['cccd', 'Số CMND cũ; chưa có thì ghi số CCCD/định danh']], () => ''),
                 F.area('xacNhan', 'Xác nhận của Công an (4) — để trống = dòng chấm', () => ''), F.txt('tenCA', 'Tên ghi sau “TRƯỞNG CÔNG AN” (để trống = dấu chấm)', () => ''), CT_CT],
             ghi: 'CHỈ dùng để lập lại tài liệu cho hồ sơ cư trú bị rỗng khi số hóa — người đăng ký thường trú TRƯỚC 01/7/2021 (thời kỳ sổ hộ khẩu). Mẫu theo TT 36/2014/TT-BCA.' });
