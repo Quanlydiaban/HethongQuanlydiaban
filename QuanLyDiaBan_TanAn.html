@@ -3062,7 +3062,7 @@ button.dt-chip{cursor:pointer}
 
             const savedData = localStorage.getItem("danhSachHoGiaDinhCacheGIS_V5");
             if (savedData) {
-                danhSachHoGiaDinh = JSON.parse(savedData);
+                danhSachHoGiaDinh = JSON.parse(savedData); danhSachHoGiaDinh.forEach(h => { if (h && h.diaChi) h.diaChi = boODiaChi(h.diaChi); });
                 phanTichDuLieuPhanCap();
                 capNhatGiaoDienSauKhiTai();
             }
@@ -3502,7 +3502,7 @@ button.dt-chip{cursor:pointer}
             huyLangNgheHoGiaDinh = apDungPhamViCSKV(dbFirestore.collection('households').where('phuong', '==', khuVucHienTai))
                 .onSnapshot(snap => {
                     laLanDauTien = false;
-                    danhSachHoGiaDinh = snap.docs.map(d => Object.assign({ id: d.id }, d.data()));
+                    danhSachHoGiaDinh = snap.docs.map(d => { const h = Object.assign({ id: d.id }, d.data()); if (h.diaChi) h.diaChi = boODiaChi(h.diaChi); return h; });
                     // Vá ngầm trường "khuVuc" cho các hộ CŨ được tạo trước khi có trường này (VD nhập Excel/tạo
                     // tay từ trước) — không có trường này thì Security Rules không kiểm tra được, CSKV sẽ
                     // không xóa được các hộ cũ dù đúng khu vực mình phụ trách.
@@ -3531,6 +3531,7 @@ button.dt-chip{cursor:pointer}
         async function luuHoLenFirestore(ho) {
             // Luôn tính và lưu tường minh trường "khuVuc" (không chỉ suy luận từ địa chỉ ở phía client) — để
             // Security Rules trên máy chủ có thể kiểm tra được, phục vụ phân quyền XÓA đúng khu vực cho CSKV.
+            if (ho.diaChi) ho.diaChi = boODiaChi(ho.diaChi);
             ho.khuVuc = layNhanKhuVucTuDiaChi(ho.diaChi, ho.phuong) || 'Khu Vực 1';
             dongDauPhamViO(ho);
             const { id, ...duLieu } = ho;
@@ -5603,6 +5604,13 @@ button.dt-chip{cursor:pointer}
             return TU_CHI_QUAN_HE_PHO_BIEN.some(tu => t === boDauTiengViet(tu));
         }
 
+        // Ô (chia ô) chỉ dùng nội bộ để phân quyền CSKV — lưu ở trường "o" của hộ, KHÔNG thuộc địa chỉ hành chính.
+        // Bỏ các đoạn ", Ô2" / ", O 2" / "… Ô2" khỏi địa chỉ (dữ liệu nhập trước v2026.12.20 đã bị gắn Ô vào cuối địa chỉ).
+        function boODiaChi(s) {
+            if (!s || !/[ÔôOo]\s*\.?\s*\d/.test(s)) return s || '';
+            return String(s).split(',').map(x => x.trim()).filter(x => x && !/^[ÔôOo]\s*\.?\s*\d+$/.test(x)).map(x => x.replace(/\s+[Ôô]\s*\d+$/, '')).join(', ');
+        }
+        window.boODiaChi = boODiaChi;
         function chuanHoaDiaChiVaKhuVuc(diaChiGoc, phuongXaGoc, khuVucMacDinh) {
             let full = (diaChiGoc || "").trim();
             let pX = (phuongXaGoc || "phường Tân An, thành phố Cần Thơ").trim();
@@ -6244,7 +6252,7 @@ button.dt-chip{cursor:pointer}
                                 h.diaChi = reKV.test(goc) ? goc.replace(reKV, kvGiao) : (goc ? goc + ', ' + kvGiao : kvGiao);
                                 soChuanKV++;
                             }
-                            if (oGiao && !/(^|[\s,])[oô]\s*\d+/i.test(h.diaChi)) h.diaChi += ', ' + oGiao;
+                            h.diaChi = boODiaChi(h.diaChi);   // Ô gắn vào trường "o" khi lưu (phân quyền), không ghi vào địa chỉ
                         });
                         if (soChuanKV) window.__soHoChuanKV = soChuanKV;
                     }
@@ -15228,7 +15236,7 @@ ${kySo ? '' : `<p style="font-size:10pt;color:#555;margin-top:12pt"><i>Dự th�
         //  - File sao lưu có mã kiểm tra SHA-256 (phát hiện file hỏng/sửa nhầm) và có thể đặt mật khẩu (AES-GCM) vì chứa CCCD.
         //  - Khôi phục: chỉ Admin; mặc định chỉ THÊM bản ghi chưa có, ghi đè phải gõ xác nhận.
         // ======================================================================================================
-        const PHIEN_BAN_APP = '2026.12.19';
+        const PHIEN_BAN_APP = '2026.12.20';
         const SB_NHOM = [
             { k: 'households', nhan: 'Hộ gia đình & nhân khẩu', lay: () => layDuLieuTrongPhamViDuocGiao() },
             { k: 'doi_tuong_quan_ly', nhan: 'Đối tượng quản lý (KV3)', lay: () => anDoiTuongTrongPham() },
@@ -16284,8 +16292,10 @@ div.cot2{column-count:2;column-gap:1cm;column-fill:auto;height:17.3cm;overflow:h
 p.ngat-cot{break-before:column;margin:0;height:0;font-size:1pt}
 .kh-anh{float:left;width:3cm;height:4cm;border:1px solid #000;margin:0 .3cm .1cm 0;display:flex;align-items:center;justify-content:center;box-sizing:border-box;overflow:hidden}
 .kh-anh img{width:100%;height:100%;object-fit:cover}`;
+    // Ô chỉ dùng phân quyền: bỏ ", Ô2" khỏi địa chỉ trong mọi file xuất (bản ghi cũ còn dính Ô trong địa chỉ)
+    const kvBoO = x => typeof x === 'string' && /,\s*[Ôô]\s?\d/.test(x) ? x.replace(/,\s*[Ôô]\s?\d+(?![0-9A-Za-zÀ-ỹ\/])/g, '') : x;
     function kvHtml(ten, body, o) {
-        o = o || {};
+        o = o || {}; body = kvBoO(body);
         const ngang = !!(o.ngang || o.a3), kho = o.a3 ? 'A3 landscape' : ngang ? 'A4 landscape' : 'A4 portrait';
         const le = o.le ? o.le.map(x => x + 'cm').join(' ') : ngang ? '2cm 2cm 1.5cm 2cm' : '2cm 2cm 2cm 3cm';
         const meo = o.choIn ? `<div class="khong-in" style="font:12px Arial,sans-serif;background:#fff8d6;border:1px solid #e0c200;padding:6px 10px;margin:0 0 10px 0">Để in đúng mẫu: <b>Khổ ${o.a3 ? 'A3' : 'A4'}</b> · <b>${ngang ? 'Ngang' : 'Dọc'}</b> · <b>BỎ chọn “Đầu trang và chân trang”</b>. (Dòng này không in ra giấy.)</div>` : '';
@@ -17490,6 +17500,7 @@ table, td { font-family: "Times New Roman", serif; }
         if (o.so) { o.so.forEach((t, i) => { Object.assign(ws.getCell(r, i + 1), { value: t, font: FONT, alignment: { horizontal: 'center' }, border: KHUNG }); }); r++; }
         const dongTieuDe = r - 1;
         (o.rows || []).forEach(row => {
+            if (Array.isArray(row)) row = row.map(kvBoO); else if (row && row.gop) row.gop = kvBoO(row.gop);
             if (row && row.gop) {
                 ws.mergeCells(r, 1, r, nc); Object.assign(ws.getCell(r, 1), { value: row.gop, font: Object.assign({}, FONT, { bold: true }), fill: { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF3E8CB' } }, alignment: { vertical: 'middle', wrapText: true }, border: KHUNG });
                 for (let k = 2; k <= nc; k++) ws.getCell(r, k).border = KHUNG; r++; return;
@@ -19392,7 +19403,10 @@ table, td { font-family: "Times New Roman", serif; }
     // người trong hộ cùng thay đổi: cùng ngày đăng ký thường trú (trừ chính người đó)
     function shCungThayDoi(ho, tv, v) {
         let ds = [];
-        if (v.cungNgay !== false && ho && shNgayDK(tv, ho)) ds = (ho.thanhVien || []).filter(t => t !== tv && shNgayDK(t, ho) === shNgayDK(tv, ho));
+        if (v.cungNgay !== false && ho) {   // có ngày ĐKTT → người cùng ngày; chưa rõ ngày (hoặc lập theo hộ) → toàn bộ người đang cư trú của hộ
+            const n = shNgayDK(tv, ho);
+            ds = (ho.thanhVien || []).filter(t => t !== tv && kvConCuTru(t) && (v.cungTatCa || !n || shNgayDK(t, ho) === n));
+        }
         String(v.tvKhac || '').split(/\n+/).map(T).filter(Boolean).forEach(x => { const a = x.split(';').map(T); ds.push({ hoTen: a[0], ngaySinh: a[1], gioiTinh: a[2], cccd: a[3], quanHe: a[4], _qhNguoi: a[5] || '' }); });
         return ds;
     }
@@ -19511,10 +19525,52 @@ table, td { font-family: "Times New Roman", serif; }
             rows: ds.map((x, i) => [i + 1, T(x.tv.hoTen), kvNgay(x.tv.ngaySinh), ctSo(x.tv.cccd), T(x.ho.diaChi), T(x.tv.quanHe), x.n ? kvNgay(x.n) : '', T(x.tv.hinhThucDKTT), x.m.ma ? x.m.ten : 'Bổ sung ngày ĐKTT', x.cung ? x.cung + ' người cùng ngày' : '']) });
         return { wb, ten: 'Khac_phuc_so_hoa_' + kvHomNay() + '.xlsx', dem: ds.length + ' nhân khẩu' };
     }
+    // ---------- LẬP HÀNG LOẠT: một file Word gồm nhiều tờ khai/phiếu báo (mỗi hộ hoặc mỗi người một tờ) ----------
+    function shHLDs(c) {
+        const v = c.v, locT = kvTuyenLoc(v.chonTuyen);
+        let ds = kvLocHo(kvDsHo(), v, c).filter(ho => (ho.thanhVien || []).some(kvConCuTru));
+        if (locT) ds = ds.filter(ho => locT(kvTuyenCua(ho)));
+        ds = [].concat(...kvNhomHo(ds, 'tuyen', false).map(g => g.ds));
+        const kq = []; kvDsNKOpts();
+        ds.forEach(ho => {
+            const song = (ho.thanhVien || []).filter(kvConCuTru), chu = ctChuHo(ho);
+            const ng = v.theo === 'nguoi' ? song : [song.includes(chu) ? chu : song[0]];
+            ng.forEach(tv => {
+                const k = Object.keys(kvNKMap).find(k => kvNKMap[k].tv === tv); if (!k) return;
+                const n = shNgayDK(tv, ho), goi = shMauChoNgay(n, '').ma;
+                const ma = v.loaiMau === 'HK02' || v.loaiMau === 'CT01C' ? v.loaiMau : (goi || (v.loaiMau === 'tuDongCT' ? 'CT01C' : 'HK02'));
+                kq.push({ ho, tv, k, ma, n });
+            });
+        });
+        return kq;
+    }
+    function shHLHtml(c) {
+        const v = c.v, ds = shHLDs(c), toiDa = Math.max(1, parseInt(v.toiDa, 10) || 100), lay = ds.slice(0, toiDa);
+        let h = '';
+        lay.forEach((x, i) => {
+            const c2 = Object.assign({}, c, { v: Object.assign({}, v, { nhanKhau: x.k, noiDung: '', tvKhac: '', cungNgay: v.theo === 'nguoi' ? false : true, cungTatCa: v.theo !== 'nguoi' }) });
+            if (i) h += NGAT;
+            h += x.ma === 'HK02' ? hk02Html(c2) : ct01cHtml(c2);
+        });
+        if (!lay.length) h = kvP('Không có hộ nào phù hợp bộ lọc.', { a: 'center', m: '40pt 0 0 0' });
+        const dem = m => lay.filter(x => x.ma === m).length;
+        c._tong = `${lay.length} tờ (${dem('HK02')} HK02, ${dem('CT01C')} CT01 TT 56/2021)` + (ds.length > lay.length ? ` — còn ${ds.length - lay.length} tờ: tăng "Tối đa" hoặc lọc theo tuyến/số nhà để lập tiếp` : '') + (c._locGhi ? ' — ' + c._locGhi : '');
+        return h;
+    }
     function shDangKy(DS, NK_F, CT_CT) {
+        DS.push({ id: 'SHHL', ten: '[Khắc phục số hóa] LẬP HÀNG LOẠT tờ khai CT01 / phiếu báo HK02 theo bộ lọc', ngang: false, html: shHLHtml, co: 13, le: [1.5, 2, 1.5, 3], khongSo: true,
+            truong: [F.txt('kinhGui', 'Kính gửi', ch => 'Công an ' + T(ch.tenPhuong), true),
+                F.sel('loaiMau', 'Mẫu', [['HK02', 'HK02 — Phiếu báo thay đổi hộ khẩu, nhân khẩu (TT 36/2014)'], ['CT01C', 'CT01 — Tờ khai thay đổi thông tin cư trú (TT 56/2021)'], ['tuDong', 'Theo ngày ĐK thường trú; chưa rõ ngày → HK02'], ['tuDongCT', 'Theo ngày ĐK thường trú; chưa rõ ngày → CT01']], () => 'HK02'),
+                F.sel('theo', 'Lập', [['ho', 'Mỗi hộ 1 tờ — chủ hộ kê khai, các thành viên đang cư trú ghi ở bảng “cùng thay đổi”'], ['nguoi', 'Mỗi người 1 tờ']], () => 'ho'),
+                F.txt('chonTuyen', 'Chỉ lấy các tuyến (để trống = tất cả). VD: B6-B10, Nam Cao', () => ''), ...kvLocTruong(),
+                F.txt('toiDa', 'Tối đa số tờ trong 1 file', () => '100'),
+                F.sel('nguoiViet', 'HK02 — mục I người viết phiếu báo', [['', 'Để trống (người có thay đổi tự viết)'], ['chuHo', 'Chủ hộ']], () => ''),
+                F.date('ngayKy', 'Ngày ghi trên các ô ký (để trống = để chấm, ghi tay)', () => ''), CT_CT], sauVe: kvLocSauVe,
+            ghi: 'Lập nhanh hồ sơ khắc phục số hóa cho nhiều hộ trong MỘT file Word, mỗi tờ một trang mới, xếp theo tuyến và số nhà. Dữ liệu chưa có ngày ĐK thường trú thì chọn mẫu ở ô “Mẫu” (bổ sung ngày sau, chọn “Theo ngày ĐK thường trú” để phần mềm tự chia HK02/CT01). Lọc theo tuyến, số nhà hoặc đúng địa chỉ (VD 384C, 383A/4, 10 B11) để lập từng đợt.' });
+
         const F_CHUNG = () => [NK_F, F.txt('kinhGui', 'Kính gửi', ch => 'Công an ' + T(ch.tenPhuong), true),
             F.area('noiDung', 'Nội dung (để trống = tự soạn theo ngày, hình thức đăng ký thường trú)', () => ''), F.txt('noiTTGhi', 'Nơi thường trú ghi trên mẫu (để trống = địa chỉ hộ)', () => '', true),
-            F.chk('cungNgay', 'Ghi người cùng thay đổi = người trong hộ có cùng ngày đăng ký thường trú', () => true),
+            F.chk('cungNgay', 'Ghi người cùng thay đổi: người trong hộ cùng ngày ĐK thường trú (chưa rõ ngày → toàn bộ người đang cư trú của hộ)', () => true),
             F.area('tvKhac', 'Thêm người cùng thay đổi — mỗi dòng: Họ tên; ngày sinh; giới tính; số CMND/ĐDCN; quan hệ với chủ hộ; quan hệ với người có thay đổi', () => ''),
             F.date('ngayKy', 'Ngày ghi trên các ô ký (để trống = để chấm, ghi tay)', () => '')];
         DS.push({ id: 'CT01C', ten: '[Khắc phục số hóa] CT01 — Tờ khai thay đổi thông tin cư trú (TT 56/2021)', ngang: false, html: ct01cHtml, co: 13, le: [1, 2, 0.75, 3], khongSo: true, sauXuat: ctSauXuat,
