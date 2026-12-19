@@ -15228,7 +15228,7 @@ ${kySo ? '' : `<p style="font-size:10pt;color:#555;margin-top:12pt"><i>Dự th�
         //  - File sao lưu có mã kiểm tra SHA-256 (phát hiện file hỏng/sửa nhầm) và có thể đặt mật khẩu (AES-GCM) vì chứa CCCD.
         //  - Khôi phục: chỉ Admin; mặc định chỉ THÊM bản ghi chưa có, ghi đè phải gõ xác nhận.
         // ======================================================================================================
-        const PHIEN_BAN_APP = '2026.12.18';
+        const PHIEN_BAN_APP = '2026.12.19';
         const SB_NHOM = [
             { k: 'households', nhan: 'Hộ gia đình & nhân khẩu', lay: () => layDuLieuTrongPhamViDuocGiao() },
             { k: 'doi_tuong_quan_ly', nhan: 'Đối tượng quản lý (KV3)', lay: () => anDoiTuongTrongPham() },
@@ -16479,10 +16479,28 @@ table, td { font-family: "Times New Roman", serif; }
     // ---- Bộ lọc hộ dùng chung cho KV2, Phiếu đi địa bàn, Tổng hợp theo tuyến: diện cư trú, số nhà, chẵn/lẻ ----
     const KV_LOC_DIEN = [['', '(Tất cả diện)'], ['Thường trú', 'Thường trú'], ['Tạm trú', 'Tạm trú'], ['NOHN', 'Nơi ở hiện nay (thực tế cư trú, chưa ĐK)'], ['Lưu trú', 'Lưu trú'],
         ['TT+LT', 'Tạm trú và lưu trú'], ['khongCT', 'Thường trú — hộ có người KHÔNG cư trú tại nơi ĐK (theo Nơi ở hiện tại)']];
-    // "1-99, 120-200, 305" → hàm kiểm tra số nhà; để trống → null
+    // Ô "Số nhà": "1-99, 120-200, 305" → lọc theo SỐ (305 gồm cả 305A, 305/2);
+    // địa chỉ cụ thể "384C, 383A/4, 10 B11" → đúng hộ đó (số nhà có chữ/gạch chéo, hoặc số kèm tên tuyến/đường) (v2026.12.19)
     function kvLocSoNha(txt) {
-        const ds = String(txt || '').split(/[,;]+/).map(T).filter(Boolean).map(x => { const m = /^(\d+)?\s*(?:-|–|đến)\s*(\d+)?$/i.exec(x); if (m && (m[1] || m[2])) return [m[1] ? +m[1] : 0, m[2] ? +m[2] : 1e9]; const n = parseInt(x, 10); return isNaN(n) ? null : [n, n]; }).filter(Boolean);
-        return ds.length ? n => ds.some(([a, b]) => n >= a && n <= b) : null;
+        const so = [], dc = [];
+        String(txt || '').split(/[,;\n]+/).map(T).filter(Boolean).forEach(x => {
+            const m = /^(\d+)?\s*(?:-|–|đến)\s*(\d+)?$/i.exec(x); if (m && (m[1] || m[2])) { so.push([m[1] ? +m[1] : 0, m[2] ? +m[2] : 1e9]); return; }
+            if (/^\d+$/.test(x)) { so.push([+x, +x]); return; }
+            const d = /^(?:số nhà|số|sn|nhà số)?\s*(\d+[a-z]?(?:\s*\/\s*\d+[a-z]?)*)\s*(.*)$/i.exec(x);
+            if (d) dc.push({ goc: x, so: d[1].replace(/\s+/g, '').toLowerCase(), duong: kvBoKhoa(T(d[2]).replace(/^(đường|duong|đ\.|phố|tuyến|hẻm|hem)\s+/i, '')), gap: 0 });
+        });
+        if (!so.length && !dc.length) return null;
+        const khopDC = ho => {
+            if (!dc.length) return false; const sn = typeof ctSoNha === 'function' ? ctSoNha(ho.diaChi) : ''; if (!sn) return false;
+            let ok = false;
+            dc.forEach(q => {
+                if (q.so !== sn) return;
+                if (q.duong) { const tu = kvBoKhoa(kvTuyenCua(ho)), a = kvBoKhoa(ho.diaChi), re = new RegExp('(?:^|[^a-z0-9])' + q.duong.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![a-z0-9])'); if (tu !== q.duong && !re.test(a)) return; }
+                q.gap++; ok = true;
+            });
+            return ok;
+        };
+        return { so: so.length ? n => so.some(([a, b]) => n >= a && n <= b) : null, dc: dc.length ? khopDC : null, dsDC: dc };
     }
     const kvSoNhaCua = ho => { const s = typeof ctSoNha === 'function' ? ctSoNha(ho.diaChi) : (/^\s*(?:số nhà|số|sn)?\s*(\d+)/i.exec(T(ho.diaChi)) || [])[1]; const n = parseInt(String(s || '').split('/')[0], 10); return isNaN(n) ? null : n; };
     function kvLocHo(ds, v, c) {
@@ -16495,13 +16513,14 @@ table, td { font-family: "Times New Roman", serif; }
             else if (dien === 'khongCT') { if (d !== 'Thường trú') return false; const tv = (ho.thanhVien || []).filter(kvConCuTru); if (!tv.some(t => ctKhongCuTruTT(t, ho, (c && c.ch) || cdCauHinh()) !== null)) return false; }
             else if (dien && d !== dien) return false;
             if (tt && !kvLocTinhTrang(ho, tt, chT)) return false;
-            if (soN || cl) { const n = kvSoNhaCua(ho); if (n == null) { khongSo++; return false; } if (soN && !soN(n)) return false; if (cl === 'chan' && n % 2) return false; if (cl === 'le' && !(n % 2)) return false; }
+            if (soN || cl) { const n = kvSoNhaCua(ho); if (n == null) { khongSo++; return false; } if (soN && !((soN.so && soN.so(n)) | (soN.dc && soN.dc(ho)))) return false; if (cl === 'chan' && n % 2) return false; if (cl === 'le' && !(n % 2)) return false; }
             return true;
         });
-        if (c) c._locGhi = `lọc: ${kq.length}/${ds.length} hộ` + (khongSo ? ` (${khongSo} hộ không đọc được số nhà bị loại)` : '');
+        const khongThay = soN && soN.dsDC ? soN.dsDC.filter(q => !q.gap).map(q => q.goc) : [];
+        if (c) c._locGhi = `lọc: ${kq.length}/${ds.length} hộ` + (khongSo ? ` (${khongSo} hộ không đọc được số nhà bị loại)` : '') + (khongThay.length ? ` — KHÔNG tìm thấy: ${khongThay.join(', ')}` : '');
         return kq;
     }
-    const kvLocTruong = () => [F.sel('locDien', 'Diện cư trú', KV_LOC_DIEN, () => ''), F.txt('locSoNha', 'Số nhà (để trống = tất cả). VD: 1-99 hoặc 1-50, 120-200', () => ''), F.sel('locChanLe', 'Bên đường', [['', 'Cả hai bên'], ['chan', 'Chỉ số chẵn'], ['le', 'Chỉ số lẻ']], () => ''), F.sel('tinhTrang', 'Tình trạng hộ', LOC_TT, () => ''), ...kvLocTruongLuu()];
+    const kvLocTruong = () => [F.sel('locDien', 'Diện cư trú', KV_LOC_DIEN, () => ''), F.txt('locSoNha', 'Số nhà (để trống = tất cả). VD: 1-99, 120-200 — hoặc đúng địa chỉ: 384C, 383A/4, 10 B11', () => ''), F.sel('locChanLe', 'Bên đường', [['', 'Cả hai bên'], ['chan', 'Chỉ số chẵn'], ['le', 'Chỉ số lẻ']], () => ''), F.sel('tinhTrang', 'Tình trạng hộ', LOC_TT, () => ''), ...kvLocTruongLuu()];
     function kv2DsHoGoc(v, c) {
         const ds = kvLocHo(kvDsHo(), v, c);
         ds.sort((a, b) => (kvSoO(a) || '~').localeCompare(kvSoO(b) || '~', 'vi', { numeric: true }) || String(a.diaChi || '').localeCompare(String(b.diaChi || ''), 'vi', { numeric: true }));
@@ -18992,7 +19011,7 @@ table, td { font-family: "Times New Roman", serif; }
                 <span class="text-gray-400">🛣️ Lọc thêm:</span>
                 <input id="locMH_tuyen" list="locMH_dl" placeholder="Tuyến (VD B6-B10, Nam Cao)" class="${C} w-44" title="Một hoặc nhiều tuyến, cách nhau dấu phẩy; B6-B10 là B6 đến B10">
                 <datalist id="locMH_dl"></datalist>
-                <input id="locMH_so" placeholder="Số nhà (VD 1-99)" class="${C} w-28" title="VD: 1-99 hoặc 1-50, 120-200 hoặc 300-">
+                <input id="locMH_so" placeholder="Số nhà / địa chỉ" class="${C} w-32" title="VD: 1-99 hoặc 1-50, 120-200 — hoặc đúng địa chỉ: 384C, 383A/4, 10 B11">
                 <select id="locMH_cl" class="${C}"><option value="">Cả hai bên</option><option value="chan">Số chẵn</option><option value="le">Số lẻ</option></select>
                 <select id="locMH_tt" class="${C}">${LOC_TT.map(a => `<option value="${a[0]}">${E(a[1])}</option>`).join('')}</select>
                 <select id="locMH_luu" class="${C} max-w-[11rem]" title="Bộ lọc đã lưu (dùng chung với KV2, Phiếu đi địa bàn)"></select>
