@@ -6191,6 +6191,7 @@ button.dt-chip{cursor:pointer}
                             quanHe: quanHe, 
                             ngaySinh: ngaySinhStr, 
                             cccd: cccdVal,
+                            ...((mapCol.cmnd !== -1 && mapCol.cmnd !== undefined && mapCol.cmnd !== mapCol.cccd) ? (x => (/^(\d{9}|\d{12})$/.test(x) && x !== cccdVal) ? { cmnd: x } : {})(String(r[mapCol.cmnd] || '').replace(/\D/g, '')) : {}),
                             queQuan: queQuanVal,
                             ngheNghiep: ngheNghiepVal,
                             sdt: sdtVal,
@@ -7300,6 +7301,7 @@ button.dt-chip{cursor:pointer}
                                     <label>tỉnh/thành phố <input type="text" list="dmTinhDs" value="${escHtml(tv.noiOTinh || '')}" onchange="capNhatTV(${i}, 'noiOTinh', this.value)" class="bg-gray-900 border border-gray-700 rounded px-1 w-full text-white"></label>
                                     <label class="col-span-2">Nơi thường trú <input type="text" value="${escHtml(tv.noiThuongTru || '')}" onchange="capNhatTV(${i}, 'noiThuongTru', this.value)" class="bg-gray-900 border border-gray-700 rounded px-1 w-full text-white"></label>
                                     <label class="${tv.ngayDangKyTT ? '' : 'text-rose-300'}">Ngày ĐK thường trú${tv.ngayDangKyTT ? '' : ' ⚠️'} <input type="date" value="${escHtml(tv.ngayDangKyTT || '')}" onchange="capNhatTV(${i}, 'ngayDangKyTT', this.value)" class="bg-gray-900 border border-gray-700 rounded px-1 w-full text-white"></label>
+                                    <label>Số CMND cũ <span class="text-gray-500">(HK02)</span> <input type="text" value="${escHtml(cheSoRaw(tv.cmnd || ''))}" readonly placeholder="9 hoặc 12 số" onfocus="soCheMoCM(this, ${i})" onblur="soCheDongCM(this, ${i})" onchange="capNhatTV(${i}, 'cmnd', this.value.replace(/\D/g, ''))" class="bg-gray-900 border border-gray-700 rounded px-1 w-full text-white"></label>
                                     <label>Hình thức ĐKTT <select onchange="capNhatTV(${i}, 'hinhThucDKTT', this.value)" class="bg-gray-900 border border-gray-700 rounded px-1 w-full text-white">${(window.SH_HT || [['', '']]).map(o => `<option value="${escHtml(o[0])}"${(tv.hinhThucDKTT || '') === o[0] ? ' selected' : ''}>${escHtml(o[1])}</option>`).join('')}${tv.hinhThucDKTT && !(window.SH_HT || []).some(o => o[0] === tv.hinhThucDKTT) ? `<option selected>${escHtml(tv.hinhThucDKTT)}</option>` : ''}</select></label>
                                     <label class="col-span-2">Nơi thường trú trước khi chuyển đến <input type="text" value="${escHtml(tv.noiTTTruoc || '')}" onchange="capNhatTV(${i}, 'noiTTTruoc', this.value)" class="bg-gray-900 border border-gray-700 rounded px-1 w-full text-white"></label>
                                     <div class="col-span-2 text-[9px] ${tv.ngayDangKyTT ? 'text-emerald-300' : 'text-gray-500'}">${tv.ngayDangKyTT ? 'Khắc phục số hóa: ' + (tv.ngayDangKyTT < '2021-07-01' ? 'mẫu HK02 (TT 36/2014)' : 'mẫu CT01 (TT 56/2021)') + ` — <a href="#" onclick="ctMo('${tv.ngayDangKyTT < '2021-07-01' ? 'HK02' : 'CT01C'}', { hoId: danhSachHoGiaDinh[currentSelectedHoIndex].id, tvIdx: ${i} });return false" class="underline">mở mẫu</a>` : 'Chưa rõ ngày ĐK thường trú — cần cho việc chọn mẫu khắc phục số hóa (trước 01/7/2021: HK02; từ 01/7/2021: CT01)'}</div>
@@ -8107,7 +8109,16 @@ button.dt-chip{cursor:pointer}
             if (qqCheDo === 'tra_cuu') return qqHienKetQua(info);
             const cb = qqCallback; qqDong(); if (cb) cb(info);
         }
+        async function qqGhiCMND(hoIdx, tvIdx, btn) {
+            const ho = danhSachHoGiaDinh[hoIdx], tv = ho && ho.thanhVien && ho.thanhVien[tvIdx], so = window.__qqInfo && window.__qqInfo.cmnd;
+            if (!tv || !so) return;
+            if (!confirm('Ghi số CMND cũ ' + cheSoRaw(so) + ' (đọc từ QR thẻ CCCD) vào hồ sơ của ' + (tv.hoTen || '') + '?')) return;
+            tv.cmnd = so;
+            try { await luuHoLenFirestore(ho); if (btn) { btn.disabled = true; btn.textContent = '✅ Đã ghi số CMND cũ'; } try { ghiNhatKy('Ghi số CMND cũ từ QR CCCD', cheSoRaw(so), ho.id); } catch (e) { } }
+            catch (e) { alert('Không lưu được: ' + (e && e.message || e)); }
+        }
         function qqHienKetQua(info) {
+            window.__qqInfo = info;
             const ds = qqTimTheoCccd(info), dt = qqTimDoiTuong(info);
             const el = document.getElementById('qqKetQua');
             document.getElementById('qqKhungQuet').classList.add('hidden'); el.classList.remove('hidden');
@@ -8129,7 +8140,7 @@ button.dt-chip{cursor:pointer}
                         <p class="text-white">${escHtml(x.h.diaChi || '')}</p>
                         <p class="text-gray-400">Chủ hộ: ${escHtml(x.h.chuHo || '(chưa có)')} · ${escHtml(x.h.dienNghiepVu || '')} · ${(x.h.thanhVien || []).length} nhân khẩu${x.tv.quanHe ? ' · quan hệ: ' + escHtml(x.tv.quanHe) : ''}</p>
                         ${canh.length ? `<p class="text-amber-300">⚠ ${canh.map(escHtml).join(' · ')}</p>` : ''}
-                        <button class="mt-1 bg-blue-700 hover:bg-blue-600 rounded px-2 py-1 font-semibold" onclick="qqMoHoSo(${x.idx})">📂 Mở hồ sơ hộ</button></div>`;
+                        <button class="mt-1 bg-blue-700 hover:bg-blue-600 rounded px-2 py-1 font-semibold" onclick="qqMoHoSo(${x.idx})">📂 Mở hồ sơ hộ</button>${/^\d{9}$|^\d{12}$/.test(info.cmnd || '') && info.cmnd !== info.cccd && !x.tv.cmnd ? ` <button class="mt-1 bg-amber-700 hover:bg-amber-600 rounded px-2 py-1 font-semibold" onclick="qqGhiCMND(${x.idx}, ${(x.h.thanhVien || []).indexOf(x.tv)}, this)">🪪 Ghi số CMND cũ trên thẻ (${cheSo(info.cmnd)})</button>` : ''}</div>`;
                 });
             } else {
                 h += `<p class="text-amber-300 font-semibold">⚠ Chưa có trong dữ liệu khu vực bạn phụ trách.</p>
@@ -8527,6 +8538,17 @@ button.dt-chip{cursor:pointer}
             if (!soCheDuocXem() || currentSelectedHoIndex === null) return;
             const ho = danhSachHoGiaDinh[currentSelectedHoIndex], tv = ho.thanhVien[i]; if (!soCheChoPhepXem()) return; el.value = tv.cccd || ''; el.readOnly = false;
             if (tv.cccd) try { ghiNhatKy('Xem số CCCD đầy đủ (chi tiết hộ)', cheSoRaw(tv.cccd), ho.id); } catch (e) { }
+        }
+        function soCheMoCM(el, i) {
+            if (currentSelectedHoIndex === null) return;
+            const ho = danhSachHoGiaDinh[currentSelectedHoIndex], tv = ho.thanhVien[i];
+            if (tv.cmnd && (!soCheDuocXem() || !soCheChoPhepXem())) return;   // đã có số: cần quyền xem số; chưa có số: nhập mới được
+            el.value = tv.cmnd || ''; el.readOnly = false;
+            if (tv.cmnd) try { ghiNhatKy('Xem số CMND cũ đầy đủ (chi tiết hộ)', cheSoRaw(tv.cmnd), ho.id); } catch (e) { }
+        }
+        function soCheDongCM(el, i) {
+            if (currentSelectedHoIndex === null) return;
+            const tv = danhSachHoGiaDinh[currentSelectedHoIndex].thanhVien[i]; el.value = cheSoRaw(tv.cmnd || ''); el.readOnly = true;
         }
         function soCheDongO(el, i) {
             if (currentSelectedHoIndex === null) return;
@@ -15236,7 +15258,7 @@ ${kySo ? '' : `<p style="font-size:10pt;color:#555;margin-top:12pt"><i>Dự th�
         //  - File sao lưu có mã kiểm tra SHA-256 (phát hiện file hỏng/sửa nhầm) và có thể đặt mật khẩu (AES-GCM) vì chứa CCCD.
         //  - Khôi phục: chỉ Admin; mặc định chỉ THÊM bản ghi chưa có, ghi đè phải gõ xác nhận.
         // ======================================================================================================
-        const PHIEN_BAN_APP = '2026.12.20';
+        const PHIEN_BAN_APP = '2026.12.21';
         const SB_NHOM = [
             { k: 'households', nhan: 'Hộ gia đình & nhân khẩu', lay: () => layDuLieuTrongPhamViDuocGiao() },
             { k: 'doi_tuong_quan_ly', nhan: 'Đối tượng quản lý (KV3)', lay: () => anDoiTuongTrongPham() },
@@ -19410,6 +19432,8 @@ table, td { font-family: "Times New Roman", serif; }
         String(v.tvKhac || '').split(/\n+/).map(T).filter(Boolean).forEach(x => { const a = x.split(';').map(T); ds.push({ hoTen: a[0], ngaySinh: a[1], gioiTinh: a[2], cccd: a[3], quanHe: a[4], _qhNguoi: a[5] || '' }); });
         return ds;
     }
+    // HK02 (thời kỳ sổ hộ khẩu) ghi số CMND: mặc định CHỈ số CMND cũ; chưa có → để chấm ghi tay (hoặc chọn ghi số CCCD/định danh)
+    const shCMND = (t, v) => T(t && t.cmnd) || (v && v.soHK02 === 'cccd' ? T(t && (t.cccd || t.soDinhDanh)) : '');
     const shQHNguoi = (tvChinh, t) => t._qhNguoi || (/chủ hộ/i.test(T(tvChinh && tvChinh.quanHe)) ? T(t.quanHe) : '');
     const shMauGoc = (ma, tt, ngay) => kvP(`<i>Mẫu ${ma} ban hành theo TT số ${tt} ngày ${ngay}</i>`, { a: 'right', fs: 10, m: '0 0 4pt 0' }) + ctQuocHieu({ m: '0' });
     const shNgayKy = (c, n) => { const v = c.v; return v.ngayKy ? '<i>' + kvNgayDong(c, v.ngayKy) + '</i>' : '<i>……, ngày….tháng….năm…</i>'; };
@@ -19458,13 +19482,13 @@ table, td { font-family: "Times New Roman", serif; }
         const nv = v.nguoiViet === 'chuHo' && chu && chu !== tv ? chu : null;
         h += kvP('<b>I. Thông tin về người viết phiếu báo</b>', { m: '0 0 2pt 0' });
         h += ctD2(`1. Họ và tên${S(1)}: ` + E(nv ? T(nv.hoTen).toUpperCase() : ''), 10.6, '2. Giới tính: ' + E(nv ? nv.gioiTinh : ''));
-        h += ctD2('3. CMND số: ' + E(nv ? ctSo(nv.cmnd || nv.cccd) : ''), 7.6, '4. Hộ chiếu số: ');
+        h += ctD2('3. CMND số: ' + E(nv ? ctSo(shCMND(nv, v)) : ''), 7.6, '4. Hộ chiếu số: ');
         h += ctD('5. Nơi thường trú: ' + E(nv && ho ? ho.diaChi : ''));
         h += ctD('6. Địa chỉ chỗ ở hiện nay: ' + E(nv && ho ? (T(nv.noiOHienTai) || ho.diaChi) : '') + (nv && T(nv.sdt) ? ' — Số điện thoại liên hệ: ' + E(nv.sdt) : '')) + (nv && T(nv.sdt) ? '' : ctD2('', 8.4, 'Số điện thoại liên hệ: '));
         h += kvP('<b>II. Thông tin về người có thay đổi hộ khẩu, nhân khẩu</b>', { m: '2pt 0 2pt 0' });
         h += ctD2(`1. Họ và tên${S(1)}: ` + E(T(d.hoTen).toUpperCase()), 10.6, '2. Giới tính: ' + E(d.gioiTinh));
         h += kvTab([{ w: 7.2, h: '3. Ngày, tháng, năm sinh: ' + ctNgay3(d.sinhNgay) }, { w: 3.4, h: '4. Dân tộc: ' + E(d.danToc), ld: true }, { w: 5.4, h: '5. Quốc tịch: ' + E(d.quocTich), ld: true }], { m: '0 0 3pt 0' });
-        h += ctD2('6. CMND số: ' + E(ctSo(T(tv && tv.cmnd) || d.soDinhDanh)), 7.6, '7. Hộ chiếu số: ' + E(T(tv && tv.hoChieu)));
+        h += ctD2('6. CMND số: ' + E(ctSo(shCMND(tv, v) || (v.soHK02 === 'cccd' ? d.soDinhDanh : ''))), 7.6, '7. Hộ chiếu số: ' + E(T(tv && tv.hoChieu)));
         h += ctD('8. Nơi sinh: ' + E(T(tv && (tv.noiSinh || tv.noiDKKS)) || d.noiDKKS));
         h += ctD('9. Nguyên quán: ' + E(d.queQuan));
         h += ctD('10. Nghề nghiệp, nơi làm việc: ' + E([tv && tv.ngheNghiep, tv && tv.noiLamViec].filter(T).join(', ') || d.ngheNghiep));
@@ -19473,7 +19497,7 @@ table, td { font-family: "Times New Roman", serif; }
         h += ctD2('13. Họ và tên chủ hộ: ' + E(chu ? chu.hoTen : ''), 9.6, '14. Quan hệ với chủ hộ: ' + E(tv ? tv.quanHe : ''));
         h += ctDoan(`15. Nội dung thay đổi hộ khẩu, nhân khẩu${S(2)}:`, T(v.noiDung) || (ho && tv ? shNoiDung(ho, tv) : ''), 2);
         h += kvP('16. Những người cùng thay đổi:', { m: '3pt 0 3pt 0' });
-        const ds = shCungThayDoi(ho, tv, v), rows = ds.map((t, i) => [i + 1, E(T(t.hoTen)), E(kvNgay(t.ngaySinh)), E(T(t.gioiTinh)), E(T(t.noiSinh || t.noiDKKS)), E(T(t.ngheNghiep)), E(T(t.danToc)), E(T(t.quocTich)), E(ctSo(t.cmnd || t.cccd)), E(shQHNguoi(tv, t))]);
+        const ds = shCungThayDoi(ho, tv, v), rows = ds.map((t, i) => [i + 1, E(T(t.hoTen)), E(kvNgay(t.ngaySinh)), E(T(t.gioiTinh)), E(T(t.noiSinh || t.noiDKKS)), E(T(t.ngheNghiep)), E(T(t.danToc)), E(T(t.quocTich)), E(ctSo(shCMND(t, v))), E(shQHNguoi(tv, t))]);
         while (rows.length < 7) rows.push(['', '', '', '', '', '', '', '', '', '']);
         h += kvBang({ cols: [5.7, 19.6, 9.6, 7.2, 7.2, 10.4, 7, 8.5, 9.7, 10.5], hdr: [[{ t: 'TT' }, { t: 'Họ và tên' }, { t: 'Ngày, tháng, năm sinh' }, { t: 'Giới tính' }, { t: 'Nơi sinh' }, { t: 'Nghề nghiệp' }, { t: 'Dân tộc' }, { t: 'Quốc tịch' }, { t: 'CMND số (hoặc Hộ chiếu số)' }, { t: 'Quan hệ với người có thay đổi' }]], rows, h: '0.5cm', fs: 10, fsH: 9.5, can: ['c', 'l', 'c', 'c', 'l', 'l', 'c', 'c', 'c', 'c'] });
         const nk = shNgayKy(c);
@@ -19490,7 +19514,7 @@ table, td { font-family: "Times New Roman", serif; }
                 '(4) Áp dụng đối với trường hợp: Xác nhận việc công dân trước đây đã đăng ký thường trú và trường hợp cấp lại sổ hộ khẩu do bị mất.',
                 '<b><i>Ghi chú:</i></b>&nbsp;Trường hợp người viết phiếu báo cũng là người có thay đổi hộ khẩu, nhân khẩu thì công dân chỉ cần kê khai những nội dung quy định tại mục II'].forEach(x => { h += kvP(x, { a: 'justify', fs: 10, m: '0 0 1pt 0' }); });
         }
-        c._tong = shGhiChu(ho, tv, v);
+        c._tong = shGhiChu(ho, tv, v) + (tv && !T(tv.cmnd) ? ' — ⚠️ chưa có số CMND cũ (Chi tiết hộ → ℹ️, hoặc quét QR CCCD gắn chip)' : '');
         return h;
     }
     function shGhiChu(ho, tv, v) {
@@ -19503,7 +19527,7 @@ table, td { font-family: "Times New Roman", serif; }
         const v = c.v, kq = [];
         kvLocHo(kvDsHo(), v, c).filter(ho => (T(ho.dienNghiepVu) || 'Thường trú') === 'Thường trú').forEach(ho => (ho.thanhVien || []).filter(kvConCuTru).forEach(tv => {
             const n = shNgayDK(tv, ho), m = shMauChoNgay(n, v.mocTT116);
-            if (v.chiThieu && n) return; if (v.chiMau && m.ma !== v.chiMau) return;
+            if (v.chiThieu && n) return; if (v.chiMau && m.ma !== v.chiMau) return; if (v.chiThieuCM && T(tv.cmnd)) return;
             kq.push({ ho, tv, n, m, cung: n ? (ho.thanhVien || []).filter(t => t !== tv && shNgayDK(t, ho) === n).length : 0 });
         }));
         kq.sort((a, b) => kvSoSanhNha(false)(a.ho, b.ho) || (a.n || '9').localeCompare(b.n || '9'));
@@ -19513,16 +19537,16 @@ table, td { font-family: "Times New Roman", serif; }
         const v = c.v, ds = shDs(c), thieu = ds.filter(x => !x.n).length;
         let h = kvGiua('<b style="font-size:14pt">DANH SÁCH NHÂN KHẨU THƯỜNG TRÚ — KHẮC PHỤC SỐ HÓA HỒ SƠ CƯ TRÚ</b>', { m: '0 0 2pt 0' })
             + kvGiua(`<i>${E(ctTenCQ(c) || '')} — lập ngày ${kvNgay(kvHomNay())}; mẫu theo thời điểm đăng ký thường trú: trước 01/7/2021 → HK02 (TT 36/2014/TT-BCA); từ 01/7/2021 → CT01 (TT 56/2021/TT-BCA)</i>`, { m: '0 0 6pt 0', fs: 11 });
-        const rows = ds.map((x, i) => [i + 1, E(T(x.tv.hoTen)), E(kvNgay(x.tv.ngaySinh)), E(ctSo(x.tv.cccd)), E(T(x.ho.diaChi)), E(T(x.tv.quanHe)), x.n ? E(kvNgay(x.n)) : '<b>?</b>', E(T(x.tv.hinhThucDKTT)), x.m.ma ? '<b>' + E(x.m.ten) + '</b>' : '<i>Bổ sung ngày ĐKTT</i>', x.cung ? x.cung + ' người cùng ngày' : '']);
-        h += kvBang({ cols: [3.5, 15, 8, 10, 19, 7, 8, 9, 10, 10.5], hdr: [[{ t: 'TT' }, { t: 'Họ và tên' }, { t: 'Ngày sinh' }, { t: 'Số định danh' }, { t: 'Địa chỉ thường trú' }, { t: 'Quan hệ với chủ hộ' }, { t: 'Ngày ĐK thường trú' }, { t: 'Hình thức' }, { t: 'Mẫu lập lại' }, { t: 'Ghi chú' }]], rows: rows.length ? rows : [['', 'Không có nhân khẩu phù hợp', '', '', '', '', '', '', '', '']], h: '0.55cm', fs: 9.5, fsH: 9, can: ['c', 'l', 'c', 'c', 'l', 'c', 'c', 'l', 'c', 'l'] });
-        c._tong = ds.length + ' nhân khẩu thường trú; ' + thieu + ' người chưa rõ ngày ĐK thường trú; ' + ds.filter(x => x.m.ma === 'HK02').length + ' dùng HK02, ' + ds.filter(x => x.m.ma === 'CT01C').length + ' dùng CT01 (TT 56/2021)';
+        const rows = ds.map((x, i) => [i + 1, E(T(x.tv.hoTen)), E(kvNgay(x.tv.ngaySinh)), E(ctSo(x.tv.cccd)), T(x.tv.cmnd) ? E(ctSo(x.tv.cmnd)) : '<i>chưa có</i>', E(T(x.ho.diaChi)), E(T(x.tv.quanHe)), x.n ? E(kvNgay(x.n)) : '<b>?</b>', E(T(x.tv.hinhThucDKTT)), x.m.ma ? '<b>' + E(x.m.ten) + '</b>' : '<i>Bổ sung ngày ĐKTT</i>', x.cung ? x.cung + ' người cùng ngày' : '']);
+        h += kvBang({ cols: [3.5, 14, 7.5, 9.5, 9, 16, 6.5, 7.5, 8.5, 9.5, 9], hdr: [[{ t: 'TT' }, { t: 'Họ và tên' }, { t: 'Ngày sinh' }, { t: 'Số định danh' }, { t: 'Số CMND cũ' }, { t: 'Địa chỉ thường trú' }, { t: 'Quan hệ với chủ hộ' }, { t: 'Ngày ĐK thường trú' }, { t: 'Hình thức' }, { t: 'Mẫu lập lại' }, { t: 'Ghi chú' }]], rows: rows.length ? rows : [['', 'Không có nhân khẩu phù hợp', '', '', '', '', '', '', '', '', '']], h: '0.55cm', fs: 9.5, fsH: 9, can: ['c', 'l', 'c', 'c', 'c', 'l', 'c', 'c', 'l', 'c', 'l'] });
+        c._tong = ds.length + ' nhân khẩu thường trú; ' + thieu + ' người chưa rõ ngày ĐK thường trú; ' + ds.filter(x => x.m.ma === 'HK02').length + ' dùng HK02, ' + ds.filter(x => x.m.ma === 'CT01C').length + ' dùng CT01 (TT 56/2021); ' + ds.filter(x => !T(x.tv.cmnd)).length + ' người chưa có số CMND cũ';
         return h;
     }
     function shDsXlsx(c) {
         const ds = shDs(c), wb = new ExcelJS.Workbook();
         kvXlsSheet(wb, 'Khac phuc so hoa', { tieuDe: 'DANH SÁCH NHÂN KHẨU THƯỜNG TRÚ — KHẮC PHỤC SỐ HÓA HỒ SƠ CƯ TRÚ', phu: ['Trước 01/7/2021 → HK02 (TT 36/2014); từ 01/7/2021 → CT01 (TT 56/2021). Cột “Ngày ĐK thường trú” để trống: cần bổ sung.'].concat(kvXlsPhu(c, 'SOHOA') || []),
-            cols: [5, 26, 12, 16, 34, 12, 14, 16, 18, 16], hdr: [[{ t: 'TT' }, { t: 'Họ và tên' }, { t: 'Ngày sinh' }, { t: 'Số định danh' }, { t: 'Địa chỉ thường trú' }, { t: 'Quan hệ với chủ hộ' }, { t: 'Ngày ĐK thường trú' }, { t: 'Hình thức' }, { t: 'Mẫu lập lại' }, { t: 'Ghi chú' }]],
-            rows: ds.map((x, i) => [i + 1, T(x.tv.hoTen), kvNgay(x.tv.ngaySinh), ctSo(x.tv.cccd), T(x.ho.diaChi), T(x.tv.quanHe), x.n ? kvNgay(x.n) : '', T(x.tv.hinhThucDKTT), x.m.ma ? x.m.ten : 'Bổ sung ngày ĐKTT', x.cung ? x.cung + ' người cùng ngày' : '']) });
+            cols: [5, 26, 12, 16, 14, 34, 12, 14, 16, 18, 16], hdr: [[{ t: 'TT' }, { t: 'Họ và tên' }, { t: 'Ngày sinh' }, { t: 'Số định danh' }, { t: 'Số CMND cũ' }, { t: 'Địa chỉ thường trú' }, { t: 'Quan hệ với chủ hộ' }, { t: 'Ngày ĐK thường trú' }, { t: 'Hình thức' }, { t: 'Mẫu lập lại' }, { t: 'Ghi chú' }]],
+            rows: ds.map((x, i) => [i + 1, T(x.tv.hoTen), kvNgay(x.tv.ngaySinh), ctSo(x.tv.cccd), T(x.tv.cmnd) ? ctSo(x.tv.cmnd) : '', T(x.ho.diaChi), T(x.tv.quanHe), x.n ? kvNgay(x.n) : '', T(x.tv.hinhThucDKTT), x.m.ma ? x.m.ten : 'Bổ sung ngày ĐKTT', x.cung ? x.cung + ' người cùng ngày' : '']) });
         return { wb, ten: 'Khac_phuc_so_hoa_' + kvHomNay() + '.xlsx', dem: ds.length + ' nhân khẩu' };
     }
     // ---------- LẬP HÀNG LOẠT: một file Word gồm nhiều tờ khai/phiếu báo (mỗi hộ hoặc mỗi người một tờ) ----------
@@ -19564,6 +19588,7 @@ table, td { font-family: "Times New Roman", serif; }
                 F.sel('theo', 'Lập', [['ho', 'Mỗi hộ 1 tờ — chủ hộ kê khai, các thành viên đang cư trú ghi ở bảng “cùng thay đổi”'], ['nguoi', 'Mỗi người 1 tờ']], () => 'ho'),
                 F.txt('chonTuyen', 'Chỉ lấy các tuyến (để trống = tất cả). VD: B6-B10, Nam Cao', () => ''), ...kvLocTruong(),
                 F.txt('toiDa', 'Tối đa số tờ trong 1 file', () => '100'),
+                F.sel('soHK02', 'HK02 — ô “CMND số”', [['', 'Chỉ số CMND cũ — chưa có thì để chấm ghi tay'], ['cccd', 'Số CMND cũ; chưa có thì ghi số CCCD/định danh']], () => ''),
                 F.sel('nguoiViet', 'HK02 — mục I người viết phiếu báo', [['', 'Để trống (người có thay đổi tự viết)'], ['chuHo', 'Chủ hộ']], () => ''),
                 F.date('ngayKy', 'Ngày ghi trên các ô ký (để trống = để chấm, ghi tay)', () => ''), CT_CT], sauVe: kvLocSauVe,
             ghi: 'Lập nhanh hồ sơ khắc phục số hóa cho nhiều hộ trong MỘT file Word, mỗi tờ một trang mới, xếp theo tuyến và số nhà. Dữ liệu chưa có ngày ĐK thường trú thì chọn mẫu ở ô “Mẫu” (bổ sung ngày sau, chọn “Theo ngày ĐK thường trú” để phần mềm tự chia HK02/CT01). Lọc theo tuyến, số nhà hoặc đúng địa chỉ (VD 384C, 383A/4, 10 B11) để lập từng đợt.' });
@@ -19577,10 +19602,11 @@ table, td { font-family: "Times New Roman", serif; }
             truong: [...F_CHUNG(), CT_CT], ghi: 'CHỈ dùng để lập lại tài liệu cho hồ sơ cư trú bị rỗng khi số hóa — người đăng ký thường trú TỪ 01/7/2021 (Luật Cư trú 2020). Mẫu theo TT 56/2021/TT-BCA. Dòng trạng thái cho biết ngày đăng ký thường trú và mẫu phù hợp.' });
         DS.push({ id: 'HK02', ten: '[Khắc phục số hóa] HK02 — Phiếu báo thay đổi hộ khẩu, nhân khẩu (TT 36/2014)', ngang: false, html: hk02Html, co: 13, le: [2, 2, 2, 3], khongSo: true, sauXuat: ctSauXuat,
             truong: [...F_CHUNG(), F.sel('nguoiViet', 'I. Người viết phiếu báo', [['', 'Chính người có thay đổi (để trống mục I)'], ['chuHo', 'Chủ hộ']], () => ''),
+                F.sel('soHK02', 'Ô “CMND số”', [['', 'Chỉ số CMND cũ — chưa có thì để chấm ghi tay'], ['cccd', 'Số CMND cũ; chưa có thì ghi số CCCD/định danh']], () => ''),
                 F.area('xacNhan', 'Xác nhận của Công an (4) — để trống = dòng chấm', () => ''), F.txt('tenCA', 'Tên ghi sau “TRƯỞNG CÔNG AN” (để trống = dấu chấm)', () => ''), CT_CT],
             ghi: 'CHỈ dùng để lập lại tài liệu cho hồ sơ cư trú bị rỗng khi số hóa — người đăng ký thường trú TRƯỚC 01/7/2021 (thời kỳ sổ hộ khẩu). Mẫu theo TT 36/2014/TT-BCA.' });
         DS.push({ id: 'SOHOA', ten: '[Khắc phục số hóa] Danh sách nhân khẩu thường trú — ngày ĐKTT, mẫu lập lại', ngang: true, html: shDsHtml, xlsx: shDsXlsx, co: 11, khongSo: true,
-            truong: [...kvLocTruong(), F.chk('chiThieu', 'Chỉ người CHƯA RÕ ngày đăng ký thường trú', () => false), F.sel('chiMau', 'Chỉ mẫu', [['', '(Tất cả)'], ['HK02', 'HK02 (trước 01/7/2021)'], ['CT01C', 'CT01 TT 56/2021 (từ 01/7/2021)']], () => ''),
+            truong: [...kvLocTruong(), F.chk('chiThieu', 'Chỉ người CHƯA RÕ ngày đăng ký thường trú', () => false), F.chk('chiThieuCM', 'Chỉ người CHƯA CÓ số CMND cũ', () => false), F.sel('chiMau', 'Chỉ mẫu', [['', '(Tất cả)'], ['HK02', 'HK02 (trước 01/7/2021)'], ['CT01C', 'CT01 TT 56/2021 (từ 01/7/2021)']], () => ''),
                 F.date('mocTT116', 'Từ ngày này dùng CT01 theo TT 116/2026 (để trống = không áp dụng)', () => '')], sauVe: kvLocSauVe,
             ghi: 'Liệt kê nhân khẩu thường trú với ngày đăng ký thường trú, hình thức và mẫu cần lập lại. Người chưa rõ ngày → bổ sung ở Chi tiết hộ → ℹ️ (Ngày ĐK thường trú, Hình thức, Nơi thường trú trước) hoặc nhập file có cột ngày đăng ký thường trú.' });
     }
