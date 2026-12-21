@@ -3180,13 +3180,13 @@ button.dt-chip{cursor:pointer}
                         document.getElementById('qrcodeCanvas').innerHTML = '';
 
                         const dangDangKyLan1 = !quyen.daDangKy2FA;
-                        const bimatDeDung = dangDangKyLan1 ? taoBimatTOTPNgauNhien() : quyen.totpSecret;
+                        const bimatDeDung = dangDangKyLan1 ? layBimatChoThietLap(user.email) : quyen.totpSecret;
                         taiKhoanChoXacThuc2FA.bimatTamThoi = bimatDeDung; // Chỉ lưu tạm trong bộ nhớ, CHƯA ghi lên máy chủ cho đến khi xác thực đúng lần đầu
                         taiKhoanChoXacThuc2FA.laDangKyLan1 = dangDangKyLan1;
 
                         document.getElementById('otpTieuDe').innerText = dangDangKyLan1 ? '🔐 Thiết Lập Bảo Mật 2 Lớp (lần đầu)' : '🔐 Xác Thực Bảo Mật 2 Lớp';
                         document.getElementById('otpHuongDan').innerText = dangDangKyLan1
-                            ? 'Quét mã QR bằng Google Authenticator/Microsoft Authenticator, rồi nhập mã 6 số hiện ra để hoàn tất thiết lập (chỉ làm 1 lần duy nhất).'
+                            ? 'Quét mã QR bằng Google Authenticator/Microsoft Authenticator, rồi nhập mã 6 số hiện ra để hoàn tất thiết lập (chỉ làm 1 lần duy nhất). ⚠️ Nếu điện thoại ĐÃ CÓ mục "QuanLyDiaBan: ' + user.email + '" từ lần quét trước, hãy XÓA mục đó và quét lại mã đang hiện. Nhiều điện thoại dùng chung tài khoản thì quét CÙNG mã này trước khi bấm Xác thực.'
                             : 'Nhập mã 6 số hiện tại trong ứng dụng Authenticator đã quét trước đó.';
                         new QRCode(document.getElementById("qrcodeCanvas"), {
                             text: "otpauth://totp/QuanLyDiaBan:" + user.email + "?secret=" + bimatDeDung + "&issuer=QuanLyDiaBan",
@@ -3741,6 +3741,15 @@ button.dt-chip{cursor:pointer}
         // code như trước đây — khóa cố định nằm sẵn trong mã nguồn thì AI CŨNG ĐỌC ĐƯỢC qua "View Source",
         // coi như không có tác dụng bảo mật thật). Khóa này sinh ra bằng bộ tạo số ngẫu nhiên an toàn của
         // trình duyệt, chỉ lưu trên máy chủ (Firestore) trong đúng bản ghi phân quyền của tài khoản đó.
+        // Thiết lập 2FA lần đầu: giữ CÙNG một khóa trong 30 phút của phiên trình duyệt (tải lại trang không sinh mã QR mới,
+        // mục đã quét vẫn dùng được). Khóa chỉ có hiệu lực khi xác thực đúng và được lưu lên máy chủ; xóa khỏi phiên ngay sau đó.
+        function layBimatChoThietLap(email) {
+            const k = 'tfaCho_' + String(email || '').toLowerCase();
+            try { const o = JSON.parse(sessionStorage.getItem(k) || 'null'); if (o && o.s && Date.now() - o.t < 30 * 60 * 1000) return o.s; } catch (e) { }
+            const s = taoBimatTOTPNgauNhien();
+            try { sessionStorage.setItem(k, JSON.stringify({ s, t: Date.now() })); } catch (e) { }
+            return s;
+        }
         function taoBimatTOTPNgauNhien() {
             const bang = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
             const mang = new Uint8Array(16);
@@ -3898,7 +3907,7 @@ button.dt-chip{cursor:pointer}
             }
 
             if (btn) { btn.disabled = false; btn.innerText = 'Xác Thực'; }
-            if (!hopLe) { alert("❌ Mã không đúng hoặc đã hết hạn/đã dùng. Vui lòng kiểm tra lại."); return; }
+            if (!hopLe) { alert("❌ Mã không đúng hoặc đã hết hạn/đã dùng. Vui lòng kiểm tra lại." + (taiKhoanChoXacThuc2FA && taiKhoanChoXacThuc2FA.laDangKyLan1 ? "\n\nĐang THIẾT LẬP LẦN ĐẦU:\n• Lấy mã ở mục vừa quét từ mã QR ĐANG HIỆN trên màn hình (mục cũ quét từ lần trước sẽ không đúng — hãy xóa mục cũ).\n• Kiểm tra điện thoại và máy tính đều để giờ TỰ ĐỘNG." : "\n\nKiểm tra điện thoại và máy tính đều để giờ TỰ ĐỘNG; nếu mất app Authenticator cũ, dùng mã khôi phục hoặc nhờ Admin đặt lại 2FA.")); return; }
             document.getElementById('otpScreen').classList.add('hidden');
 
             if (CHE_DO_FIREBASE && taiKhoanChoXacThuc2FA) {
@@ -3906,6 +3915,7 @@ button.dt-chip{cursor:pointer}
                 if (laDangKyLan1) {
                     // Sinh kèm 8 MÃ KHÔI PHỤC dùng 1 lần — chỉ hiện ĐÚNG 1 LẦN DUY NHẤT lúc thiết lập, chỉ lưu
                     // BẢN BĂM (hash) lên máy chủ (không lưu mã gốc dạng đọc được, giống cách lưu mật khẩu).
+                    try { sessionStorage.removeItem('tfaCho_' + user.email.toLowerCase()); } catch (e) { }
                     const dsMaKhoiPhuc = taoDanhSachMaKhoiPhuc();
                     const dsMaHash = await Promise.all(dsMaKhoiPhuc.map(m => bam(m)));
                     try {
@@ -12062,6 +12072,83 @@ table, td, th { font-family: "Times New Roman", serif; font-size: 13pt; }
                 xlsx: laSo ? (c => mdXlsx(f, c)) : undefined, kyHieu: '', ten: f.ten, truong, build: c => mdDung(f, c), _dien: mdDienCuaMau(f.ten)
             };
         });
+        // ===== (v2026.12.24) Mẫu bổ sung cho THAHS tại cộng đồng — chưa có trong TT 129/2026 =====
+        // Biên bản giao nhận biên lai thu tiền đóng án phí (mẫu đơn vị) và Mẫu số 06 kèm HD 03/HD-CQQLTHAHS(C11) ngày 05/4/2019
+        const mdX = (v, g) => cdTr(v, g || '……………………');
+        const mdDV = c => 'Công an ' + c.ch.tenPhuong + (c.ch.tp ? ', thành phố ' + c.ch.tp : '');
+        const mdHai = (a, b, o) => ndHang([{ w: 8, a: 'c', h: a }, { w: 8, a: 'c', h: b }], Object.assign({ kn: 1 }, o || {}));
+        function mdBBGN(c) {
+            const v = c.v, g = mdGiaTri(c);
+            let h = mdDauTrang(c, { left: 'qh', kind: 'BB' });
+            h += cdTieuDe('BIÊN BẢN GIAO NHẬN', '(' + CD_O(v.tieuDePhu || 'Biên lai thu tiền đóng án phí') + ')', 0, true);
+            h += cdP('Hôm nay, vào lúc ' + mdX(v.gio, '……') + ' giờ ' + mdX(v.phut, '……') + ' phút, ' + (v.ngayLap ? xsNgayChu(v.ngayLap) : 'ngày …… tháng …… năm ……') + '; tại ' + cdTr(v.diaDiem, mdDV(c)) + '.');
+            h += cdDong('<b>* Bên giao:</b>');
+            h += cdDong('Ông/Bà: <b>' + mdX(v.benGiao ? CD_O(v.benGiao) : (c.hoTen ? thHoa(c.hoTen) : '')) + '</b>; Ngày sinh: ' + (v.ngaySinhBG ? cdDMY(v.ngaySinhBG) : (v.benGiao ? '……/……/………' : g.ngaySinh)));
+            h += cdDong('Nơi cư trú: ' + mdX(v.diaChiBG || c.noiO || c.thuongTru));
+            if (v.quanHeBG) h += cdDong('Quan hệ với người chấp hành án: ' + CD_O(v.quanHeBG) + (c.hoTen ? ' (người chấp hành án: ' + thHoa(c.hoTen) + ')' : ''));
+            h += cdDong('<b>* Bên nhận:</b>');
+            h += cdDong('Đồng chí: <b>' + mdX(v.canBoNhan) + '</b>; Cấp bậc: ' + mdX(v.capBacNhan, '……………') + '; Chức vụ: ' + mdX(v.chucVuNhan, '……………'));
+            h += cdDong('Đơn vị công tác: ' + CD_O(mdDV(c)) + '.');
+            h += cdP('Tiến hành giao nhận ' + CD_O(v.loaiGiay || 'biên lai thu tiền án phí') + (v.banGiay ? ' (' + CD_O(v.banGiay) + ')' : '') + ', số: ' + mdX(v.soBL, '……………') + ', ngày ' + (v.ngayBL ? cdDMY(v.ngayBL) : '……/……/………') + ' của ' + cdTr(v.coQuanTHA, 'Thi hành án dân sự thành phố ……………') + (c.hoTen && !v.quanHeBG && !v.benGiao ? '' : '') + '.');
+            String(v.noiDung || '').split(/\n+/).map(x => x.trim()).filter(Boolean).forEach(x => { h += cdP('- ' + CD_O(x.replace(/^-\s*/, ''))); });
+            h += cdP('Biên bản kết thúc vào lúc ' + mdX(v.gioKT, '……') + ' giờ ' + mdX(v.phutKT, '……') + ' phút cùng ngày' + (v.soBan ? ', được lập thành ' + CD_O(v.soBan) + ' bản, mỗi bên giữ 01 bản' : '') + '; đã đọc lại cho những người có tên nêu trên cùng nghe, công nhận đúng và cùng ký tên xác nhận dưới đây./.');
+            h += mdHai(mdB('BÊN GIAO'), mdB('BÊN NHẬN'), { m: '10pt 0 0 0' }) + mdHai('<i style="font-size:12pt">(Ký, ghi rõ họ tên)</i>', '<i style="font-size:12pt">(Ký, ghi rõ họ tên)</i>');
+            for (let i = 0; i < 4; i++) h += mdHai('', '');
+            h += mdHai(mdB(v.benGiao ? CD_O(v.benGiao) : (c.hoTen ? thHoa(c.hoTen) : '')), mdB(v.canBoNhan ? CD_O(v.canBoNhan) : ''));
+            return h;
+        }
+        function mdM06(c) {
+            const v = c.v, th = c.th || {}, g = mdGiaTri(c);
+            const t = (x, m) => ndHang([{ w: c.cMau || 14.6 }, { w: 0, a: 'c', h: `<span style="font-size:9pt">${x}</span>` }], { m: (m || '0') + ' -3cm 0 0', lh: '100%' });
+            let h = '<div class="mau-wrap">' + t('Mẫu số 06') + t('Kèm theo HD số 03/HD-CQQLTHAHS(C11)') + t('ngày 05/4/2019 của CQ quản lý THAHS BCA') + '</div>';
+            h += mdDauTrang(c, { left: 'qh', kind: 'BTNX' });
+            h += cdTieuDe('BẢN TỰ NHẬN XÉT', 'Việc chấp hành pháp luật trong thời gian được tại ngoại<br>của người được hưởng án treo', 0, true);
+            h += thKinhGui(cdTr(v.kinhGui, c.ubndDayDu));
+            h += cdP('Tôi là người đang chấp hành án treo:');
+            h += cdDong('Họ tên: ' + mdB(g.hoTen) + '; Giới tính: ' + g.gt + '; Ngày sinh: ' + g.ngaySinh);
+            h += cdDong('Họ tên khác: ' + mdX(c.tenKhac));
+            h += cdDong('Nơi ĐKTT: ' + g.noiTT);
+            h += cdDong('Nơi cư trú hiện nay: ' + g.noiO);
+            h += cdDong('Tội danh: ' + g.toiDanh);
+            h += cdDong('Ngày bắt: ' + (v.ngayBat ? cdDMY(v.ngayBat) : '……/……/………') + '; Mức phạt tù: ' + mdX(v.mucPhat || th.anPhat, '……… năm ……… tháng ……… ngày'));
+            h += cdDong('Thời gian thử thách: ' + mdX(v.thuThach, '……… năm ……… tháng ……… ngày'));
+            h += cdDong('Theo Bản án ' + cdTr(v.banAn || th.banAn, 'số ……… ngày ……/……/……… của TAND ………………') + ' và Quyết định thi hành án ' + cdTr(v.qdTHA, 'số ……… ngày ……/……/……… của TAND ………………') + '.');
+            h += cdDong('Chấp hành án từ ngày: ' + (v.tuNgayCH ? cdDMY(v.tuNgayCH) : '……/……/………'));
+            h += cdP('Trước khi được hưởng án treo, tôi đã được tại ngoại, tại địa chỉ: ' + mdX(v.diaChiTN || c.noiO || c.thuongTru) + '.');
+            h += cdP('Tôi xin tự nhận xét việc chấp hành pháp luật trong thời gian tại ngoại trước khi được hưởng án treo như sau:');
+            const nx = String(v.nhanXet || '').split(/\n+/).map(x => x.trim()).filter(Boolean);
+            if (nx.length) nx.forEach(x => { h += cdP(CD_O(x)); }); else h += thCham(3);
+            h += cdP('Tôi xin chịu trách nhiệm trước pháp luật về những nội dung tự nhận xét trên./.');
+            const xn = String(v.xacNhan || '').split(/\n+/).map(x => x.trim()).filter(Boolean), cd = CD_O(String(v.chucDanhXN || 'TRƯỞNG KHU VỰC').toUpperCase());
+            h += cdDong('<b>XÁC NHẬN CỦA ' + cd + ':</b>' + (xn.length ? ' ' + CD_O(xn[0]) : ''));
+            if (xn.length) xn.slice(1).forEach(x => { h += cdP(CD_O(x)); }); else h += thCham(2);
+            const dt = '<i>……, ngày …… tháng …… năm ……</i>', ky = '<i style="font-size:12pt">(Ký, ghi rõ họ tên)</i>';
+            h += mdHai(dt, '<i>' + (v.ngay ? mdNgayDong(c) : '……, ngày …… tháng …… năm ……') + '</i>', { m: '8pt 0 0 0' }) + mdHai(mdB(cd), mdB('NGƯỜI ĐƯỢC HƯỞNG ÁN TREO')) + mdHai(ky, ky);
+            for (let i = 0; i < 3; i++) h += mdHai('', '');
+            h += mdHai(v.nguoiXN ? mdB(CD_O(v.nguoiXN)) : '', mdB(g.hoTen));
+            return h;
+        }
+        MD_MAU.push({
+            id: 'BBGN', ma: 'BBGN', gd: 3, bo: 'MD', co: 14, boiCanh: thBoiCanh, khongSo: true, cMau: 14.6, yMau: 13.1, fMau: 9, kyHieu: '', _dien: null,
+            ten: 'Biên bản giao nhận biên lai thu tiền đóng án phí (mẫu đơn vị)', build: c => mdBBGN(c),
+            truong: [cdText('tieuDePhu', 'Tên giấy tờ ghi dưới tiêu đề', () => 'Biên lai thu tiền đóng án phí', true), cdDate('ngayLap', 'Ngày lập biên bản', () => ''),
+                cdText('gio', 'Bắt đầu: giờ', () => ''), cdText('phut', 'phút', () => ''), cdText('gioKT', 'Kết thúc: giờ', () => ''), cdText('phutKT', 'phút', () => ''),
+                cdText('diaDiem', 'Địa điểm (để trống = Công an phường)', () => '', true),
+                cdText('benGiao', 'Bên giao — họ tên (để trống = người chấp hành án)', () => '', true), cdText('quanHeBG', 'Quan hệ với người chấp hành án (nếu người khác giao thay)', () => ''),
+                cdDate('ngaySinhBG', 'Ngày sinh bên giao (nếu người khác giao thay)', () => ''), cdText('diaChiBG', 'Nơi cư trú bên giao (để trống = nơi ở của người chấp hành án)', () => '', true),
+                cdText('canBoNhan', 'Bên nhận — họ tên cán bộ', c => (c && c.ch && c.ch.canBoTen) || '', true), cdText('capBacNhan', 'Cấp bậc', c => (c && c.ch && c.ch.capBac) || ''), cdText('chucVuNhan', 'Chức vụ', c => (c && c.ch && c.ch.chucVu) || ''),
+                cdText('loaiGiay', 'Giấy tờ giao nhận', () => 'biên lai thu tiền án phí', true), cdSel('banGiay', 'Loại bản', [['bản phô tô', 'Bản phô tô'], ['bản chính', 'Bản chính'], ['bản sao', 'Bản sao']], () => 'bản phô tô'),
+                cdText('soBL', 'Số biên lai', () => ''), cdDate('ngayBL', 'Ngày biên lai', () => ''), cdText('coQuanTHA', 'Cơ quan thu', () => 'Thi hành án dân sự thành phố Cần Thơ', true),
+                cdArea('noiDung', 'Nội dung khác (mỗi dòng 1 ý, VD: Số tiền đã nộp: … đồng — án phí hình sự sơ thẩm)', () => ''), cdText('soBan', 'Số bản lập (để trống = không ghi)', () => '02')]
+        }, {
+            id: 'MS06', ma: 'MS06', gd: 1, bo: 'MD', co: 13, boiCanh: thBoiCanh, khongSo: true, cMau: 14.6, yMau: 13.1, fMau: 9, kyHieu: '', _dien: [MD_DIEN.TREO],
+            ten: 'Bản tự nhận xét việc chấp hành pháp luật trong thời gian tại ngoại của người được hưởng án treo (Mẫu số 06, HD 03/HD-CQQLTHAHS(C11))', build: c => mdM06(c),
+            truong: [cdText('kinhGui', 'Kính gửi (để trống = UBND phường)', () => '', true), cdDate('ngayBat', 'Ngày bắt', () => ''), cdText('mucPhat', 'Mức phạt tù', c => (c && c.th && c.th.anPhat) || ''),
+                cdText('thuThach', 'Thời gian thử thách', () => ''), cdText('banAn', 'Bản án (số, ngày, TAND)', c => (c && c.th && c.th.banAn) || '', true), cdText('qdTHA', 'Quyết định thi hành án (số, ngày, TAND)', () => '', true),
+                cdDate('tuNgayCH', 'Chấp hành án từ ngày', () => ''), cdText('diaChiTN', 'Địa chỉ tại ngoại (để trống = nơi ở hiện nay)', () => '', true),
+                cdArea('nhanXet', 'Nội dung tự nhận xét (để trống = dòng chấm cho người chấp hành án tự viết)', () => ''), cdDate('ngay', 'Ngày ký của người được hưởng án treo (để trống = ghi tay)', () => ''),
+                cdText('chucDanhXN', 'Chức danh xác nhận', () => 'Trưởng khu vực'), cdArea('xacNhan', 'Nội dung xác nhận (để trống = dòng chấm)', () => ''), cdText('nguoiXN', 'Họ tên người xác nhận (để trống = ghi tay)', () => '', true)]
+        });
         Object.keys(MD_DIEN).forEach(k => {
             const dien = MD_DIEN[k];
             DT_BO_MAU[dien] = { ten: 'Quản lý người chấp hành án hình sự tại cộng đồng (TT ' + MD_TT + ')', mau: MD_MAU.filter(m => !m._dien || m._dien.includes(dien)), gd: MD_GD };
@@ -15258,7 +15345,7 @@ ${kySo ? '' : `<p style="font-size:10pt;color:#555;margin-top:12pt"><i>Dự th�
         //  - File sao lưu có mã kiểm tra SHA-256 (phát hiện file hỏng/sửa nhầm) và có thể đặt mật khẩu (AES-GCM) vì chứa CCCD.
         //  - Khôi phục: chỉ Admin; mặc định chỉ THÊM bản ghi chưa có, ghi đè phải gõ xác nhận.
         // ======================================================================================================
-        const PHIEN_BAN_APP = '2026.12.23';
+        const PHIEN_BAN_APP = '2026.12.25';
         const SB_NHOM = [
             { k: 'households', nhan: 'Hộ gia đình & nhân khẩu', lay: () => layDuLieuTrongPhamViDuocGiao() },
             { k: 'doi_tuong_quan_ly', nhan: 'Đối tượng quản lý (KV3)', lay: () => anDoiTuongTrongPham() },
