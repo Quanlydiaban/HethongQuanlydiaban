@@ -417,10 +417,13 @@ button.dt-chip{cursor:pointer}
 .cd-chk{display:flex;gap:6px;align-items:center;color:#e5e7eb;font-size:13px}.cd-kt{margin-top:10px;padding:8px;border:1px dashed #6b7280;border-radius:8px;display:grid;gap:8px}
 @media(max-width:820px){.cd-chia{flex-direction:column;overflow:auto}.cd-trai{width:100%}.cd-xem{height:60vh}.cd-luoi-f{grid-template-columns:1fr}}
 </style><script id="ngayVN">
-// ===== Ô ngày kiểu Việt Nam dd/mm/yyyy cho MỌI ô ngày (v2026.12.14) =====
+// ===== Ô ngày kiểu Việt Nam dd/mm/yyyy cho MỌI ô ngày (v2026.12.14, sửa v2026.12.28) =====
 // Ô <input type="date"> của trình duyệt hiển thị theo ngôn ngữ máy (máy cài tiếng Anh → mm/dd/yyyy, dễ nhập nhầm ngày/tháng).
-// Đoạn này đổi mọi ô ngày (kể cả ô tạo sau) thành ô gõ dd/mm/yyyy: gõ 01122026 tự thành 01/12/2026; bấm biểu tượng lịch
-// ở mép phải để chọn trên lịch. Mã phần mềm vẫn đọc/ghi .value dạng yyyy-mm-dd như cũ nên không phải sửa chỗ nào khác.
+// Đoạn này đổi mọi ô ngày (kể cả ô tạo sau) thành ô gõ dd/mm/yyyy. Mã phần mềm vẫn đọc/ghi .value dạng yyyy-mm-dd như cũ.
+// v2026.12.28: • bấm vào ô là bôi đen sẵn → gõ đè ngay, không phải xóa tay;
+//              • sửa giữa chừng (xóa/chèn 1 số) không bị nhảy con trỏ, không tự chèn lại dấu "/" khi đang xóa;
+//              • lịch riêng của phần mềm (không dùng lịch trình duyệt — Cốc Cốc/Chrome đôi khi không mở được):
+//                bấm biểu tượng 📅 hoặc Alt+↓ / F4; chọn nhanh tháng, năm (ngày sinh 1950…); phím mũi tên, Enter, Esc.
 (function () {
     const D = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
     const hai = n => String(n).padStart(2, '0');
@@ -432,21 +435,83 @@ button.dt-chip{cursor:pointer}
         return m && hopLe(+m[3], +m[2], +m[1]) ? m[3] + '-' + hai(m[2]) + '-' + hai(m[1]) : '';
     }
     function sangVN(v) { const iso = sangISO(v); if (!iso) return String(v || ''); const [y, m, d] = iso.split('-'); return d + '/' + m + '/' + y; }
-    function dinhDang(el) {   // gõ số liên tục → tự chèn dấu /
+    // Gõ số liên tục → tự chèn "/" — CHỈ khi đang gõ thêm ở cuối ô. Xóa hoặc sửa giữa chừng: để nguyên, không đụng con trỏ.
+    function dinhDang(el, ev) {
+        if (!ev || !/^insert/.test(ev.inputType || 'insertText')) return;
         const cu = D.get.call(el); if (!/^[\d\/]*$/.test(cu)) return;
+        if (el.selectionStart !== cu.length) return;
+        if (ev.data === '/' || (cu.indexOf('/') >= 0 && !/^\d{2}\/(\d{0,2}|\d{2}\/\d{0,4})$/.test(cu))) return;   // người dùng tự gõ dấu / (VD 1/12/2026): để nguyên
         const so = cu.replace(/\D/g, '').slice(0, 8); let x = so;
         if (so.length > 4) x = so.slice(0, 2) + '/' + so.slice(2, 4) + '/' + so.slice(4); else if (so.length > 2) x = so.slice(0, 2) + '/' + so.slice(2);
         if (cu.endsWith('/') && (so.length === 2 || so.length === 4)) x += '/';
-        if (x !== cu) D.set.call(el, x);
+        if ((so.length === 2 || so.length === 4) && !cu.endsWith('/') && ev.data && /\d/.test(ev.data)) x += '/';
+        if (x !== cu) { D.set.call(el, x); try { el.setSelectionRange(x.length, x.length); } catch (e) { } }
     }
     function danhDau(el) { const raw = D.get.call(el).trim(), sai = raw !== '' && !sangISO(raw); el.style.borderColor = sai ? '#ef4444' : ''; el.title = sai ? 'Ngày chưa đúng — gõ theo dạng ngày/tháng/năm, VD 01/12/2026' : (el.dataset.ngayTitle || ''); }
-    let pk = null;
+    // ---------- Lịch của phần mềm ----------
+    const THANG = ['Tháng 1', 'Tháng 2', 'Tháng 3', 'Tháng 4', 'Tháng 5', 'Tháng 6', 'Tháng 7', 'Tháng 8', 'Tháng 9', 'Tháng 10', 'Tháng 11', 'Tháng 12'];
+    let lich = null, oLich = null, chon = null, xem = null;
+    function dongLich(traFocus) { if (lich) lich.style.display = 'none'; const o = oLich; oLich = null; if (traFocus && o) try { o.focus({ preventScroll: true }); } catch (e) { } }
+    function datNgay(d) {
+        const el = oLich; if (!el) return;
+        el.value = d ? d.getFullYear() + '-' + hai(d.getMonth() + 1) + '-' + hai(d.getDate()) : '';
+        danhDau(el); el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true }));
+        dongLich(true);
+    }
+    function veLich() {
+        const y = xem.getFullYear(), m = xem.getMonth(), homNay = new Date(); homNay.setHours(0, 0, 0, 0);
+        const dau = new Date(y, m, 1), lech = (dau.getDay() + 6) % 7, soNgay = new Date(y, m + 1, 0).getDate();
+        let o = '';
+        for (let i = 0; i < lech; i++) o += '<span></span>';
+        for (let d = 1; d <= soNgay; d++) {
+            const t = new Date(y, m, d), la = chon && t.getTime() === chon.getTime(), hn = t.getTime() === homNay.getTime(), cn = t.getDay() === 0;
+            o += `<button type="button" data-d="${d}" class="${la ? 'chon ' : ''}${hn ? 'hn ' : ''}${cn ? 'cn' : ''}" tabindex="-1">${d}</button>`;
+        }
+        let nam = ''; for (let n = 2100; n >= 1900; n--) nam += `<option value="${n}"${n === y ? ' selected' : ''}>${n}</option>`;
+        lich.innerHTML = `<div class="lh-dau"><button type="button" data-k="-1" title="Tháng trước (PageUp)">‹</button><select data-s="m">${THANG.map((t, i) => `<option value="${i}"${i === m ? ' selected' : ''}>${t}</option>`).join('')}</select><select data-s="y">${nam}</select><button type="button" data-k="1" title="Tháng sau (PageDown)">›</button></div>`
+            + '<div class="lh-tu"><span>T2</span><span>T3</span><span>T4</span><span>T5</span><span>T6</span><span>T7</span><span class="cn">CN</span></div>'
+            + `<div class="lh-ngay">${o}</div><div class="lh-cuoi"><button type="button" data-a="hn">Hôm nay</button><button type="button" data-a="xoa">Xóa</button><button type="button" data-a="dong">Đóng (Esc)</button></div>`;
+    }
+    function taoLich() {
+        lich = document.createElement('div'); lich.id = 'lichVN'; lich.setAttribute('role', 'dialog'); lich.setAttribute('aria-label', 'Chọn ngày');
+        lich.addEventListener('mousedown', e => { if (e.target.tagName !== 'SELECT' && e.target.tagName !== 'OPTION') e.preventDefault(); });
+        lich.addEventListener('click', e => {
+            const b = e.target.closest('button'); if (!b) return;
+            if (b.dataset.d) return datNgay(new Date(xem.getFullYear(), xem.getMonth(), +b.dataset.d));
+            if (b.dataset.k) { xem = new Date(xem.getFullYear(), xem.getMonth() + +b.dataset.k, 1); return veLich(); }
+            if (b.dataset.a === 'hn') { const t = new Date(); t.setHours(0, 0, 0, 0); return datNgay(t); }
+            if (b.dataset.a === 'xoa') return datNgay(null);
+            if (b.dataset.a === 'dong') return dongLich(true);
+        });
+        lich.addEventListener('change', e => { const s = e.target.dataset.s; if (!s) return; xem = s === 'm' ? new Date(xem.getFullYear(), +e.target.value, 1) : new Date(+e.target.value, xem.getMonth(), 1); veLich(); });
+        document.body.appendChild(lich);
+        document.addEventListener('mousedown', e => { if (oLich && !lich.contains(e.target) && e.target !== oLich) dongLich(false); }, true);
+        window.addEventListener('resize', () => dongLich(false));
+    }
     function moLich(el) {
-        if (!pk) { pk = document.createElement('input'); pk.type = 'date'; pk.tabIndex = -1; pk.setAttribute('aria-hidden', 'true'); pk.style.cssText = 'position:fixed;opacity:0;width:1px;height:1px;border:0;padding:0;pointer-events:none'; document.body.appendChild(pk); }
-        const r = el.getBoundingClientRect(); pk.style.left = r.left + 'px'; pk.style.top = r.bottom + 'px';
-        D.set.call(pk, el.value || '');
-        pk.onchange = () => { el.value = D.get.call(pk); danhDau(el); el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); el.focus(); };
-        try { pk.showPicker(); } catch (e) { pk.focus(); pk.click(); }
+        if (!lich) taoLich();
+        if (oLich === el && lich.style.display === 'block') return dongLich(true);
+        oLich = el; const iso = sangISO(D.get.call(el));
+        chon = iso ? new Date(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10)) : null;
+        xem = chon ? new Date(chon.getFullYear(), chon.getMonth(), 1) : new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+        veLich(); lich.style.display = 'block';
+        const r = el.getBoundingClientRect(), w = lich.offsetWidth, h = lich.offsetHeight;
+        let top = r.bottom + 4; if (top + h > window.innerHeight - 4 && r.top - h - 4 > 0) top = r.top - h - 4;
+        lich.style.top = Math.max(4, top) + 'px'; lich.style.left = Math.max(4, Math.min(r.left, window.innerWidth - w - 4)) + 'px';
+    }
+    function phimLich(el, ev) {   // điều khiển lịch bằng bàn phím khi lịch đang mở
+        if (oLich !== el || !lich || lich.style.display !== 'block') return false;
+        const doi = n => { const g = chon || new Date(xem.getFullYear(), xem.getMonth(), 1); chon = new Date(g.getFullYear(), g.getMonth(), g.getDate() + n); xem = new Date(chon.getFullYear(), chon.getMonth(), 1); veLich(); };
+        switch (ev.key) {
+            case 'Escape': dongLich(true); break;
+            case 'Enter': if (chon) datNgay(chon); else dongLich(true); break;
+            case 'ArrowLeft': doi(-1); break; case 'ArrowRight': doi(1); break; case 'ArrowUp': doi(-7); break; case 'ArrowDown': doi(7); break;
+            case 'PageUp': xem = new Date(xem.getFullYear(), xem.getMonth() - 1, 1); veLich(); break;
+            case 'PageDown': xem = new Date(xem.getFullYear(), xem.getMonth() + 1, 1); veLich(); break;
+            case 'Tab': dongLich(false); return false;
+            default: return false;
+        }
+        ev.preventDefault(); ev.stopPropagation(); return true;
     }
     function doi(el) {
         if (el.__ngayVN || el.type !== 'date') return; el.__ngayVN = true;
@@ -457,18 +522,111 @@ button.dt-chip{cursor:pointer}
         el.classList.add('o-ngay-vn');
         Object.defineProperty(el, 'value', { configurable: true, get() { return sangISO(D.get.call(this)); }, set(v) { D.set.call(this, sangVN(v)); danhDau(this); } });
         D.set.call(el, sangVN(iso));
-        el.addEventListener('input', () => { dinhDang(el); danhDau(el); }, true);
+        el.addEventListener('input', ev => { dinhDang(el, ev); danhDau(el); }, true);
         el.addEventListener('blur', () => { const iso2 = sangISO(D.get.call(el)); if (iso2) D.set.call(el, sangVN(iso2)); danhDau(el); });
-        el.addEventListener('mousedown', ev => { const r = el.getBoundingClientRect(); if (ev.clientX > r.right - 26 && !el.disabled && !el.readOnly) { ev.preventDefault(); moLich(el); } });
-        el.addEventListener('keydown', ev => { if ((ev.altKey && ev.key === 'ArrowDown') || ev.key === 'F4') { ev.preventDefault(); moLich(el); } });
+        // bấm vào ô (không phải biểu tượng lịch) → bôi đen toàn bộ để gõ đè ngay
+        let vuaBam = false;
+        el.addEventListener('mousedown', ev => {
+            const r = el.getBoundingClientRect();
+            if (ev.clientX > r.right - 30 && !el.disabled && !el.readOnly) { ev.preventDefault(); el.focus({ preventScroll: true }); moLich(el); return; }
+            vuaBam = document.activeElement !== el;
+        });
+        el.addEventListener('mouseup', ev => { if (vuaBam) { vuaBam = false; if (D.get.call(el)) { ev.preventDefault(); el.select(); } } });
+        el.addEventListener('focus', () => { if (D.get.call(el)) setTimeout(() => { if (document.activeElement === el && el.selectionStart === el.selectionEnd && !vuaBam) el.select(); }, 0); });
+        el.addEventListener('keydown', ev => {
+            if (phimLich(el, ev)) return;
+            if ((ev.altKey && ev.key === 'ArrowDown') || ev.key === 'F4') { ev.preventDefault(); moLich(el); }
+        });
     }
     const quet = goc => { if (!goc || !goc.querySelectorAll) return; if (goc.matches && goc.matches('input[type="date"]')) doi(goc); goc.querySelectorAll('input[type="date"]').forEach(doi); };
     const st = document.createElement('style');
-    st.textContent = 'input.o-ngay-vn{padding-right:26px!important;background-image:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2716%27 height=%2716%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%239ca3af%27 stroke-width=%272%27%3E%3Crect x=%273%27 y=%275%27 width=%2718%27 height=%2716%27 rx=%272%27/%3E%3Cpath d=%27M16 3v4M8 3v4M3 10h18%27/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 6px center;background-size:16px}';
+    st.textContent = 'input.o-ngay-vn{padding-right:28px!important;background-image:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2716%27 height=%2716%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%2360a5fa%27 stroke-width=%272%27%3E%3Crect x=%273%27 y=%275%27 width=%2718%27 height=%2716%27 rx=%272%27/%3E%3Cpath d=%27M16 3v4M8 3v4M3 10h18%27/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 7px center;background-size:16px;cursor:text}'
+        + '#lichVN{position:fixed;z-index:2147483000;display:none;width:252px;background:#1f2937;color:#f3f4f6;border:1px solid #4b5563;border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.5);padding:8px;font:13px/1.2 system-ui,Arial,sans-serif;user-select:none}'
+        + '#lichVN .lh-dau{display:flex;gap:4px;align-items:center;margin-bottom:6px}#lichVN .lh-dau select{flex:1;background:#111827;color:#fff;border:1px solid #4b5563;border-radius:6px;padding:3px 2px;font-size:12px}'
+        + '#lichVN button{background:none;border:0;color:inherit;cursor:pointer;border-radius:6px;font:inherit}#lichVN .lh-dau button{width:26px;height:26px;font-size:18px;background:#374151}#lichVN .lh-dau button:hover{background:#4b5563}'
+        + '#lichVN .lh-tu,#lichVN .lh-ngay{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}#lichVN .lh-tu span{font-size:11px;color:#9ca3af;padding:2px 0}'
+        + '#lichVN .lh-ngay button{height:28px}#lichVN .lh-ngay button:hover{background:#374151}#lichVN .cn{color:#f87171}#lichVN .hn{outline:1px solid #60a5fa}#lichVN .chon{background:#2563eb!important;color:#fff!important;font-weight:700}'
+        + '#lichVN .lh-cuoi{display:flex;justify-content:space-between;margin-top:6px;border-top:1px solid #374151;padding-top:6px}#lichVN .lh-cuoi button{font-size:12px;color:#93c5fd;padding:3px 6px}#lichVN .lh-cuoi button:hover{background:#374151}';
     document.head.appendChild(st);
     new MutationObserver(ds => ds.forEach(d => { d.addedNodes.forEach(quet); if (d.type === 'attributes' && d.target.type === 'date') doi(d.target); })).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['type'] });
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => quet(document)); else quet(document);
-    window.ngayVN = { sangISO, sangVN };
+    window.ngayVN = { sangISO, sangVN, moLich };
+})();
+</script><script id="phimVN">
+// ===== Dùng bàn phím trên toàn phần mềm (v2026.12.28) =====
+// • Enter ở ô Gmail/Mật khẩu → đăng nhập; Enter ở ô mã 6 số → Xác thực.
+// • Trong hộp thoại nhỏ (≤ 3 ô nhập): Enter = bấm nút chính (Lưu/Xác nhận/Tìm…).
+//   Trong biểu mẫu dài: Enter = sang ô kế tiếp (nhập nhanh không cần chuột); Ctrl+Enter = bấm nút chính.
+// • Esc = đóng hộp thoại trên cùng (không đóng màn hình đăng nhập).  • Ctrl+S = Lưu (bản sửa KV/CT hoặc nút 💾 của hộp thoại).
+// • Phím / (khi không gõ trong ô) = tới ô tìm kiếm hộ.
+// Nút chính chỉ được bấm khi xác định được DUY NHẤT một nút Lưu/Xác nhận…; không bao giờ tự bấm nút Xóa/Gỡ/Hủy.
+(function () {
+    const CHINH = /^[\s💾✅🔍➕📝✔️🔐]*(lưu|tạo|xác thực|xác nhận|tìm|áp dụng|cập nhật|đổi mật khẩu|đăng nhập|tiếp tục|gửi|thêm|đồng ý|hoàn tất|ok)\b/i;
+    const CAM = /xóa|xoá|gỡ|hủy|huỷ|thu hồi|đặt lại|đăng xuất|khôi phục|ghi đè|bỏ/i;
+    const hien = el => { if (!el || !el.isConnected) return false; const cs = getComputedStyle(el); if (cs.display === 'none' || cs.visibility === 'hidden') return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
+    const laHop = el => el && el.nodeType === 1 && (/(^|\s)fixed(\s|$)/.test(el.className || '') && /(^|\s)inset-0(\s|$)/.test(el.className || '') || /Modal$/.test(el.id || '') || el.id === 'lichVN');
+    function hopTrenCung(boQua) {
+        const ds = [...document.querySelectorAll('.fixed.inset-0, [id$="Modal"]')].filter(m => !m.classList.contains('hidden') && hien(m) && !(boQua && boQua.test(m.id || '')));
+        if (!ds.length) return null;
+        const z = m => { const v = parseInt(getComputedStyle(m).zIndex, 10); return isNaN(v) ? 0 : v; };
+        return ds.reduce((a, b) => (z(b) >= z(a) ? b : a));
+    }
+    const hopChua = el => { let x = el; while (x && x !== document.body) { if (laHop(x)) return x; x = x.parentElement; } return null; };
+    const nutHien = h => [...h.querySelectorAll('button, input[type="button"], input[type="submit"]')].filter(b => !b.disabled && hien(b));
+    function nutChinh(h) {
+        const ds = nutHien(h).filter(b => { const t = (b.textContent || b.value || '').trim(); return CHINH.test(t) && !CAM.test(t); });
+        const luu = ds.filter(b => /lưu|xác thực|xác nhận|đăng nhập|tiếp tục|tìm/i.test(b.textContent || b.value || ''));
+        if (luu.length === 1) return luu[0];
+        return ds.length === 1 ? ds[0] : null;
+    }
+    function nutDong(h) { return nutHien(h).find(b => /^(×|✕|✖|x|đóng|đóng lại)$/i.test((b.textContent || '').trim()) || /dong|classList\.add\('hidden'\)/.test(b.getAttribute('onclick') || '') && /×|✕|đóng/i.test(b.textContent || '')) || null; }
+    const oNhap = h => [...h.querySelectorAll('input, select, textarea')].filter(i => !i.disabled && !i.readOnly && i.type !== 'hidden' && i.type !== 'file' && i.tabIndex !== -1 && hien(i));
+    const dangGo = t => t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
+    const bam = b => { if (b) { b.focus({ preventScroll: true }); b.click(); return true; } return false; };
+    document.addEventListener('keydown', e => {
+        if (e.defaultPrevented || e.isComposing || e.keyCode === 229) return;
+        const t = e.target;
+        if (e.key === 'Enter' && !e.shiftKey && !e.altKey) {
+            if (t && t.id === 'gmailInput') { e.preventDefault(); const mk = document.getElementById('matKhauInput'); if (mk && hien(mk) && !mk.value) mk.focus(); else bam(document.getElementById('btnDangNhapChinh')); return; }
+            if (t && t.id === 'otpCodeInput') { e.preventDefault(); bam(document.getElementById('btnXacThucOtp')); return; }
+            if (!t || t.tagName === 'TEXTAREA' && !e.ctrlKey || t.isContentEditable || t.tagName === 'BUTTON' || t.tagName === 'A') return;
+            if (t.tagName === 'INPUT' && /^(checkbox|radio|file|submit|button|reset|color|range)$/.test(t.type)) return;
+            if (t.getAttribute && (t.getAttribute('onkeydown') || t.getAttribute('onkeyup') || t.getAttribute('onkeypress'))) return;   // ô đã tự xử lý Enter
+            if (t.closest && t.closest('form')) return;
+            if (t.getAttribute && t.getAttribute('list') && !e.ctrlKey) return;   // ô gợi ý (datalist): Enter để chọn gợi ý
+            const h = hopChua(t); if (!h) return;
+            const ds = oNhap(h).filter(i => i.tagName !== 'SELECT' && !/^(checkbox|radio)$/.test(i.type));
+            if (e.ctrlKey || ds.length <= 3) { const b = nutChinh(h); if (b) { e.preventDefault(); bam(b); } return; }
+            const tatCa = oNhap(h), i = tatCa.indexOf(t);   // biểu mẫu dài: Enter = sang ô kế tiếp
+            if (i >= 0 && i < tatCa.length - 1) { e.preventDefault(); const n = tatCa[i + 1]; n.focus(); try { if (n.select && n.type !== 'number') n.select(); } catch (x) { } }
+            return;
+        }
+        if (e.key === 'Escape') {
+            if (document.getElementById('lichVN') && document.getElementById('lichVN').style.display === 'block') return;
+            const h = hopTrenCung(/^(loginScreen|otpScreen|gateChuaCapQuyenModal)$/); if (!h) return;
+            if (h.id === 'kvModal' && typeof window.kvDong === 'function') { e.preventDefault(); window.kvDong(); return; }
+            const b = nutDong(h); if (b) { e.preventDefault(); bam(b); }
+            return;
+        }
+        if ((e.ctrlKey || e.metaKey) && (e.key === 's' || e.key === 'S')) {
+            const kv = document.getElementById('kvModal');
+            if (kv && !kv.classList.contains('hidden') && typeof window.kvLuuSua === 'function' && !document.getElementById('kvNutLuuSua').classList.contains('hidden')) { e.preventDefault(); window.kvLuuSua(); return; }
+            const h = hopTrenCung(/^(loginScreen|otpScreen)$/); if (!h) return;
+            const b = nutHien(h).find(x => /💾|^\s*lưu/i.test(x.textContent || '') && !CAM.test(x.textContent || ''));
+            if (b) { e.preventDefault(); bam(b); }
+            return;
+        }
+        if (e.key === '/' && !dangGo(t) && !e.ctrlKey && !e.altKey && !hopTrenCung()) {
+            const s = document.getElementById('searchInput'); if (s && hien(s)) { e.preventDefault(); s.focus(); s.select(); }
+        }
+    });
+    // Mở hộp thoại → đặt sẵn con trỏ vào ô nhập đầu tiên (đỡ phải bấm chuột)
+    new MutationObserver(ds => ds.forEach(d => {
+        const m = d.target; if (d.attributeName !== 'class' || !laHop(m) || m.classList.contains('hidden') || /^(lichVN)$/.test(m.id)) return;
+        if (d.oldValue && d.oldValue.split(/\s+/).indexOf('hidden') < 0) return;
+        if (window.matchMedia && matchMedia('(pointer:coarse)').matches) return;   // điện thoại: không tự bật bàn phím ảo
+        setTimeout(() => { if (m.contains(document.activeElement)) return; const o = oNhap(m).find(i => i.tagName !== 'SELECT' && !/^(checkbox|radio)$/.test(i.type) && !i.value); if (o) try { o.focus({ preventScroll: true }); } catch (x) { } }, 80);
+    })).observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ['class'], attributeOldValue: true });
 })();
 </script></head>
 <body class="bg-gray-950 text-white min-h-screen p-2 md:p-4 select-none">
@@ -615,7 +773,7 @@ button.dt-chip{cursor:pointer}
                 </label><label id="btnNhapBoSungDanTocTonGiao" class="nm-item" title="Chỉ cập nhật đúng 2 cột Dân tộc/Tôn giáo — khớp theo CCCD nếu có, hoặc theo Số HSCT + Họ tên nếu file không có CCCD. KHÔNG đụng đến bất kỳ dữ liệu nào khác đã sửa tay trên phần mềm"><span class="nm-w">
                     <span class="nm-t">🧬 Bổ Sung Dân Tộc/Tôn Giáo</span><small>Chỉ cập nhật 2 cột dân tộc, tôn giáo</small>
                     </span><input type="file" id="excelFileBoSung" accept=".xlsx, .xls" class="hidden" onchange="nhapBoSungDanTocTonGiao(event)">
-                </label><button id="btnHoanTacNhap" onclick="hoanTacLanNhapExcelGanNhat()" class="nm-item" title="Chỉ xóa đúng những hộ CHÍNH BẠN vừa nhập gần nhất — không đụng đến dữ liệu người khác"><span class="nm-w"><span class="nm-t">↩️ Hoàn Tác Lần Nhập Của Tôi</span><small>Xóa đúng những hộ bạn vừa nhập gần nhất</small></span></button><button onclick="moModalHuongDanExcel()" class="nm-item"><span class="nm-w"><span class="nm-t">❓ Hướng Dẫn Mẫu Excel</span><small>Cột nào, định dạng nào cho đúng mẫu</small></span></button><button id="btnDongBoDuLieuCu" onclick="dongBoDuLieuCuLenMayChu()" class="nm-item hidden"><span class="nm-w"><span class="nm-t">⬆️ Đồng Bộ Dữ Liệu Cũ Lên Máy Chủ</span><small>Đẩy dữ liệu lưu trên máy lên máy chủ</small></span></button><button id="btnRaSoatLoi" onclick="moModalRaSoatLoi()" class="nm-item hidden"><span class="nm-w"><span class="nm-t">🔧 Rà Soát Lỗi DL</span><small>Tìm hộ thiếu, trùng, sai thông tin</small></span></button><button id="btnXoaDL" onclick="moModalXoaDuLieu()" class="nm-item nm-danger hidden"><span class="nm-w"><span class="nm-t">🗑️ Xóa DL</span><small>Xóa theo lô — cẩn thận</small></span></button></div></div><div class="nm-g" data-nm="cu_tru"><button type="button" class="nm-top nm-gb" onclick="nmMo('cu_tru',event)" aria-haspopup="true" aria-expanded="false"><span class="nm-ic">🏠</span><span>Cư trú</span><span class="nm-dot hidden"></span><span class="nm-car">▾</span></button><div class="nm-panel hidden" role="menu"><button id="btnRaSoatQuaHan" onclick="moModalRaSoatQuaHan()" class="nm-item hidden"><span class="nm-w"><span class="nm-t">⏰ Tạm Trú Quá Hạn</span><small>Hộ tạm trú đã quá hạn cần xử lý</small></span></button><button onclick="moModalNhacHanTamTru()" class="nm-item"><span class="nm-w"><span class="nm-t">🏠 Nhắc Hạn Tạm Trú</span><small>Hộ sắp hết hạn tạm trú</small></span><span id="badgeSoTamTruSapHet" class="hidden absolute -top-1.5 -right-1.5 bg-red-600 text-white text-[9px] font-bold rounded-full w-4 h-4 flex items-center justify-center">0</span></button><button onclick="moModalNhacCCCD()" class="nm-item"><span class="nm-w"><span class="nm-t">🔔 Nhắc Mốc CCCD</span><small>Người đến mốc đổi/cấp CCCD</small></span></button><button id="btnDeXuatXoa" onclick="moDeXuatXoa()" class="nm-item hidden" title="Chỉ gợi ý để xác minh, không tự xóa"><span class="nm-w"><span class="nm-t">🧾 Đề Xuất Xem Xét Xóa ĐK</span><small>Hộ, người có dấu hiệu cần xác minh</small></span></button><button id="btnSoXoaDK" onclick="moSoXoaDK()" class="nm-item hidden" title="Sổ theo dõi hồ sơ xóa đăng ký thường trú: nhắc hạn 07 ngày, soạn biên bản, thông báo"><span class="nm-w"><span class="nm-t">📒 Sổ Hồ Sơ Xóa ĐKTT</span><small>Theo dõi hồ sơ, nhắc hạn, soạn văn bản</small></span><span id="badgeSoXoaDK" class="hidden absolute -top-1.5 -right-1.5 bg-red-600 text-white text-[9px] font-bold rounded-full w-4 h-4 flex items-center justify-center">0</span></button><button onclick="icsMo()" class="nm-item"><span class="nm-w"><span class="nm-t">📅 Xuất Lịch Nhắc Việc</span><small>File .ics cho lịch điện thoại</small></span></button><button id="btnKhaiBaoTamVang" onclick="moModalKhaiBaoTamVang()" class="nm-item hidden"><span class="nm-w"><span class="nm-t">📋 Khai Báo Tạm Vắng</span><small>Lập, theo dõi khai báo tạm vắng</small></span></button><button onclick="ttMoSo()" class="nm-item" title="Mỗi hồ sơ một dòng: tiếp nhận, hạn giải quyết, in CT04/CT12/CT08/CT06, tự cộng vào CT13"><span class="nm-w"><span class="nm-t">📑 Sổ Thủ Tục Cư Trú</span><small>Tiếp nhận, nhắc hạn, in CT04 → CT12 → CT08</small></span><span id="badgeTTHan" class="hidden absolute -top-1.5 -right-1.5 bg-red-600 text-white text-[9px] font-bold rounded-full w-4 h-4 flex items-center justify-center">0</span></button><button onclick="ctMo('CT01')" class="nm-item"><span class="nm-w"><span class="nm-t">📝 Biểu Mẫu Cư Trú CT01–CT14</span><small>Đúng mẫu TT 116/2026 — tự điền từ dữ liệu</small></span></button><button onclick="rsMo()" class="nm-item" title="Tạm trú sắp/đã hết hạn, vắng mặt 12 tháng, diện phải khai báo tạm vắng, lưu trú quá 30 ngày"><span class="nm-w"><span class="nm-t">⚖️ Rà Soát Cư Trú Theo Luật</span><small>Gia hạn, xóa tạm trú, vắng mặt, tạm vắng, lưu trú</small></span></button><button onclick="stMo()" class="nm-item" title="Điều kiện, thời hạn, hồ sơ theo Luật Cư trú — kèm nút mở mẫu CT và ghi vào Sổ thủ tục"><span class="nm-w"><span class="nm-t">📖 Sổ Tay Tra Cứu Nhanh</span><small>Gõ “gia hạn”, “tạm vắng”… ra điều luật, thời hạn, mẫu</small></span></button><button onclick="nkdbMo()" class="nm-item" title="Quy trình 06 bước rà soát, xác minh, thu thập, cập nhật nhân khẩu đặc biệt — Phiếu thu thập (QĐ 7627/QĐ-BCA-C06), báo cáo PC06"><span class="nm-w"><span class="nm-t">🧾 Nhân Khẩu Đặc Biệt</span><small>Quy trình 06 bước, phiếu thu thập, báo cáo</small></span></button><button onclick="kvMo('TH')" class="nm-item" title="Mỗi khu vực/Ô một dòng — cho tổ trưởng, chỉ huy"><span class="nm-w"><span class="nm-t">📊 Tổng Hợp Địa Bàn Theo Khu Vực</span><small>Hộ, nhân khẩu, tạm trú, đối tượng, kiểm tra, sự vụ, thủ tục</small></span></button><button id="btnSoCT15" onclick="moModalSoCT15()" class="nm-item hidden"><span class="nm-w"><span class="nm-t">📚 Sổ Giao Nhận Hồ Sơ</span><small>Lịch sử biểu mẫu đã xuất, giao cho công dân</small></span></button><button onclick="moModalNguonNVQS()" class="nm-item" title="Danh sách nam trong độ tuổi thực hiện NVQS/NVCA"><span class="nm-w"><span class="nm-t">🎖️ Nguồn NVQS/NVCA</span><small>Nam trong độ tuổi nghĩa vụ quân sự, CAND</small></span></button></div></div><div class="nm-g" data-nm="dia_ban"><button type="button" class="nm-top nm-gb" onclick="nmMo('dia_ban',event)" aria-haspopup="true" aria-expanded="false"><span class="nm-ic">🛡️</span><span>Địa bàn & đối tượng</span><span class="nm-dot hidden"></span><span class="nm-car">▾</span></button><div class="nm-panel hidden" role="menu"><button onclick="moModalDoiTuong()" class="nm-item"><span class="nm-w"><span class="nm-t">🗂️ Quản Lý Đối Tượng (KV3)</span><small>Hồ sơ, nhắc hạn, theo dõi đối tượng</small></span></button><button onclick="moModalCoSo()" class="nm-item" title="Hồ sơ cơ sở lưu trú, kinh doanh có điều kiện ANTT, thờ tự... kèm nhắc hạn giấy phép và kiểm tra"><span class="nm-w"><span class="nm-t">🏪 Cơ Sở Địa Bàn</span><small>Cơ sở kinh doanh, giấy phép, hạn kiểm tra</small></span><span id="badgeCoSoCanXuLy" class="hidden absolute -top-1.5 -right-1.5 bg-red-600 text-white text-[9px] font-bold rounded-full w-4 h-4 flex items-center justify-center">0</span></button><button onclick="kvMo('TUYEN')" class="nm-item" title="Danh mục tuyến của khu vực/Ô, tổng hợp hộ – nhân khẩu theo tuyến, phiếu đi địa bàn, KV2 tách theo tuyến"><span class="nm-w"><span class="nm-t">🛣️ Tuyến & Phiếu Đi Địa Bàn</span><small>Danh mục tuyến, tổng hợp theo tuyến, KV2 theo tuyến</small></span></button><button onclick="kvMo('TBDC')" class="nm-item" title="Công văn phối hợp gửi Công an các địa phương khi đối tượng đi khỏi nơi cư trú"><span class="nm-w"><span class="nm-t">📨 Thông Báo Đối Tượng Di Chuyển</span><small>Đối tượng vắng mặt tại địa phương — tự điền từ KV3</small></span></button><button onclick="moModalNhatKyDiaBan()" class="nm-item"><span class="nm-w"><span class="nm-t">📋 Nhật Ký Địa Bàn</span><small>Sự vụ, tình hình ghi nhận hằng ngày</small></span></button><button onclick="moModalLichKiemTraDinhKy()" class="nm-item"><span class="nm-w"><span class="nm-t">🗓️ Lịch Kiểm Tra Định Kỳ</span><small>Lịch kiểm tra, nhắc đến hạn</small></span></button><button id="btnBanGiao" onclick="moModalBanGiao()" class="nm-item hidden"><span class="nm-w"><span class="nm-t">🔄 Bàn Giao Địa Bàn</span><small>Chuyển giao địa bàn khi đổi cán bộ</small></span></button></div></div><div class="nm-g" data-nm="bao_cao"><button type="button" class="nm-top nm-gb" onclick="nmMo('bao_cao',event)" aria-haspopup="true" aria-expanded="false"><span class="nm-ic">📄</span><span>Báo cáo</span><span class="nm-dot hidden"></span><span class="nm-car">▾</span></button><div class="nm-panel hidden" role="menu"><button onclick="moModalBaoCaoVanBan()" class="nm-item" title="Tự điền số liệu vào văn bản báo cáo tuần/tháng/quý để tải về Word"><span class="nm-w"><span class="nm-t">📝 Soạn Báo Cáo (Word)</span><small>Xuất báo cáo công tác, hỗ trợ ký số / PDF</small></span></button><button onclick="kvMo('CT13')" class="nm-item"><span class="nm-w"><span class="nm-t">📊 Thống Kê Cư Trú CT13</span><small>Đúng mẫu TT 116/2026 — Word, Excel, In; đi kèm KV8</small></span></button><button onclick="moModalChonKyBaoCao()" class="nm-item"><span class="nm-w"><span class="nm-t">📈 Báo Cáo Thống Kê</span><small>Số liệu theo kỳ báo cáo</small></span></button><button onclick="kvMo('KV1')" class="nm-item"><span class="nm-w"><span class="nm-t">📚 Sổ &amp; Biểu Mẫu CSKV (KV1–KV10)</span><small>Đúng mẫu TT 24/2022, sửa đổi bởi TT 89/2025 — Word, Excel, In</small></span></button><button onclick="kvMo('KV1')" class="nm-item"><span class="nm-w"><span class="nm-t">📋 Sổ Kiểm Tra Cư Trú (KV1)</span><small>Hộ đã kiểm tra trong kỳ, nhân khẩu có thay đổi</small></span></button><button onclick="kvMo('KV2')" class="nm-item"><span class="nm-w"><span class="nm-t">📊 Danh Sách Hộ, Nhân Khẩu (KV2)</span><small>Bìa, cán bộ quản lý, mục lục, mỗi hộ một trang</small></span></button></div></div><div class="nm-g" data-nm="he_thong"><button type="button" class="nm-top nm-gb" onclick="nmMo('he_thong',event)" aria-haspopup="true" aria-expanded="false"><span class="nm-ic">⚙️</span><span>Hệ thống</span><span class="nm-dot hidden"></span><span class="nm-car">▾</span></button><div class="nm-panel hidden" role="menu"><button onclick="sbMoModal()" class="nm-item" title="Sao lưu / khôi phục dữ liệu, tự đăng xuất, phiên bản"><span class="nm-w"><span class="nm-t">🛡️ Sao Lưu &amp; Bảo Mật</span><small>Sao lưu mã hóa, khôi phục, tự đăng xuất</small></span></button><button id="btnSaoLuu" onclick="xuatSaoLuuJSON()" class="nm-item"><span class="nm-w"><span class="nm-t">💾 Sao lưu nhanh (cũ)</span><small>Xuất JSON dạng cũ — nên dùng mục trên</small></span></button><label id="btnPhucHoi" class="nm-item"><span class="nm-w"><span class="nm-t">⬆️ Khôi phục (cũ)</span><small>Nhập lại file JSON dạng cũ</small></span></label><button onclick="moModalNhatKy()" class="nm-item"><span class="nm-w"><span class="nm-t">📜 Nhật Ký</span><small>Ai làm gì, lúc nào</small></span></button><button id="btnBatThongBao" onclick="xinPhepThongBao()" class="nm-item"><span class="nm-w"><span class="nm-t">🔔 Bật Thông Báo</span><small>Nhận nhắc việc trên thiết bị này</small></span></button><button id="btnCheDoNgoaiTroi" onclick="doiCheDoNgoaiTroi()" class="nm-item" title="Tăng độ sáng/tương phản màn hình — dễ đọc hơn khi làm việc ngoài trời nắng gắt"><span class="nm-w"><span class="nm-t">☀️ Chế Độ Ngoài Trời</span><small>Tăng tương phản khi dùng ngoài nắng</small></span></button><button id="btnXuatCheSo" onclick="doiXuatCheSo()" class="nm-item" title="Khi gửi file ra ngoài đơn vị nên để che số"><span class="nm-w"><span class="nm-t">🙈 Xuất file: ĐANG che số</span><small>Bấm để chuyển sang xuất đầy đủ CCCD/HSCT</small></span></button><button onclick="moModalDoiMatKhau()" class="nm-item"><span class="nm-w"><span class="nm-t">🔑 Đổi Mật Khẩu</span><small>Đổi mật khẩu đăng nhập</small></span></button></div></div><span class="nm-sep"></span><button onclick="dangXuat()" class="nm-top nm-out">🔒 Thoát</button></div>
+                </label><button id="btnHoanTacNhap" onclick="hoanTacLanNhapExcelGanNhat()" class="nm-item" title="Chỉ xóa đúng những hộ CHÍNH BẠN vừa nhập gần nhất — không đụng đến dữ liệu người khác"><span class="nm-w"><span class="nm-t">↩️ Hoàn Tác Lần Nhập Của Tôi</span><small>Xóa đúng những hộ bạn vừa nhập gần nhất</small></span></button><button onclick="moModalHuongDanExcel()" class="nm-item"><span class="nm-w"><span class="nm-t">❓ Hướng Dẫn Mẫu Excel</span><small>Cột nào, định dạng nào cho đúng mẫu</small></span></button><button id="btnDongBoDuLieuCu" onclick="dongBoDuLieuCuLenMayChu()" class="nm-item hidden"><span class="nm-w"><span class="nm-t">⬆️ Đồng Bộ Dữ Liệu Cũ Lên Máy Chủ</span><small>Đẩy dữ liệu lưu trên máy lên máy chủ</small></span></button><button id="btnRaSoatLoi" onclick="moModalRaSoatLoi()" class="nm-item hidden"><span class="nm-w"><span class="nm-t">🔧 Rà Soát Lỗi DL</span><small>Tìm hộ thiếu, trùng, sai thông tin</small></span></button><button id="btnXoaDL" onclick="moModalXoaDuLieu()" class="nm-item nm-danger hidden"><span class="nm-w"><span class="nm-t">🗑️ Xóa DL</span><small>Xóa theo lô — cẩn thận</small></span></button></div></div><div class="nm-g" data-nm="cu_tru"><button type="button" class="nm-top nm-gb" onclick="nmMo('cu_tru',event)" aria-haspopup="true" aria-expanded="false"><span class="nm-ic">🏠</span><span>Cư trú</span><span class="nm-dot hidden"></span><span class="nm-car">▾</span></button><div class="nm-panel hidden" role="menu"><button id="btnRaSoatQuaHan" onclick="moModalRaSoatQuaHan()" class="nm-item hidden"><span class="nm-w"><span class="nm-t">⏰ Tạm Trú Quá Hạn</span><small>Hộ tạm trú đã quá hạn cần xử lý</small></span></button><button onclick="moModalNhacHanTamTru()" class="nm-item"><span class="nm-w"><span class="nm-t">🏠 Nhắc Hạn Tạm Trú</span><small>Hộ sắp hết hạn tạm trú</small></span><span id="badgeSoTamTruSapHet" class="hidden absolute -top-1.5 -right-1.5 bg-red-600 text-white text-[9px] font-bold rounded-full w-4 h-4 flex items-center justify-center">0</span></button><button onclick="moModalNhacCCCD()" class="nm-item"><span class="nm-w"><span class="nm-t">🔔 Nhắc Mốc CCCD</span><small>Người đến mốc đổi/cấp CCCD</small></span></button><button id="btnDeXuatXoa" onclick="moDeXuatXoa()" class="nm-item hidden" title="Chỉ gợi ý để xác minh, không tự xóa"><span class="nm-w"><span class="nm-t">🧾 Đề Xuất Xem Xét Xóa ĐK</span><small>Hộ, người có dấu hiệu cần xác minh</small></span></button><button id="btnSoXoaDK" onclick="moSoXoaDK()" class="nm-item hidden" title="Sổ theo dõi hồ sơ xóa đăng ký thường trú: nhắc hạn 07 ngày, soạn biên bản, thông báo"><span class="nm-w"><span class="nm-t">📒 Sổ Hồ Sơ Xóa ĐKTT</span><small>Theo dõi hồ sơ, nhắc hạn, soạn văn bản</small></span><span id="badgeSoXoaDK" class="hidden absolute -top-1.5 -right-1.5 bg-red-600 text-white text-[9px] font-bold rounded-full w-4 h-4 flex items-center justify-center">0</span></button><button onclick="icsMo()" class="nm-item"><span class="nm-w"><span class="nm-t">📅 Xuất Lịch Nhắc Việc</span><small>File .ics cho lịch điện thoại</small></span></button><button id="btnKhaiBaoTamVang" onclick="moModalKhaiBaoTamVang()" class="nm-item hidden"><span class="nm-w"><span class="nm-t">📋 Khai Báo Tạm Vắng</span><small>Lập, theo dõi khai báo tạm vắng</small></span></button><button onclick="ttMoSo()" class="nm-item" title="Mỗi hồ sơ một dòng: tiếp nhận, hạn giải quyết, in CT04/CT12/CT08/CT06, tự cộng vào CT13"><span class="nm-w"><span class="nm-t">📑 Sổ Thủ Tục Cư Trú</span><small>Tiếp nhận, nhắc hạn, in CT04 → CT12 → CT08</small></span><span id="badgeTTHan" class="hidden absolute -top-1.5 -right-1.5 bg-red-600 text-white text-[9px] font-bold rounded-full w-4 h-4 flex items-center justify-center">0</span></button><button onclick="ctMo('CT01')" class="nm-item"><span class="nm-w"><span class="nm-t">📝 Biểu Mẫu Cư Trú CT01–CT14</span><small>Đúng mẫu TT 116/2026 — tự điền từ dữ liệu</small></span></button><button onclick="rsMo()" class="nm-item" title="Tạm trú sắp/đã hết hạn, vắng mặt 12 tháng, diện phải khai báo tạm vắng, lưu trú quá 30 ngày"><span class="nm-w"><span class="nm-t">⚖️ Rà Soát Cư Trú Theo Luật</span><small>Gia hạn, xóa tạm trú, vắng mặt, tạm vắng, lưu trú</small></span></button><button onclick="stMo()" class="nm-item" title="Điều kiện, thời hạn, hồ sơ theo Luật Cư trú — kèm nút mở mẫu CT và ghi vào Sổ thủ tục"><span class="nm-w"><span class="nm-t">📖 Sổ Tay Tra Cứu Nhanh</span><small>Gõ “gia hạn”, “tạm vắng”… ra điều luật, thời hạn, mẫu</small></span></button><button onclick="nkdbMo()" class="nm-item" title="Quy trình 06 bước rà soát, xác minh, thu thập, cập nhật nhân khẩu đặc biệt — Phiếu thu thập (QĐ 7627/QĐ-BCA-C06), báo cáo PC06"><span class="nm-w"><span class="nm-t">🧾 Nhân Khẩu Đặc Biệt</span><small>Quy trình 06 bước, phiếu thu thập, báo cáo</small></span></button><button onclick="ktdlMo()" class="nm-item" title="Hộ thiếu chủ hộ, thiếu ngày ĐKTT, thiếu CCCD/CMND, địa chỉ chưa rõ tuyến, hồ sơ trùng — bấm dòng để mở hộ"><span class="nm-w"><span class="nm-t">🧹 Bảng Kiểm Tra Dữ Liệu</span><small>Thiếu chủ hộ, ngày ĐKTT, giấy tờ, tuyến; hồ sơ trùng</small></span></button><button onclick="kvMo('TH')" class="nm-item" title="Mỗi khu vực/Ô một dòng — cho tổ trưởng, chỉ huy"><span class="nm-w"><span class="nm-t">📊 Tổng Hợp Địa Bàn Theo Khu Vực</span><small>Hộ, nhân khẩu, tạm trú, đối tượng, kiểm tra, sự vụ, thủ tục</small></span></button><button id="btnSoCT15" onclick="moModalSoCT15()" class="nm-item hidden"><span class="nm-w"><span class="nm-t">📚 Sổ Giao Nhận Hồ Sơ</span><small>Lịch sử biểu mẫu đã xuất, giao cho công dân</small></span></button><button onclick="moModalNguonNVQS()" class="nm-item" title="Danh sách nam trong độ tuổi thực hiện NVQS/NVCA"><span class="nm-w"><span class="nm-t">🎖️ Nguồn NVQS/NVCA</span><small>Nam trong độ tuổi nghĩa vụ quân sự, CAND</small></span></button></div></div><div class="nm-g" data-nm="dia_ban"><button type="button" class="nm-top nm-gb" onclick="nmMo('dia_ban',event)" aria-haspopup="true" aria-expanded="false"><span class="nm-ic">🛡️</span><span>Địa bàn & đối tượng</span><span class="nm-dot hidden"></span><span class="nm-car">▾</span></button><div class="nm-panel hidden" role="menu"><button onclick="moModalDoiTuong()" class="nm-item"><span class="nm-w"><span class="nm-t">🗂️ Quản Lý Đối Tượng (KV3)</span><small>Hồ sơ, nhắc hạn, theo dõi đối tượng</small></span></button><button onclick="moModalCoSo()" class="nm-item" title="Hồ sơ cơ sở lưu trú, kinh doanh có điều kiện ANTT, thờ tự... kèm nhắc hạn giấy phép và kiểm tra"><span class="nm-w"><span class="nm-t">🏪 Cơ Sở Địa Bàn</span><small>Cơ sở kinh doanh, giấy phép, hạn kiểm tra</small></span><span id="badgeCoSoCanXuLy" class="hidden absolute -top-1.5 -right-1.5 bg-red-600 text-white text-[9px] font-bold rounded-full w-4 h-4 flex items-center justify-center">0</span></button><button onclick="kvMo('TUYEN')" class="nm-item" title="Danh mục tuyến của khu vực/Ô, tổng hợp hộ – nhân khẩu theo tuyến, phiếu đi địa bàn, KV2 tách theo tuyến"><span class="nm-w"><span class="nm-t">🛣️ Tuyến & Phiếu Đi Địa Bàn</span><small>Danh mục tuyến, tổng hợp theo tuyến, KV2 theo tuyến</small></span></button><button onclick="kvMo('TBDC')" class="nm-item" title="Công văn phối hợp gửi Công an các địa phương khi đối tượng đi khỏi nơi cư trú"><span class="nm-w"><span class="nm-t">📨 Thông Báo Đối Tượng Di Chuyển</span><small>Đối tượng vắng mặt tại địa phương — tự điền từ KV3</small></span></button><button onclick="moModalNhatKyDiaBan()" class="nm-item"><span class="nm-w"><span class="nm-t">📋 Nhật Ký Địa Bàn</span><small>Sự vụ, tình hình ghi nhận hằng ngày</small></span></button><button onclick="moModalLichKiemTraDinhKy()" class="nm-item"><span class="nm-w"><span class="nm-t">🗓️ Lịch Kiểm Tra Định Kỳ</span><small>Lịch kiểm tra, nhắc đến hạn</small></span></button><button id="btnBanGiao" onclick="moModalBanGiao()" class="nm-item hidden"><span class="nm-w"><span class="nm-t">🔄 Bàn Giao Địa Bàn</span><small>Chuyển giao địa bàn khi đổi cán bộ</small></span></button></div></div><div class="nm-g" data-nm="bao_cao"><button type="button" class="nm-top nm-gb" onclick="nmMo('bao_cao',event)" aria-haspopup="true" aria-expanded="false"><span class="nm-ic">📄</span><span>Báo cáo</span><span class="nm-dot hidden"></span><span class="nm-car">▾</span></button><div class="nm-panel hidden" role="menu"><button onclick="moModalBaoCaoVanBan()" class="nm-item" title="Tự điền số liệu vào văn bản báo cáo tuần/tháng/quý để tải về Word"><span class="nm-w"><span class="nm-t">📝 Soạn Báo Cáo (Word)</span><small>Xuất báo cáo công tác, hỗ trợ ký số / PDF</small></span></button><button onclick="kvMo('CT13')" class="nm-item"><span class="nm-w"><span class="nm-t">📊 Thống Kê Cư Trú CT13</span><small>Đúng mẫu TT 116/2026 — Word, Excel, In; đi kèm KV8</small></span></button><button onclick="moModalChonKyBaoCao()" class="nm-item"><span class="nm-w"><span class="nm-t">📈 Báo Cáo Thống Kê</span><small>Số liệu theo kỳ báo cáo</small></span></button><button onclick="kvMo('KV1')" class="nm-item"><span class="nm-w"><span class="nm-t">📚 Sổ &amp; Biểu Mẫu CSKV (KV1–KV10)</span><small>Đúng mẫu TT 24/2022, sửa đổi bởi TT 89/2025 — Word, Excel, In</small></span></button><button onclick="kvMo('KV1')" class="nm-item"><span class="nm-w"><span class="nm-t">📋 Sổ Kiểm Tra Cư Trú (KV1)</span><small>Hộ đã kiểm tra trong kỳ, nhân khẩu có thay đổi</small></span></button><button onclick="kvMo('KV2')" class="nm-item"><span class="nm-w"><span class="nm-t">📊 Danh Sách Hộ, Nhân Khẩu (KV2)</span><small>Bìa, cán bộ quản lý, mục lục, mỗi hộ một trang</small></span></button></div></div><div class="nm-g" data-nm="he_thong"><button type="button" class="nm-top nm-gb" onclick="nmMo('he_thong',event)" aria-haspopup="true" aria-expanded="false"><span class="nm-ic">⚙️</span><span>Hệ thống</span><span class="nm-dot hidden"></span><span class="nm-car">▾</span></button><div class="nm-panel hidden" role="menu"><button onclick="sbMoModal()" class="nm-item" title="Sao lưu / khôi phục dữ liệu, tự đăng xuất, phiên bản"><span class="nm-w"><span class="nm-t">🛡️ Sao Lưu &amp; Bảo Mật</span><small>Sao lưu mã hóa, khôi phục, tự đăng xuất</small></span></button><button id="btnSaoLuu" onclick="xuatSaoLuuJSON()" class="nm-item"><span class="nm-w"><span class="nm-t">💾 Sao lưu nhanh (cũ)</span><small>Xuất JSON dạng cũ — nên dùng mục trên</small></span></button><label id="btnPhucHoi" class="nm-item"><span class="nm-w"><span class="nm-t">⬆️ Khôi phục (cũ)</span><small>Nhập lại file JSON dạng cũ</small></span></label><button onclick="moModalNhatKy()" class="nm-item"><span class="nm-w"><span class="nm-t">📜 Nhật Ký</span><small>Ai làm gì, lúc nào</small></span></button><button id="btnBatThongBao" onclick="xinPhepThongBao()" class="nm-item"><span class="nm-w"><span class="nm-t">🔔 Bật Thông Báo</span><small>Nhận nhắc việc trên thiết bị này</small></span></button><button id="btnCheDoNgoaiTroi" onclick="doiCheDoNgoaiTroi()" class="nm-item" title="Tăng độ sáng/tương phản màn hình — dễ đọc hơn khi làm việc ngoài trời nắng gắt"><span class="nm-w"><span class="nm-t">☀️ Chế Độ Ngoài Trời</span><small>Tăng tương phản khi dùng ngoài nắng</small></span></button><button id="btnXuatCheSo" onclick="doiXuatCheSo()" class="nm-item" title="Khi gửi file ra ngoài đơn vị nên để che số"><span class="nm-w"><span class="nm-t">🙈 Xuất file: ĐANG che số</span><small>Bấm để chuyển sang xuất đầy đủ CCCD/HSCT</small></span></button><button onclick="moModalDoiMatKhau()" class="nm-item"><span class="nm-w"><span class="nm-t">🔑 Đổi Mật Khẩu</span><small>Đổi mật khẩu đăng nhập</small></span></button></div></div><span class="nm-sep"></span><button onclick="dangXuat()" class="nm-top nm-out">🔒 Thoát</button></div>
         </header>
 
         <section id="uiKpi" aria-label="Số liệu chính"></section>
@@ -3953,7 +4111,7 @@ button.dt-chip{cursor:pointer}
         // Khi đăng xuất / hết phiên phải XÓA, nếu không người dùng kế tiếp trên cùng trình duyệt có thể đọc lại bằng công cụ lập trình (F12).
         async function xoaBoNhoDemTrenMay() {
             try {
-                if (dbFirestore) {
+                if (dbFirestore && !(typeof window.laMayRieng === 'function' && window.laMayRieng())) {   // máy riêng: giữ bộ nhớ đệm (lần sau chỉ tải phần thay đổi)
                     try { await Promise.race([dbFirestore.waitForPendingWrites(), new Promise(r => setTimeout(r, 6000))]); } catch (e) { }   // cho thao tác đang chờ đồng bộ nốt (tối đa 6 giây)
                     await dbFirestore.terminate();
                     await dbFirestore.clearPersistence();
@@ -15345,7 +15503,7 @@ ${kySo ? '' : `<p style="font-size:10pt;color:#555;margin-top:12pt"><i>Dự th�
         //  - File sao lưu có mã kiểm tra SHA-256 (phát hiện file hỏng/sửa nhầm) và có thể đặt mật khẩu (AES-GCM) vì chứa CCCD.
         //  - Khôi phục: chỉ Admin; mặc định chỉ THÊM bản ghi chưa có, ghi đè phải gõ xác nhận.
         // ======================================================================================================
-        const PHIEN_BAN_APP = '2026.12.27';
+        const PHIEN_BAN_APP = '2026.12.30';
         const SB_NHOM = [
             { k: 'households', nhan: 'Hộ gia đình & nhân khẩu', lay: () => layDuLieuTrongPhamViDuocGiao() },
             { k: 'doi_tuong_quan_ly', nhan: 'Đối tượng quản lý (KV3)', lay: () => anDoiTuongTrongPham() },
@@ -16422,6 +16580,14 @@ table, td { font-family: "Times New Roman", serif; }
 
     // ---------- bối cảnh: đơn vị, cán bộ, địa bàn ----------
     function kvBoCongAn(s) { return T(s).replace(/^CÔNG AN\s*/i, ''); }
+    // (v2026.12.29) Tên CSKV ở dòng 2 tiêu đề KV8: theo khu vực đã được phân quyền cho tài khoản cán bộ; không có thì theo "Địa bàn phụ trách" trong Thông tin cán bộ
+    function kvTenCSKV(ch) {
+        const so = x => { const t = T(x).replace(/^(Cảnh sát\s+)?khu vực\s*/i, '').replace(/^KV\s*/i, ''); return t; };
+        let ds = [];
+        try { if (typeof currentUser !== 'undefined' && currentUser && currentUser.role === 'can_bo' && Array.isArray(currentUser.khuVucPhuTrach)) ds = currentUser.khuVucPhuTrach.map(so).filter(Boolean); } catch (e) { }
+        if (!ds.length && T(ch.khuVucPT)) ds = [so(ch.khuVucPT)];
+        return ds.length ? 'CSKV ' + ds.join(', ') : 'CSKV ' + '..........';
+    }
     function kvDiaBanMacDinh(ch) {
         const kv = T(ch.khuVucPT).replace(/^Cảnh sát\s+/i, ''), ph = T(ch.tenPhuong), tp = T(ch.tp);
         let s = (kv ? kv.charAt(0).toUpperCase() + kv.slice(1) + ', ' : '') + ph + (tp && !/^…+$/.test(tp) ? ', thành phố ' + tp : '');
@@ -17079,7 +17245,14 @@ table, td { font-family: "Times New Roman", serif; }
     function kv4Html(c, xem) {
         const v = c.v, bo = kvPhan(v); let h = '', coTrang = false;
         const them = s => { if (coTrang) h += NGAT; h += s; coTrang = true; };
-        if (bo.bia) them(kvBia(c, { ma: 'KV4', doc: true, tieuDe: ['SỔ KẾ HOẠCH', 'CÔNG TÁC TUẦN'], coTieuDe: 36, nam: v.nam }));
+        if (bo.bia) {
+            them(kvBia(c, { ma: 'KV4', doc: true, tieuDe: ['SỔ KẾ HOẠCH', 'CÔNG TÁC TUẦN'], coTieuDe: 36, nam: v.nam }));
+            // (v2026.12.29) trang lót như bản gốc: tên sổ, năm, Họ và tên / Chức vụ / Địa bàn phụ trách
+            const ch = c.ch, d = (nhan, gt, m) => kvTab([{ w: 1.4 }, { w: 13.6, h: nhan + E(gt), ld: true }], { fs: 13, m: m + 'pt 0 0 0' });
+            them(kvGiua('<b style="font-size:36pt">SỔ KẾ HOẠCH</b>', { m: '224pt 0 0 0', lh: '110%' }) + kvGiua('<b style="font-size:36pt">CÔNG TÁC TUẦN</b>', { lh: '110%' })
+                + kvTab([{ w: 4.6 }, { w: 6.8, h: 'NĂM: ' + E(v.nam), ld: !T(v.nam) }], { fs: 20, m: '22pt 0 0 0' })
+                + d('Họ và tên: ', ch.canBoTen, 236) + d('Chức vụ: ', ch.chucVu, 8) + d('Địa bàn phụ trách: ', T(v.diaBan) || kvDiaBanMacDinh(ch), 8) + kvTab([{ w: 1.4 }, { w: 13.6, ld: 'luon' }], { fs: 13, m: '8pt 0 0 0' }));
+        }
         if (bo.noidung) {
             let ds = kv4Tuan(c); if (xem) ds = ds.slice(0, 1);
             ds.forEach((t0, w) => {
@@ -17157,7 +17330,7 @@ table, td { font-family: "Times New Roman", serif; }
         const ds = []; let cur = null;
         String(c.v.dsToChuc || '').split(/\n+/).map(T).filter(Boolean).forEach(x => {
             if (/^[-+•*]/.test(x)) { if (!cur) { cur = { ten: '', tg: '', qd: '', tv: [] }; ds.push(cur); } const a = x.replace(/^[-+•*]\s*/, '').split('|').map(T); while (a.length < 8) a.push(''); cur.tv.push(a); }
-            else { const a = x.split('|').map(T); cur = { ten: a[0] || '', tg: a[1] || '', qd: a[2] || '', tv: [] }; ds.push(cur); }
+            else { const a = x.split('|').map(T); cur = { ten: a[0] || '', tg: a[1] || '', qd: a[2] || '', xl: a[3] || '', tv: [] }; ds.push(cur); }   // (v2026.12.29) trường 4 tùy chọn: xếp loại hoạt động Khá/Trung bình/Yếu → KV8 mục 8
         });
         return ds;
     }
@@ -17177,7 +17350,7 @@ table, td { font-family: "Times New Roman", serif; }
             tc.forEach(x => {
                 const n = kv5SoTrang(c, x);
                 for (let p = 0; p < n; p++) {
-                    const dau = kvTab([{ w: 7.3, h: 'TÊN ' + E(p ? x.ten + ' (tiếp)' : x.ten), ld: true }, { w: 7.3, h: ' THỜI GIAN THÀNH LẬP ' + E(p ? '' : x.tg), ld: true }, { w: 5.4, h: ' QUYẾT ĐỊNH SỐ ' + E(p ? '' : x.qd), ld: true }, { w: 5.7, h: ' TỔNG SỐ THÀNH VIÊN: ' + (x.tv.length && !p ? x.tv.length : ''), ld: true }], { fs: 10, m: '0 0 3pt 0' });
+                    const dau = kvTab([{ w: 7.3, h: 'TÊN ' + E(p ? x.ten + ' (tiếp)' : x.ten), ld: !T(x.ten) }, { w: 7.3, h: ' THỜI GIAN THÀNH LẬP ' + E(p ? '' : x.tg), ld: p || !T(x.tg) }, { w: 5.4, h: ' QUYẾT ĐỊNH SỐ ' + E(p ? '' : x.qd), ld: p || !T(x.qd) }, { w: 5.7, h: ' TỔNG SỐ THÀNH VIÊN: ' + (x.tv.length && !p ? x.tv.length : ''), ld: true }], { fs: 10, m: '0 0 3pt 0' });
                     const rows = kvTrong(KV5_N, 9);
                     x.tv.slice(p * KV5_N, p * KV5_N + KV5_N).forEach((a, i) => { rows[i] = [String(p * KV5_N + i + 1), a[0], a[1], kvNgay(a[2]), a[3], a[4], a[5], a[6], a[7]].map(E); });
                     them(dau + kvBang({ cols: [3.7, 16.7, 11.1, 10.7, 10.4, 12.6, 12.6, 13, 9.2], hdr: KV5_HDR, so: kvSo(9), rows, h: '0.68cm', exact: true, fs: 10, fsH: 11, cham: true, can: ['c', 'l', 'l', 'c', 'c', 'c', 'l', 'l', 'l'] }));
@@ -17346,8 +17519,11 @@ table, td { font-family: "Times New Roman", serif; }
     const KV10_HDR = [[{ t: 'TT', rs: 2 }, { t: 'Thời gian', rs: 2 }, { t: 'Nguồn<br>thông tin', rs: 2 }, { t: 'Thông tin, tài liệu, tình<br>hình, vụ, việc, hiện tượng<br>liên quan đến ANTT', rs: 2 }, { t: 'Tính chất thông tin, tài liệu,<br>tình hình, vụ, việc, hiện tượng', cs: 3 }, { t: 'Xử lý', cs: 4 }, { t: 'Ghi<br>chú', rs: 2 }], [{ t: 'Chính<br>trị' }, { t: 'TTATXH' }, { t: 'Khác' }, { t: 'Xác minh<br>thông tin' }, { t: 'Viết báo<br>cáo' }, { t: 'Kết<br>quả' }, { t: 'Lưu tin' }]];
     // Nhật ký địa bàn: tải 1 lần khi mở hộp thoại (trong phạm vi được phân quyền), lọc theo kỳ khi dựng mẫu
     let kvNKCache = null;
+    // (v2026.12.29) tiết kiệm lượt đọc: tải lại nhật ký tối đa 1 lần / 2 phút (lamMoi === 2: bắt buộc tải lại ngay)
+    let kvNKLuc = 0;
     async function kvTaiNK(lamMoi) {
-        if (kvNKCache && !lamMoi) return kvNKCache;
+        if (kvNKCache && (!lamMoi || (lamMoi !== 2 && Date.now() - kvNKLuc < 120000))) return kvNKCache;
+        kvNKLuc = Date.now();
         let ds = [];
         try {
             if (typeof CHE_DO_FIREBASE !== 'undefined' && CHE_DO_FIREBASE && typeof dbFirestore !== 'undefined' && dbFirestore) {
@@ -17376,7 +17552,7 @@ table, td { font-family: "Times New Roman", serif; }
     function kv10Html(c, xem) {
         const v = c.v, bo = kvPhan(v); let h = '', coTrang = false;
         const them = s => { if (coTrang) h += NGAT; h += s; coTrang = true; };
-        if (bo.bia) them(kvBia(c, { ma: 'KV10', tieuDe: ['SỔ NHẬT KÝ QUẢN LÝ ĐỊA BÀN'], coTieuDe: 28, duoiPhaiTren: [['HỌ VÀ TÊN CÁN BỘ QUẢN LÝ:', c.ch.canBoTen], ['ĐỊA BÀN:', v.diaBan]] }));
+        if (bo.bia) them(kvBia(c, { ma: 'KV10', tieuDe: ['SỔ NHẬT KÝ QUẢN LÝ ĐỊA BÀN'], coTieuDe: 28, duoiPhaiTren: [['HỌ VÀ TÊN CÁN BỘ QUẢN LÝ: ', c.ch.canBoTen], ['ĐỊA BÀN: ', v.diaBan]] }));
         if (bo.canbo) them(kvTrangCanBo(c, { hoTen: 'Họ và tên cán bộ quản lý' }));
         if (bo.noidung) {
             let dong = kv10Dong(c._nk || []); const n = 12; if (xem) dong = dong.slice(0, n);
@@ -17445,6 +17621,8 @@ table, td { font-family: "Times New Roman", serif; }
             });
             kvLanKiemTra(ho, tu, den).forEach(() => { cong(R3, o, 24); cong(R3, o, 25, tv.length); });
         }));
+        // (v2026.12.29) cột (23) Tạm vắng: số khai báo tạm vắng còn hiệu lực trong kỳ (Sổ tạm vắng) — chỉ có số tổng
+        (c._tv || []).filter(k => { const a = kvDate(k.tuNgay), b = kvDate(k.denNgay); return a && (!den || a <= den) && (!b || !tu || b >= tu); }).forEach(() => cong(R3, 'Tổng số', 23));
         // Sự vụ: tính theo Ô đã gắn (Ô của hộ liên quan hoặc Ô chọn khi ghi); sự vụ chưa gắn Ô chỉ cộng vào dòng Tổng số
         const oSV = x => { const o = kvSoO(x) || 'Chưa gắn Ô'; return ks.includes(o) ? o : 'Tổng số'; };
         const laMT = x => /^Mâu thuẫn/.test(T(x.phanLoai));
@@ -17498,7 +17676,13 @@ table, td { font-family: "Times New Roman", serif; }
             // không lặp tiêu đề bảng khi sang trang (bản gốc không lặp; trước đây phần (15)–(30) bị in kèm tiêu đề (1)–(14))
             h += (bi === 0 ? '<tbody>' : '') + b.hdr.map(r => '<tr>' + r.map(x => cell(x)).join('') + '</tr>').join('');
             h += '<tr>' + b.num.map(x => `<td${x[1] > 1 ? ` colspan="${x[1]}"` : ''} align="center" valign="middle" style="font-size:${fs}pt;page-break-after:avoid">${E(x[0])}</td>`).join('') + '</tr>';   // tiêu đề + dòng số cột không tách khỏi dòng số liệu đầu
-            if (b.fixed) { b.fixed.forEach(r => { h += '<tr style="height:0.6cm">' + r.map((x, i) => `<td${b.tpl[i] > 1 ? ` colspan="${b.tpl[i]}"` : ''}${i === 0 ? ' align="center"' : ''} valign="middle" style="font-size:${fs + 1}pt">${E(x) || '&nbsp;'}</td>`).join('') + '</tr>'; }); return; }
+            if (b.fixed && ti === 8 && c.v.tuDien !== false) {   // (v2026.12.29) mục 8 lấy từ KV5 (danh sách tổ chức quần chúng đã nhập)
+                const tc = kv5ToChuc({ v: { dsToChuc: nho('dsToChuc') || '' } }), laTo = x => /tổ\s*(bảo vệ|BV)\s*(an ninh|ANTT)/i.test(x.ten);
+                const dem = (ds, k) => { const n = ds.filter(x => new RegExp('^' + k, 'i').test(T(x.xl))).length; return n ? String(n) : ''; };
+                const hang = (ds, ten, so) => [so, ten, ds.length ? String(ds.length) : '', ds.length ? String(ds.reduce((a, x) => a + x.tv.length, 0)) : '', dem(ds, 'kh'), dem(ds, 'tr|tb'), dem(ds, 'y'), '', ''];
+                if (tc.length) b = Object.assign({}, b, { fixed: [hang(tc.filter(laTo), 'Tổ bảo vệ an ninh, trật tự', '1'), hang(tc.filter(x => !laTo(x)), 'Các tổ chức khác', '2'), b.fixed[2]] });
+            }
+            if (b.fixed) { b.fixed.forEach(r => { h += '<tr style="height:0.6cm">' + r.map((x, i) => `<td${b.tpl[i] > 1 ? ` colspan="${b.tpl[i]}"` : ''}${i === 0 || (ti === 8 && i > 1) ? ' align="center"' : ''} valign="middle" style="font-size:${fs + 1}pt">${E(x) || '&nbsp;'}</td>`).join('') + '</tr>'; }); return; }
             const soCot = b.num.map(x => parseInt(String(x[0]).replace(/\D/g, ''), 10));
             ks.forEach(o0 => {
                 const trong = !theoO && (o0 === 'CAX' || o0 === 'CA ĐẶC KHU'), o = !theoO && o0 === 'CAP' ? 'Tổng số' : o0;
@@ -17531,8 +17715,8 @@ table, td { font-family: "Times New Roman", serif; }
             const tong = so(11) + so(15) + so(18) + so(22); if (so(8) && tong && so(8) !== tong) ng.push(`cột (8) = ${so(8).toLocaleString('vi-VN')} khác (11)+(15)+(18)+(22) = ${tong.toLocaleString('vi-VN')}`);
             if (ng.length) c._loi = (c._loi ? c._loi + '; ' : '') + 'Bảng III.3 cần xem lại: ' + ng.join('; ') + ' (ô tô vàng là ô đã sửa tay — để trống rồi Enter để trả về số tự tính)';
         } catch (e) { }
-        const kv = T(c.ch.khuVucPT).replace(/^Cảnh sát khu vực\s*/i, 'CSKV ');
-        const D = [[`<b>CÔNG AN${c.xa ? ' ' + E(c.xa) : ''}</b>`, '<b>CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</b>', M[0]], [E(kv), '<b><u>Độc lập - Tự do - Hạnh phúc</u></b>', M[1]], [`(1)${T(v.soCV) ? E(v.soCV) : '......................'}`, '', M[2]], ['', '', M[3]]];
+        const kv = kvTenCSKV(c.ch);   // dòng 1: Công an cấp xã (cơ quan chủ quản, chữ đứng); dòng 2: CSKV theo khu vực được phân quyền (đơn vị báo cáo, chữ đậm) — NĐ 30/2020
+        const D = [[`CÔNG AN${c.xa ? ' ' + E(c.xa.toUpperCase()) : ' ..........................'}`, '<b>CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</b>', M[0]], [`<b>${E(kv)}</b>`, '<b><u>Độc lập - Tự do - Hạnh phúc</u></b>', M[1]], [`(1)${T(v.soCV) ? E(v.soCV) : '......................'}`, '', M[2]], ['', '', M[3]]];
         h += kvKhungMau('KV8', 'kv8');
         D.slice(0, 3).forEach(r => { h += kvTab([{ w: 7.6, a: 'c', h: r[0] }, { w: 10.4, a: 'c', h: r[1] }], { fs: 13, lh: '16pt' }); });
         const tu = kvNgay(v.tuNgay), den = kvNgay(v.denNgay);
@@ -17723,8 +17907,10 @@ table, td { font-family: "Times New Roman", serif; }
     }
     const ctLoaiNoi = ho => { const l = boDauTiengViet(T(ho.loaiHinhNoiO)).toLowerCase(); return /chua benh|benh vien/.test(l) ? 'cb' : /luu tru du lich|khach san|nha nghi|homestay/.test(l) ? 'dl' : (!l || /ho gia dinh|cho thue|ky tuc|nguoi lao dong/.test(l)) ? 'hgd' : 'khac'; };
     let ctTVCache = null;
+    let ctTVLuc = 0;
     async function ctTaiTamVang() {
-        if (ctTVCache) return ctTVCache;
+        if (ctTVCache && Date.now() - ctTVLuc < 120000) return ctTVCache;   // (v2026.12.29) dùng lại trong 2 phút
+        ctTVLuc = Date.now();
         let ds = [];
         try {
             if (typeof CHE_DO_FIREBASE !== 'undefined' && CHE_DO_FIREBASE && typeof dbFirestore !== 'undefined' && dbFirestore) {
@@ -17880,7 +18066,7 @@ table, td { font-family: "Times New Roman", serif; }
         S('VI Tang thu', 'VI', [Array.from({ length: 14 }, (_, i) => R && R.VI && R.VI[i + 1] != null ? R.VI[i + 1] : '')], 'VI. Công tác tàng thư hồ sơ đăng ký cư trú');
         return { wb, ten: 'CT13_Thong_ke_tinh_hinh_ket_qua_dang_ky_quan_ly_cu_tru_' + kvHomNay() + '.xlsx', dem: R ? R.I.ho + ' hộ' : '' };
     }
-    async function ct13Tai(c) { ctTVCache = null; c._tv = await ctTaiTamVang(); try { c._tt = await ttTaiDs(true); } catch (e) { c._tt = []; } return c._nk; }
+    async function ct13Tai(c) { c._tv = await ctTaiTamVang(); try { c._tt = await ttTaiDs(true); } catch (e) { c._tt = []; } return c._nk; }
 
 
     // ===================== CÁC MẪU CT01–CT14 (TT 116/2026/TT-BCA) & THÔNG BÁO ĐỐI TƯỢNG DI CHUYỂN =====================
@@ -18486,7 +18672,8 @@ table, td { font-family: "Times New Roman", serif; }
     const ttCoMayChu = () => typeof CHE_DO_FIREBASE !== 'undefined' && CHE_DO_FIREBASE && typeof dbFirestore !== 'undefined' && dbFirestore;
     const ttDocMay = () => { try { return (JSON.parse(localStorage.getItem(TT_LOCAL) || '[]') || []).filter(x => !x.phuong || typeof khuVucHienTai === 'undefined' || x.phuong === khuVucHienTai); } catch (e) { return []; } };
     async function ttTaiDs(lamMoi) {
-        if (ttCS.tai && !lamMoi) return ttCS.ds;
+        if (ttCS.tai && (!lamMoi || (lamMoi !== 2 && Date.now() - (ttCS.luc || 0) < 120000))) return ttCS.ds;   // (v2026.12.29) dùng lại trong 2 phút; 2 = bắt buộc tải lại
+        ttCS.luc = Date.now();
         ttCS.loi = ''; let ds = [];
         if (ttCoMayChu()) {
             try {
@@ -18708,7 +18895,7 @@ table, td { font-family: "Times New Roman", serif; }
         o = o || {}; ttTaoModal(); ttE('ttModal').classList.remove('hidden');
         ttE('tt_nkDs').innerHTML = kvDsNKOpts().map(x => `<option value="${E(x)}">`).join('');
         ttE('ttDs').innerHTML = '<p class="text-gray-500 p-3 text-xs">Đang tải…</p>';
-        await ttTaiDs(true); if (!ttE('tt_id').value) ttXoaForm(); if (o.loc) ttE('ttLocTT').value = o.loc; ttVe();
+        await ttTaiDs(2); if (!ttE('tt_id').value) ttXoaForm(); if (o.loc) ttE('ttLocTT').value = o.loc; ttVe();
         if (o.moi) { ttE('ttKhungMoi').open = true; if (o.loai) { ttE('tt_loai').value = o.loai; ttDoiLoai(); } if (o.nhanKhau) { ttE('tt_nk').value = o.nhanKhau; ttChonNK(); } if (o.hoTen && !o.nhanKhau) ttE('tt_hoTen').value = o.hoTen; if (o.noiDung) ttE('tt_noiDung').value = o.noiDung; }
     };
     window.ttXuatExcel = async function () {
@@ -20020,7 +20207,7 @@ table, td { font-family: "Times New Roman", serif; }
                 F.chk('ketQuaTuDong', 'Tự ghi “Kết quả thực hiện” từ dữ liệu của tuần (kiểm tra cư trú, nhật ký địa bàn)', () => true), CT, F.chk('p_bia', 'In bìa sổ', () => true), F.chk('p_noidung', 'In các trang kế hoạch tuần', () => true)]),
             ghi: 'Mỗi tuần 2 trang (A4 dọc): trang trái Kế hoạch công tác + Phê duyệt; trang phải Kết quả thực hiện + Kiến nghị, Nhận xét.' },
         { id: 'KV5', ten: 'Danh sách các tổ chức quần chúng tham gia bảo vệ ANTT', ngang: true, html: kv5Html, xlsx: kv5Xlsx, co: 12,
-            truong: CA.concat([SO('KV5')[0], SO('KV5')[2], F.area('dsToChuc', 'Tổ chức và thành viên — dòng tổ chức: Tên | Thời gian thành lập | Quyết định số; dòng thành viên bắt đầu bằng “-”: Họ tên | Chức danh | Ngày sinh | SĐT | Số ĐDCN | Nơi cư trú | Phân công nhiệm vụ | Ghi chú', () => nho('dsToChuc') || '', 'Tổ bảo vệ ANTT Ô1 | 01/7/2024 | 15/QĐ-UBND\n- Nguyễn Văn A | Tổ trưởng | 1965 | 0909… | 0920… | Ô1 | Phụ trách chung |', 7), F.txt('soTrangMoiTC', 'Số trang danh sách tối thiểu cho mỗi tổ chức', () => '1'), CT], PHAN('KV5', true)),
+            truong: CA.concat([SO('KV5')[0], SO('KV5')[2], F.area('dsToChuc', 'Tổ chức và thành viên — dòng tổ chức: Tên | Thời gian thành lập | Quyết định số | Xếp loại hoạt động (Khá/Trung bình/Yếu — tùy chọn, tự vào KV8 mục 8); dòng thành viên bắt đầu bằng “-”: Họ tên | Chức danh | Ngày sinh | SĐT | Số ĐDCN | Nơi cư trú | Phân công nhiệm vụ | Ghi chú', () => nho('dsToChuc') || '', 'Tổ bảo vệ ANTT Ô1 | 01/7/2024 | 15/QĐ-UBND\n- Nguyễn Văn A | Tổ trưởng | 1965 | 0909… | 0920… | Ô1 | Phụ trách chung |', 7), F.txt('soTrangMoiTC', 'Số trang danh sách tối thiểu cho mỗi tổ chức', () => '1'), CT], PHAN('KV5', true)),
             ghi: 'Danh sách tổ chức, thành viên được nhớ lại cho lần sau (trên máy này). Mỗi trang 20 dòng thành viên.' },
         { id: 'KV6', ten: 'Báo cáo kết quả nắm tình hình', ngang: false, html: kv6Html, co: 13,
             truong: CA.concat([F.txt('so', 'Số', () => ''), F.txt('doMat', 'Độ mật', () => ''), F.txt('kinhGui', 'Kính gửi', ch => 'Trưởng Công an ' + T(ch.tenPhuong), true),
@@ -20107,6 +20294,7 @@ table, td { font-family: "Times New Roman", serif; }
   </div>
   <div class="flex flex-wrap justify-end gap-2 border-t border-gray-700 pt-2 mt-2">
     <label class="flex items-center gap-1 text-xs text-amber-300 mr-auto" title="Che 10 ký tự đầu của số CCCD/HSCT trong file xuất ra"><input type="checkbox" id="kvChe" onchange="kvVePreview()"> Che 10 ký tự đầu CCCD/HSCT</label>
+    <button onclick="kvBoThang()" class="bg-emerald-700 hover:bg-emerald-600 px-3 py-2 rounded font-bold" title="KV8 + CT13 + KV9 + KV10 (kèm KV6) của tháng này — tải một lần thành file .zip">📅 Bộ báo cáo tháng</button>
     <button onclick="kvBoKy()" class="bg-amber-700 hover:bg-amber-600 px-4 py-2 rounded font-bold" title="KV8 kèm CT13; KV10 kèm các báo cáo KV6 — tải một lần thành file .zip">📦 Bộ báo cáo theo kỳ</button>
     <button onclick="kvDong()" class="bg-gray-700 hover:bg-gray-600 px-4 py-2 rounded">Đóng</button>
     <button onclick="kvXuat('in')" class="btn-phu px-4 py-2 rounded font-bold">🖨️ In / PDF</button>
@@ -20380,7 +20568,7 @@ table, td { font-family: "Times New Roman", serif; }
     }
     const kvTenTep = s => boDauTiengViet(String(s || '')).replace(/[^\w\-]+/g, '_').replace(/_+/g, '_').replace(/^_|_$/g, '').slice(0, 60);
     async function kvBoTao(o) {
-        const tu = o.tu, den = o.den, ds = [], ghi = [], che = !!o.che, nkAll = await kvTaiNK(true);
+        const tu = o.tu, den = o.den, ds = [], ghi = [], che = !!o.che, nkAll = await kvTaiNK(2);
         const ky = kvTenTep(kvNgay(tu) + '-' + kvNgay(den)) || kvHomNay();
         if (o.kv8) {
             const m8 = KV_MAU.find(m => m.id === 'KV8');
@@ -20402,7 +20590,7 @@ table, td { font-family: "Times New Roman", serif; }
         if (o.kv10) {
             const m10 = KV_MAU.find(m => m.id === 'KV10'), v10 = o.v10 ? Object.assign({}, o.v10) : kvVMacDinh(m10, {});
             v10.tuNgay = tu; v10.denNgay = den;
-            const r = await kvTaoDocx('KV10', v10, che); ds.push({ ten: '2_KV10_va_KV6/KV10_So_nhat_ky_quan_ly_dia_ban_' + ky + '.docx', du: r.du }); ghi.push('KV10');
+            const r = await kvTaoDocx('KV10', v10, che); ds.push({ ten: '2_KV10_va_KV6/KV10_So_nhat_ky_quan_ly_dia_ban_' + ky + '.docx', du: r.du }); ghi.push('KV10' + (r.c._daSua ? ' (bản đã sửa)' : ''));
             const dTu = kvDate(tu), dDen = kvDate(den);
             const sv = nkAll.filter(x => kvTrongKy(x.ngayXayRa, dTu, dDen) && (o.kv6TatCa || (x.xuLy && x.xuLy.baoCao))).sort((a, b) => String(a.ngayXayRa || '').localeCompare(String(b.ngayXayRa || '')));
             const m6 = KV_MAU.find(m => m.id === 'KV6');
@@ -20412,6 +20600,10 @@ table, td { font-family: "Times New Roman", serif; }
                 ds.push({ ten: '2_KV10_va_KV6/KV6_' + String(i + 1).padStart(2, '0') + '_' + kvTenTep(kvNgay(sv[i].ngayXayRa) + '_' + T(sv[i].tieuDe)) + '.docx', du: r6.du });
             }
             ghi.push(sv.length + ' KV6');
+        }
+        if (o.kv9) {   // (v2026.12.29) KV9 cùng kỳ — dùng bản đã sửa (số liệu lực lượng gõ trực tiếp) nếu có
+            const m9 = KV_MAU.find(m => m.id === 'KV9'), v9 = kvVMacDinh(m9, {}); v9.tuNgay = tu; v9.denNgay = den;
+            const r = await kvTaoDocx('KV9', v9, che); ds.push({ ten: '4_KV9/KV9_Bao_cao_thong_ke_tinh_hinh_dia_ban_luc_luong_CSKV_' + ky + '.docx', du: r.du }); ghi.push('KV9' + (r.c._daSua ? ' (bản đã sửa)' : ''));
         }
         if (o.kv1) {
             const m1 = KV_MAU.find(m => m.id === 'KV1'), v1 = kvVMacDinh(m1, {}); v1.tuNgay = tu; v1.denNgay = den;
@@ -20429,10 +20621,12 @@ table, td { font-family: "Times New Roman", serif; }
   <label class="cd-chk block"><input type="checkbox" id="kvBo8" checked> <b>KV8</b> Báo cáo tình hình, kết quả công tác CSKV <b>kèm CT13</b> Thống kê tình hình, kết quả đăng ký, quản lý cư trú (Word + Excel, đúng mẫu TT 116/2026)</label>
   <label class="cd-chk block"><input type="checkbox" id="kvBo10" checked> <b>KV10</b> Sổ nhật ký quản lý địa bàn (Word) <b>kèm</b> Báo cáo KV6 cho từng sự vụ đã đánh dấu “Viết báo cáo”</label>
   <label class="cd-chk block ml-5 text-xs"><input type="checkbox" id="kvBo6All"> Lập KV6 cho mọi sự vụ trong kỳ (không chỉ sự vụ đã đánh dấu)</label>
+  <label class="cd-chk block"><input type="checkbox" id="kvBo9" checked> <b>KV9</b> Báo cáo thống kê tình hình địa bàn, lực lượng CSKV (Word, A3)</label>
   <label class="cd-chk block"><input type="checkbox" id="kvBo1"> <b>KV1</b> Sổ theo dõi kiểm tra cư trú trong kỳ (Word)</label>
   <label class="cd-chk block text-amber-300"><input type="checkbox" id="kvBoChe"> Che 10 ký tự đầu CCCD/HSCT trong các file</label>
+  <p class="text-xs text-gray-400">Mẫu nào đã “💾 Lưu bản sửa” cùng khoảng ngày thì lấy đúng bản đã sửa.</p>
   <p id="kvBoTT" class="cd-gc"></p>
-  <div class="flex justify-end gap-2 border-t border-gray-700 pt-2"><button onclick="document.getElementById('kvBoModal').classList.add('hidden')" class="bg-gray-700 hover:bg-gray-600 px-4 py-2 rounded">Đóng</button><button id="kvBoNut" onclick="kvBoChay()" class="btn-chinh px-4 py-2 rounded font-bold">📦 Tạo bộ báo cáo</button></div></div>`;
+  <div class="flex justify-end gap-2 border-t border-gray-700 pt-2"><button onclick="document.getElementById('kvBoModal').classList.add('hidden')" class="bg-gray-700 hover:bg-gray-600 px-4 py-2 rounded">Đóng</button><button onclick="kvBoThang()" class="bg-emerald-700 hover:bg-emerald-600 px-3 py-2 rounded font-bold" title="KV8 + CT13 + KV9 + KV10 (kèm KV6) của tháng này — một lần bấm">📅 Bộ báo cáo tháng</button><button id="kvBoNut" onclick="kvBoChay()" class="btn-chinh px-4 py-2 rounded font-bold">📦 Tạo bộ báo cáo</button></div></div>`;
         document.body.appendChild(d); return d;
     }
     window.kvBoKyNhanh = function (k) {
@@ -20458,11 +20652,17 @@ table, td { font-family: "Times New Roman", serif; }
         document.getElementById('kvBoChe').checked = xuatCheSoBat(); document.getElementById('kvBoTT').textContent = '';
         try { await kvSoTai(); } catch (e) { }
     };
+    // (v2026.12.29) Một lần bấm: KV8 + CT13 + KV9 + KV10 (kèm KV6 đã đánh dấu) của kỳ tháng hiện hành
+    window.kvBoThang = function () {
+        const d = kvBoModal(); d.classList.remove('hidden'); kvBoKyNhanh('thang');
+        ['kvBo8', 'kvBo10', 'kvBo9'].forEach(id => document.getElementById(id).checked = true); document.getElementById('kvBo1').checked = false;
+        return kvBoChay();
+    };
     window.kvBoChay = function () {
-        const g = id => document.getElementById(id), o = { tu: g('kvBoTu').value, den: g('kvBoDen').value, kv8: g('kvBo8').checked, kv10: g('kvBo10').checked, kv6TatCa: g('kvBo6All').checked, kv1: g('kvBo1').checked, che: g('kvBoChe').checked };
+        const g = id => document.getElementById(id), o = { tu: g('kvBoTu').value, den: g('kvBoDen').value, kv8: g('kvBo8').checked, kv10: g('kvBo10').checked, kv9: g('kvBo9').checked, kv6TatCa: g('kvBo6All').checked, kv1: g('kvBo1').checked, che: g('kvBoChe').checked };
         if (!o.tu || !o.den) return alert('Chọn Từ ngày và Đến ngày.');
         if (o.tu > o.den) return alert('Từ ngày phải trước Đến ngày.');
-        if (!o.kv8 && !o.kv10 && !o.kv1) return alert('Chọn ít nhất một mẫu.');
+        if (!o.kv8 && !o.kv10 && !o.kv1 && !o.kv9) return alert('Chọn ít nhất một mẫu.');
         return kvBoChayVoi(o, g('kvBoTT'), g('kvBoNut'));
     };
     async function kvBoChayVoi(o, elTT, nut) {
@@ -21072,6 +21272,164 @@ table, td { font-family: "Times New Roman", serif; }
   window.__cskvTest = { phamViNhatKy: phamViNhatKy, chenDauVaoHtml: chenDauVaoHtml, chonMauMoi: chonMauMoi, mauHopLe: mauHopLe, slug: slug, _setDs: function (d) { dsKV = d; } };
 })();
 
+</script>
+<script id="tietKiemDoc">
+// ===== Tiết kiệm lượt đọc máy chủ (v2026.12.29) =====
+// Gói miễn phí Firebase chỉ cho 50.000 lượt đọc/ngày; mỗi lần mở cả phường hoặc quét toàn thành phố đọc lại toàn bộ hộ.
+// 1) "Máy riêng của tôi" (chọn ở màn hình đăng nhập): khi đăng xuất KHÔNG xóa bộ nhớ đệm → lần sau mở chỉ tải phần thay đổi.
+//    Máy dùng chung: KHÔNG chọn (đăng xuất sẽ xóa sạch dữ liệu trên máy như trước).
+// 2) Quét toàn thành phố, Sao lưu toàn bộ: hỏi xác nhận (báo đọc nhiều), và quét toàn TP dùng lại kết quả trong 15 phút.
+(function () {
+    const K = 'mayRiengCSKV_v1';
+    window.laMayRieng = () => { try { return localStorage.getItem(K) === '1'; } catch (e) { return false; } };
+    function ganOChon() {
+        const mk = document.getElementById('lgTb'); if (!mk || document.getElementById('chkMayRieng')) return;
+        const lb = document.createElement('label'); lb.className = 'lg-ghi'; lb.style.cssText = 'display:flex;gap:6px;align-items:flex-start;cursor:pointer;margin:2px 0';
+        lb.innerHTML = '<input type="checkbox" id="chkMayRieng" style="margin-top:2px"><span>Máy riêng của tôi — giữ bộ nhớ đệm để lần sau mở nhanh, tiết kiệm lượt đọc. <b>Không chọn</b> nếu là máy dùng chung.</span>';
+        mk.parentNode.insertBefore(lb, mk);
+        const c = lb.querySelector('input'); c.checked = window.laMayRieng();
+        c.addEventListener('change', () => { try { if (c.checked) localStorage.setItem(K, '1'); else localStorage.removeItem(K); } catch (e) { } });
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ganOChon); else ganOChon();
+    const boc = (ten, hoi, giu) => {
+        const goc = window[ten]; if (typeof goc !== 'function') return;
+        let luc = 0;
+        window[ten] = async function () {
+            if (giu && Date.now() - luc < giu) return goc.apply(this, arguments);
+            if (!confirm(hoi)) return;
+            luc = Date.now(); return goc.apply(this, arguments);
+        };
+    };
+    function bocTatCa() {
+        boc('moTimKiemToanThanhPho', 'Quét toàn thành phố sẽ đọc TOÀN BỘ hộ của mọi phường trên máy chủ (rất nhiều lượt đọc, có thể vượt hạn mức miễn phí trong ngày).\n\nNếu chỉ cần tìm trong phường mình, hãy dùng ô tìm kiếm thường.\n\nVẫn quét toàn thành phố?', 0);
+        boc('xemTongToanThanhPho', 'Xem số liệu toàn thành phố sẽ đọc toàn bộ hộ của mọi phường (nhiều lượt đọc). Tiếp tục?', 15 * 60 * 1000);
+        boc('xuatSaoLuuJSON', 'Sao lưu sẽ đọc toàn bộ dữ liệu trên máy chủ (nhiều lượt đọc). Nên sao lưu 1 lần/tuần. Tiếp tục sao lưu?', 0);
+        boc('anNapToanTP', 'Tải dữ liệu toàn thành phố để phân tích sẽ đọc toàn bộ hộ của mọi phường (nhiều lượt đọc). Kết quả được giữ 15 phút. Tiếp tục?', 0);
+    }
+    if (document.readyState === 'complete') bocTatCa(); else window.addEventListener('load', bocTatCa);
+})();
+</script>
+<script id="kiemTraDL">
+// ===== Bảng kiểm tra dữ liệu (v2026.12.29) =====
+// Liệt kê các chỗ thiếu/sai trong dữ liệu cư trú thuộc phạm vi được xem (khu vực phụ trách nếu là CSKV).
+// Bấm vào dòng để mở hộ. Số CCCD/CMND hiển thị theo chế độ che số của phần mềm.
+(function () {
+    const T = x => String(x == null ? '' : x).trim();
+    const E = s => (typeof escHtml === 'function' ? escHtml(s) : String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])));
+    const CHE = s => (typeof cheSo === 'function' ? cheSo(s) : E(s));
+    const GIAM = /đã chết|đã xóa|chuyển đi|bán nhà/i;
+    const conO = tv => !GIAM.test(T(tv.trangThaiBienDong));
+    const BD = s => (typeof boDauTiengViet === 'function' ? boDauTiengViet(s) : s).toLowerCase().replace(/\s+/g, ' ').trim();
+    function ngay(s) {
+        s = T(s); let m;
+        if ((m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(s))) return new Date(+m[1], +m[2] - 1, +m[3]);
+        if ((m = /^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})$/.exec(s))) return new Date(+m[3], +m[2] - 1, +m[1]);
+        if ((m = /^(\d{4})$/.exec(s))) return new Date(+m[1], 0, 1);
+        return null;
+    }
+    const tuoi = s => { const d = ngay(s); if (!d) return null; const h = new Date(); let t = h.getFullYear() - d.getFullYear(); if (h < new Date(h.getFullYear(), d.getMonth(), d.getDate())) t--; return t; };
+    const laChu = tv => /^chủ\s*hộ\b/i.test(T(tv.quanHe)) || /^ch[uủ]\s*h[oộ]$/i.test(T(tv.quanHe));
+    const NHOM = [
+        ['chuHo', '👤 Hộ thiếu chủ hộ / nhiều chủ hộ'],
+        ['ngayTT', '📅 Thường trú chưa có ngày ĐKTT'],
+        ['giayTo', '🪪 Đủ 14 tuổi chưa có CCCD/ĐDCN và CMND'],
+        ['tuyen', '🛣️ Địa chỉ chưa nhận ra tuyến/đường'],
+        ['trungSo', '🟣 Trùng số CCCD/ĐDCN'],
+        ['trungNguoi', '🟠 Trùng họ tên + ngày sinh (khác hộ)'],
+        ['trungHo', '🏠 Hộ có thể nhập trùng (cùng địa chỉ + chủ hộ)']
+    ];
+    let KQ = null, chon = 'tatCa';
+    function quet() {
+        const ds = typeof layDuLieuXuatBaoCaoDayDu === 'function' ? layDuLieuXuatBaoCaoDayDu() : (typeof danhSachHoGiaDinh !== 'undefined' ? danhSachHoGiaDinh : []);
+        const L = []; const them = (nhom, ho, tv, mo) => L.push({ nhom, ho, tv, mo });
+        const theoSo = {}, theoNguoi = {}, theoHo = {};
+        ds.forEach(ho => {
+            const tv = (ho.thanhVien || []).filter(conO);
+            if (tv.length) {
+                const chu = tv.filter(laChu);
+                if (!chu.length) them('chuHo', ho, null, 'Không có thành viên nào ghi quan hệ “Chủ hộ”' + (T(ho.chuHo) ? ' (tên chủ hộ ở hồ sơ: ' + T(ho.chuHo) + ')' : ''));
+                else if (chu.length > 1) them('chuHo', ho, null, chu.length + ' người cùng ghi “Chủ hộ”: ' + chu.map(t => T(t.hoTen)).join(', '));
+            }
+            tv.forEach(t => {
+                if (T(ho.dienNghiepVu || 'Thường trú') === 'Thường trú' && !T(t.ngayDangKyTT) && !T(t.tuNgayTT)) them('ngayTT', ho, t, 'Chưa có ngày đăng ký thường trú (cần để chọn mẫu CT01/HK02 khi số hóa)');
+                const tu = tuoi(t.ngaySinh);
+                if (tu != null && tu >= 14 && !T(t.cccd) && !T(t.cmnd)) them('giayTo', ho, t, tu + ' tuổi — chưa có số CCCD/ĐDCN, chưa có CMND');
+                const so = T(t.cccd).replace(/\s/g, '');
+                if (so) (theoSo[so] = theoSo[so] || []).push({ ho, t });
+                if (T(t.hoTen) && T(t.ngaySinh)) { const k = BD(t.hoTen) + '|' + T(t.ngaySinh); (theoNguoi[k] = theoNguoi[k] || []).push({ ho, t }); }
+            });
+            const tuyen = typeof window.kvTuyenCua === 'function' ? window.kvTuyenCua(ho) : '';
+            if (!T(ho.diaChi)) them('tuyen', ho, null, 'Hộ chưa có địa chỉ');
+            else if (!tuyen || /chưa xác định/i.test(tuyen)) them('tuyen', ho, null, 'Không nhận ra tuyến/đường từ địa chỉ: ' + T(ho.diaChi));
+            if (T(ho.diaChi) && T(ho.chuHo)) { const k = BD(ho.diaChi) + '|' + BD(ho.chuHo); (theoHo[k] = theoHo[k] || []).push(ho); }
+        });
+        Object.entries(theoSo).forEach(([so, a]) => { if (a.length > 1) a.forEach(x => them('trungSo', x.ho, x.t, 'Số này còn ở ' + (a.length - 1) + ' người khác: ' + a.filter(y => y !== x).map(y => T(y.t.hoTen) + ' (' + T(y.ho.chuHo) + ')').join('; '))); });
+        Object.values(theoNguoi).forEach(a => { const hs = new Set(a.map(x => x.ho.id)); if (hs.size > 1) a.forEach(x => them('trungNguoi', x.ho, x.t, 'Cùng họ tên + ngày sinh ở ' + (hs.size - 1) + ' hộ khác: ' + a.filter(y => y.ho.id !== x.ho.id).map(y => T(y.ho.chuHo) || '(hộ)').join('; '))); });
+        Object.values(theoHo).forEach(a => { if (a.length > 1) a.forEach(ho => them('trungHo', ho, null, a.length + ' hộ cùng địa chỉ và cùng tên chủ hộ — có thể nhập trùng, kiểm tra rồi xóa bớt')); });
+        KQ = { ds, L, luc: new Date() };
+    }
+    function hang(x, i) {
+        const t = x.tv;
+        return `<tr class="border-b border-gray-800 hover:bg-gray-800/60 cursor-pointer" onclick="ktdlMoHo('${E(x.ho.id)}')" title="Bấm để mở hộ">
+<td class="p-1 text-gray-500">${i + 1}</td><td class="p-1">${E(T(x.ho.chuHo) || '(chưa có tên chủ hộ)')}<div class="text-[10px] text-gray-500">${E(T(x.ho.diaChi))}</div></td>
+<td class="p-1">${t ? E(T(t.hoTen)) + '<div class="text-[10px] text-gray-500">' + E(T(t.ngaySinh)) + (T(t.cccd) ? ' · ' + CHE(t.cccd) : '') + '</div>' : '<span class="text-gray-500">(cả hộ)</span>'}</td>
+<td class="p-1 text-amber-200">${E(x.mo)}</td></tr>`;
+    }
+    function ve() {
+        const el = document.getElementById('ktdlND'); if (!el || !KQ) return;
+        const dem = {}; KQ.L.forEach(x => dem[x.nhom] = (dem[x.nhom] || 0) + 1);
+        const nut = (k, ten, n) => `<button type="button" onclick="ktdlChon('${k}')" class="px-2 py-1 rounded text-xs ${chon === k ? 'bg-amber-700 text-white' : 'bg-gray-800 text-gray-200 hover:bg-gray-700'}">${ten} <b>${n}</b></button>`;
+        const loc = chon === 'tatCa' ? KQ.L : KQ.L.filter(x => x.nhom === chon), toiDa = 500;
+        let h = `<p class="text-gray-400 text-xs mb-2">Đã quét ${KQ.ds.length} hộ trong phạm vi được xem lúc ${KQ.luc.toLocaleTimeString('vi-VN')}. ${KQ.L.length ? 'Bấm vào một dòng để mở hộ và sửa.' : ''}</p>
+<div class="flex flex-wrap gap-1 mb-2">${nut('tatCa', 'Tất cả', KQ.L.length)}${NHOM.map(([k, ten]) => nut(k, ten, dem[k] || 0)).join('')}</div>`;
+        if (!loc.length) h += '<p class="text-emerald-400 p-3">✅ Không có mục nào cần kiểm tra trong nhóm này.</p>';
+        else {
+            let nhomTr = '';
+            h += '<table class="w-full text-xs"><thead><tr class="text-gray-400 text-left border-b border-gray-700"><th class="p-1">#</th><th class="p-1">Hộ</th><th class="p-1">Người</th><th class="p-1">Cần kiểm tra</th></tr></thead><tbody>';
+            loc.slice(0, toiDa).forEach((x, i) => {
+                if (chon === 'tatCa' && x.nhom !== nhomTr) { nhomTr = x.nhom; h += `<tr><td colspan="4" class="pt-2 pb-1 font-bold text-amber-300">${E((NHOM.find(n => n[0] === x.nhom) || [])[1])} (${dem[x.nhom]})</td></tr>`; }
+                h += hang(x, i);
+            });
+            h += '</tbody></table>';
+            if (loc.length > toiDa) h += `<p class="text-gray-500 text-xs mt-1">Đang hiện ${toiDa}/${loc.length} dòng — tải Excel để xem đủ.</p>`;
+        }
+        el.innerHTML = h;
+    }
+    function modal() {
+        let d = document.getElementById('ktdlModal'); if (d) return d;
+        d = document.createElement('div'); d.id = 'ktdlModal'; d.className = 'fixed inset-0 bg-black/85 hidden flex items-center justify-center p-2 z-[60]';
+        d.innerHTML = `<div class="glass-card w-full max-w-4xl rounded-xl shadow-2xl p-4 text-sm max-h-[92vh] flex flex-col">
+<div class="flex justify-between items-center border-b border-gray-700 pb-2 mb-2"><h3 class="font-bold text-amber-400">🧹 Bảng kiểm tra dữ liệu cư trú</h3><button onclick="ktdlDong()" class="text-gray-300 hover:text-white font-bold text-xl">&times;</button></div>
+<div class="flex flex-wrap gap-2 mb-2"><button onclick="ktdlMo()" class="btn-chinh px-3 py-1.5 rounded font-bold">🔄 Quét lại</button><button onclick="ktdlExcel()" class="bg-emerald-700 hover:bg-emerald-600 px-3 py-1.5 rounded">📗 Tải Excel</button>
+<span class="text-xs text-gray-500 self-center">Quét trên dữ liệu đã tải về máy — không tốn thêm lượt đọc máy chủ.</span></div>
+<div id="ktdlND" class="overflow-y-auto flex-1"></div></div>`;
+        document.body.appendChild(d); return d;
+    }
+    window.ktdlMo = function () { const d = modal(); d.classList.remove('hidden'); document.getElementById('ktdlND').innerHTML = '<p class="text-gray-500 p-3">⏳ Đang quét…</p>'; setTimeout(() => { try { quet(); ve(); } catch (e) { document.getElementById('ktdlND').innerHTML = '<p class="text-rose-400 p-3">Không quét được: ' + E(e.message || e) + '</p>'; } }, 30); };
+    window.ktdlDong = () => { const d = document.getElementById('ktdlModal'); if (d) d.classList.add('hidden'); };
+    window.ktdlChon = k => { chon = k; ve(); };
+    window.ktdlMoHo = function (id) {
+        const idx = (typeof danhSachHoGiaDinh !== 'undefined' ? danhSachHoGiaDinh : []).findIndex(h => h.id === id);
+        if (idx === -1) return alert('Không tìm thấy hộ này (có thể đã bị xóa hoặc ngoài phạm vi).');
+        ktdlDong();
+        if (typeof xemChiTiet === 'function') xemChiTiet(idx);
+    };
+    window.ktdlExcel = async function () {
+        if (!KQ) quet();
+        if (typeof ExcelJS === 'undefined') return alert('Chưa nạp được thư viện Excel.');
+        const wb = new ExcelJS.Workbook(), ws = wb.addWorksheet('Kiem tra du lieu');
+        const che = typeof xuatCheSoBat === 'function' && xuatCheSoBat(), cs = s => { s = T(s); return che && typeof cheSoRaw === 'function' ? cheSoRaw(s) : s; };
+        ws.addRow(['STT', 'Nhóm', 'Chủ hộ', 'Địa chỉ', 'Họ tên', 'Ngày sinh', 'Số CCCD/ĐDCN', 'Cần kiểm tra']).font = { bold: true };
+        KQ.L.forEach((x, i) => ws.addRow([i + 1, (NHOM.find(n => n[0] === x.nhom) || [, ''])[1].replace(/^\S+\s/, ''), T(x.ho.chuHo), T(x.ho.diaChi), x.tv ? T(x.tv.hoTen) : '', x.tv ? T(x.tv.ngaySinh) : '', x.tv ? cs(x.tv.cccd) : '', x.mo]));
+        [6, 30, 24, 40, 24, 12, 16, 60].forEach((w, i) => ws.getColumn(i + 1).width = w);
+        const nx = wb.addWorksheet('NguonXuat');
+        nx.addRow(['Xuất bởi', (typeof currentUser !== 'undefined' && currentUser && currentUser.email) || '']); nx.addRow(['Thời điểm', new Date().toLocaleString('vi-VN')]);
+        const blob = new Blob([await wb.xlsx.writeBuffer()], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'Kiem_tra_du_lieu_cu_tru_' + new Date().toISOString().slice(0, 10) + '.xlsx'; document.body.appendChild(a); a.click(); a.remove();
+        try { ghiNhatKy('Xuất bảng kiểm tra dữ liệu (Excel)', KQ.L.length + ' mục' + (che ? ' (che số)' : '')); } catch (e) { }
+    };
+    window.__ktdl = { quet: () => { quet(); return KQ; } };
+})();
 </script>
 </body>
 </html>
