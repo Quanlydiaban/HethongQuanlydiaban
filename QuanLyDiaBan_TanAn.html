@@ -15503,7 +15503,7 @@ ${kySo ? '' : `<p style="font-size:10pt;color:#555;margin-top:12pt"><i>Dự th�
         //  - File sao lưu có mã kiểm tra SHA-256 (phát hiện file hỏng/sửa nhầm) và có thể đặt mật khẩu (AES-GCM) vì chứa CCCD.
         //  - Khôi phục: chỉ Admin; mặc định chỉ THÊM bản ghi chưa có, ghi đè phải gõ xác nhận.
         // ======================================================================================================
-        const PHIEN_BAN_APP = '2026.12.32';
+        const PHIEN_BAN_APP = '2026.12.34';
         const SB_NHOM = [
             { k: 'households', nhan: 'Hộ gia đình & nhân khẩu', lay: () => layDuLieuTrongPhamViDuocGiao() },
             { k: 'doi_tuong_quan_ly', nhan: 'Đối tượng quản lý (KV3)', lay: () => anDoiTuongTrongPham() },
@@ -16530,7 +16530,7 @@ ${kySo ? '' : `<p style="font-size:10pt;color:#555;margin-top:12pt"><i>Dự th�
     function kvBang(sp) {
         const fsH = sp.fsH || sp.fs || 11, fs = sp.fs || 11;
         const ex = sp.exact ? ';mso-height-rule:exactly' : '';
-        let h = `<table class="luoi sat${sp.cham ? ' cham' : ''}" border="1" cellspacing="0" cellpadding="2" width="100%"><colgroup>` + sp.cols.map(w => `<col width="${w}%">`).join('') + '</colgroup><thead>';
+        let h = `<table class="luoi sat${sp.cham ? ' cham' : ''}" border="1" cellspacing="0" cellpadding="2" width="100%"${sp.motDong ? ' style="table-layout:fixed"' : ''}><colgroup>` + sp.cols.map(w => `<col width="${w}%">`).join('') + '</colgroup><thead>';
         (sp.hdr || []).forEach((r, ri) => {
             h += (sp.hH && sp.hH[ri] ? `<tr style="height:${sp.hH[ri]};mso-height-rule:exactly">` : '<tr>') + r.map(c => {
                 const nd = c.cheo ? `<p style="margin:0;text-align:right;font-size:${fsH}pt">${c.cheo[0]}</p><p style="margin:0;text-align:left;font-size:${fsH}pt">${c.cheo[1]}</p>` : (c.thuong ? c.t : '<b>' + c.t + '</b>');
@@ -16542,7 +16542,7 @@ ${kySo ? '' : `<p style="font-size:10pt;color:#555;margin-top:12pt"><i>Dự th�
         (sp.rows || []).forEach(r => {
             h += `<tr style="height:${sp.h || '0.7cm'}${ex}">` + r.map((x, i) => {
                 const ob = x && typeof x === 'object' && !Array.isArray(x) ? x : null, cs = Array.isArray(x) ? x[1] : 1, v = ob ? ob.h : Array.isArray(x) ? x[0] : x;
-                return `<td valign="middle"${ob && ob.ct ? ` data-ct="${ob.ct}"` : ''}${ob && ob.kt ? ` data-kt="${ob.kt}"` : ''}${ob && ob.tg ? ` data-tg="${ob.tg}"` : ''}${ob && ob.sua ? ' data-sua="1"' : ''}${cs > 1 ? ` colspan="${cs}"` : ''}${sp.can && sp.can[i] && sp.can[i] !== 'l' ? ` align="${sp.can[i] === 'c' ? 'center' : 'right'}"` : ''} style="font-size:${fs}pt">${v == null || v === '' ? '&nbsp;' : v}</td>`;
+                return `<td valign="middle"${sp.motDong ? ' data-1d="1"' : ''}${ob && ob.ct ? ` data-ct="${ob.ct}"` : ''}${ob && ob.kt ? ` data-kt="${ob.kt}"` : ''}${ob && ob.tg ? ` data-tg="${ob.tg}"` : ''}${ob && ob.sua ? ' data-sua="1"' : ''}${cs > 1 ? ` colspan="${cs}"` : ''}${sp.can && sp.can[i] && sp.can[i] !== 'l' ? ` align="${sp.can[i] === 'c' ? 'center' : 'right'}"` : ''} style="font-size:${fs}pt">${v == null || v === '' ? '&nbsp;' : v}</td>`;
             }).join('') + '</tr>';
         });
         return h + '</tbody></table>';
@@ -16551,7 +16551,7 @@ ${kySo ? '' : `<p style="font-size:10pt;color:#555;margin-top:12pt"><i>Dự th�
     const kvTrong = (n, k) => Array.from({ length: n }, () => Array.from({ length: k }, () => ''));
 
     // ---------- khung HTML chung (xem trước / in / Word) ----------
-    const KV_CSS = `table.luoi{border-collapse:collapse;width:100%} table.luoi td{border:1px solid #000;padding:1pt 2pt;vertical-align:middle}
+    const KV_CSS = `table.luoi{border-collapse:collapse;width:100%} table.luoi td{border:1px solid #000;padding:1pt 2pt;vertical-align:middle} table.luoi td[data-1d]{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 table.cham tbody td{border-top:1px dotted #000;border-bottom:1px dotted #000}
 table.o12{border-collapse:collapse} table.o12 td{border:none;padding:0 1pt} table.o12 td.o{border:1px solid #000;text-align:center}
 td.cheo{background:linear-gradient(to top right,transparent calc(50% - .7px),#000 50%,transparent calc(50% + .7px))}
@@ -16678,7 +16678,7 @@ table, td { font-family: "Times New Roman", serif; }
             }
             const H = o.hdr;
             h += kvGiua('<b style="font-size:16pt">MỤC LỤC</b>', { m: '0 0 4pt 0' }) +
-                kvBang({ cols: o.cols, hdr: [H], so: o.so, rows, h: o.h || '0.6cm', exact: true, fs: 10.5, fsH: 11, cham: true, can: ['c', 'l', 'l', 'c', 'c', 'l', 'l', 'c'].map(td) });
+                kvBang({ cols: o.cols, hdr: [H], so: o.so, rows, h: o.h || '0.6cm', exact: true, motDong: true, fs: 10.5, fsH: 11, cham: true, can: ['c', 'l', 'l', 'c', 'c', 'l', 'l', 'c'].map(td) });
         }
         return h;
     }
@@ -17114,6 +17114,12 @@ table, td { font-family: "Times New Roman", serif; }
         if (!k) k = T(d && d.nhom);
         return k === 'phap_luat' ? { k, nhan: 'Quản lý theo quy định pháp luật', ngan: 'Pháp luật' } : k === 'nghiep_vu' ? { k, nhan: 'Quản lý theo yêu cầu nghiệp vụ', ngan: 'Nghiệp vụ' } : { k: '', nhan: '', ngan: '' };
     }
+    // Tên diện ngắn cho mục lục (dòng sổ cao cố định, chỉ in được 1 dòng): bỏ phần trong ngoặc, phần sau “/”, cắt theo từ ≤ 26 ký tự
+    function kv3DienNgan(s) {
+        let t = T(s).replace(/\s*\([^)]*\)\s*/g, ' ').split(/\s+\/\s+/)[0].replace(/\s+/g, ' ').trim();
+        if (t.length > 26) { t = t.slice(0, 26); t = t.slice(0, Math.max(t.lastIndexOf(' '), 15)).trim() + '…'; }
+        return t;
+    }
     function kv3Ds(c) {
         let ds = (typeof danhSachDoiTuong !== 'undefined' ? danhSachDoiTuong : []).slice();
         if (c.v.locNhom) ds = ds.filter(d => kv3Nhom(d).k === c.v.locNhom);
@@ -17194,11 +17200,8 @@ table, td { font-family: "Times New Roman", serif; }
         if (bo.bia) them(kvBia(c, { ma: 'KV3', tieuDe: ['DANH SÁCH ĐỐI TƯỢNG'], sub3: true, mTit: 105, mDuoi: 200, diaBan: true, duoi: [['QUYỂN SỐ:', v.quyenSo], ['THỜI GIAN LẬP:', v.thoiGianLap]] }));
         if (bo.canbo) them(kvTrangCanBo(c, { hoTen: 'Họ và tên<br>cán bộ quản lý', thuTruong: 'Trưởng Công an<br>cấp xã<br><span style="font-weight:normal">(Ký xác nhận/ký số)</span>' }));
         if (bo.mucluc) {
-            // xếp theo nhóm → chèn dòng tiêu đề nhóm; không xếp nhóm → ghi nhóm trước diện
-            const ml = []; let nhTr = null;
-            ds.forEach((d, i) => { const nh = kv3Nhom(d);
-                if (v.xepNhom !== false) { if (nh.k !== nhTr) { nhTr = nh.k; ml.push(['', nh.k ? 'NHÓM ' + nh.ngan.toUpperCase() : 'CHƯA PHÂN NHÓM', '', '']); } ml.push([String(i + 1), T(d.hoTen), T(d.dienDoiTuong), String(2 * i + 1)]); }
-                else ml.push([String(i + 1), T(d.hoTen), (nh.ngan ? nh.ngan + ' – ' : '') + T(d.dienDoiTuong), String(2 * i + 1)]); });
+            // (v2026.12.34) cột Diện đối tượng của mục lục chỉ ghi nhóm: Pháp luật / Nghiệp vụ (diện cụ thể in ở trang của từng đối tượng)
+            const ml = ds.map((d, i) => [String(i + 1), T(d.hoTen), kv3Nhom(d).ngan || 'Chưa phân nhóm', String(2 * i + 1)]);
             them(kvMucLuc(c, xem ? ml.slice(0, 50) : ml, { n: 25, h: '0.56cm', cols: [4.9, 22.4, 15.9, 7, 4.8, 22.4, 15.9, 6.7], so: ['(1)', '(2)', '(3)', '(4)', '(1)', '(2)', '(3)', '(4)'],
                 hdr: [{ t: 'TT' }, { t: 'Họ và tên đối tượng' }, { t: 'Diện đối tượng' }, { t: 'Trang' }, { t: 'TT' }, { t: 'Họ và tên đối tượng' }, { t: 'Diện đối tượng' }, { t: 'Trang' }] }));
         }
