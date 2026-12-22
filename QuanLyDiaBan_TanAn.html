@@ -7798,17 +7798,17 @@ button.dt-chip{cursor:pointer}
         async function danhDauDaKiemTra(loaiKiemTra) {
             if (currentSelectedHoIndex === null) return;
             const ho = danhSachHoGiaDinh[currentSelectedHoIndex];
-            let ghiChuLoai = loaiKiemTra || 'Định kỳ';
-            if (loaiKiemTra === 'Đột xuất') {
-                const lyDo = prompt("Lý do kiểm tra đột xuất (VD: theo yêu cầu phòng chống tội phạm, tin báo của công dân...):", "");
-                if (lyDo === null) return; // Huỷ nếu không nhập
-                ghiChuLoai = 'Đột xuất' + (lyDo.trim() ? ' — ' + lyDo.trim() : '');
+            let ghiChuLoai = loaiKiemTra || 'Định kỳ', ketQuaKT = 'Không phát hiện vi phạm', ktVP = null, ktXL = '';
+            if (typeof moHopKiemTraCuTru === 'function') {   // (v2026.12.36) hộp ghi kết quả: hình thức, vi phạm (KV1 cột 14–16), hình thức xử lý, kết quả (cột 17)
+                const kt = await moHopKiemTraCuTru(loaiKiemTra, ho); if (!kt) return;
+                ghiChuLoai = kt.loai; ketQuaKT = kt.kq; ktVP = kt.vp; ktXL = kt.xuLy;
+            } else {
+                if (loaiKiemTra === 'Đột xuất') { const lyDo = prompt("Lý do kiểm tra đột xuất:", ""); if (lyDo === null) return; ghiChuLoai = 'Đột xuất' + (lyDo.trim() ? ' — ' + lyDo.trim() : ''); }
+                const k = prompt("Kết quả kiểm tra (KV1 cột 17):", "Không phát hiện vi phạm"); if (k !== null) ketQuaKT = k;
             }
-            let ketQuaKT = prompt("Kết quả kiểm tra (ghi vào Sổ kiểm tra cư trú KV1, cột 17). Bấm OK nếu không có vi phạm:", "Không phát hiện vi phạm");
-            if (ketQuaKT === null) ketQuaKT = 'Không phát hiện vi phạm';
             ho.ngayKiemTraGanNhat = new Date().toISOString();
             ho.loaiKiemTraGanNhat = ghiChuLoai;
-            ho.lichSuKiemTra = (Array.isArray(ho.lichSuKiemTra) ? ho.lichSuKiemTra : []).concat([{ ngay: ho.ngayKiemTraGanNhat, loai: ghiChuLoai, kq: String(ketQuaKT).trim().slice(0, 300), canBo: ((typeof cdCauHinh === 'function' && cdCauHinh().canBoTen) || (currentUser && currentUser.email) || '') }]).slice(-60);
+            ho.lichSuKiemTra = (Array.isArray(ho.lichSuKiemTra) ? ho.lichSuKiemTra : []).concat([{ ngay: ho.ngayKiemTraGanNhat, loai: ghiChuLoai, kq: String(ketQuaKT).trim().slice(0, 300), canBo: ((typeof cdCauHinh === 'function' && cdCauHinh().canBoTen) || (currentUser && currentUser.email) || ''), ...(ktVP ? { vp: ktVP, xuLy: ktXL } : {}) }]).slice(-60);
             document.getElementById('hienThiNgayKiemTra').innerText = new Date(ho.ngayKiemTraGanNhat).toLocaleDateString('vi-VN') + ' (' + ghiChuLoai + ')';
             try {
                 if (CHE_DO_FIREBASE) { await luuHoLenFirestore(ho); }
@@ -13188,12 +13188,20 @@ ${mau.vien && !choWord ? 'body { border: 3px solid #000; padding: 0.6cm; }' : ''
             {
                 const idCu = document.getElementById('dtId').value, cuBg = idCu ? danhSachDoiTuong.find(x => x.id === idCu) : null;
                 if (!cuBg || (cuBg.dienDoiTuong || '') !== duLieu.dienDoiTuong) duLieu.lichSuDien = ((cuBg && cuBg.lichSuDien) || []).concat([{ tu: cuBg ? (cuBg.dienDoiTuong || '') : '', den: duLieu.dienDoiTuong, nhom: duLieu.nhom, luc: new Date().toISOString(), boi: currentUser.email.toLowerCase() }]);
+                // (v2026.12.37) KV3 mục 19 “Các thay đổi khác”: ghi lại thay đổi tên gọi, giới tính, số định danh, nơi thường trú, nơi ở, tôn giáo, học vấn, nghề nghiệp
+                if (cuBg) {
+                    const TD = [['hoTen', 'Thay đổi họ tên'], ['gioiTinh', 'Thay đổi giới tính'], ['soDinhDanh', 'Cập nhật số định danh cá nhân'], ['noiThuongTru', 'Thay đổi nơi thường trú'], ['noiOHienTai', 'Thay đổi nơi ở hiện tại'], ['tonGiao', 'Thay đổi tôn giáo'], ['trinhDoHocVan', 'Thay đổi trình độ học vấn'], ['ngheNghiep', 'Thay đổi nghề nghiệp']];
+                    const sc = x => String(x == null ? '' : x).trim(), luc = new Date().toISOString(), boi = currentUser.email.toLowerCase();
+                    const moi = TD.filter(([k]) => sc(cuBg[k]) && sc(cuBg[k]) !== sc(duLieu[k])).map(([k, n]) => ({ k, nd: n + ': ' + (k === 'soDinhDanh' ? sc(duLieu[k]) || '(bỏ trống)' : sc(cuBg[k]) + ' → ' + (sc(duLieu[k]) || '(bỏ trống)')), luc, boi }));
+                    if (moi.length) duLieu.lichSuThayDoi = (Array.isArray(cuBg.lichSuThayDoi) ? cuBg.lichSuThayDoi : []).concat(moi).slice(-40);
+                }
                 if (!duLieu.hoId) { const ix = dtTimHoCuaDoiTuong(duLieu); if (ix >= 0) duLieu.hoId = danhSachHoGiaDinh[ix].id || ''; }
             }
             try {
                 const id = document.getElementById('dtId').value;
-                if (id) { await dbFirestore.collection('doi_tuong_quan_ly').doc(id).set(duLieu, { merge: true }); }
-                else { duLieu.nguoiTao = currentUser.email.toLowerCase(); await dbFirestore.collection('doi_tuong_quan_ly').add(duLieu); }
+                const ghi = async () => { if (id) { await dbFirestore.collection('doi_tuong_quan_ly').doc(id).set(duLieu, { merge: true }); }
+                    else { duLieu.nguoiTao = currentUser.email.toLowerCase(); await dbFirestore.collection('doi_tuong_quan_ly').add(duLieu); } };
+                try { await ghi(); } catch (e1) { if (duLieu.lichSuThayDoi && e1 && e1.code === 'permission-denied') { delete duLieu.lichSuThayDoi; await ghi(); } else throw e1; }   // quy tắc máy chủ chưa cho trường mới → vẫn lưu hồ sơ
                 ghiNhatKy('Lưu hồ sơ đối tượng quản lý (KV3)', hoTen);
                 document.getElementById('doiTuongFormModal').classList.add('hidden');
                 document.getElementById('doiTuongModal').classList.remove('hidden');
@@ -15503,7 +15511,7 @@ ${kySo ? '' : `<p style="font-size:10pt;color:#555;margin-top:12pt"><i>Dự th�
         //  - File sao lưu có mã kiểm tra SHA-256 (phát hiện file hỏng/sửa nhầm) và có thể đặt mật khẩu (AES-GCM) vì chứa CCCD.
         //  - Khôi phục: chỉ Admin; mặc định chỉ THÊM bản ghi chưa có, ghi đè phải gõ xác nhận.
         // ======================================================================================================
-        const PHIEN_BAN_APP = '2026.12.34';
+        const PHIEN_BAN_APP = '2026.12.37';
         const SB_NHOM = [
             { k: 'households', nhan: 'Hộ gia đình & nhân khẩu', lay: () => layDuLieuTrongPhamViDuocGiao() },
             { k: 'doi_tuong_quan_ly', nhan: 'Đối tượng quản lý (KV3)', lay: () => anDoiTuongTrongPham() },
@@ -16724,9 +16732,10 @@ table, td { font-family: "Times New Roman", serif; }
             // nhân khẩu có thay đổi chỉ ghi ở lần kiểm tra cuối trong kỳ (tránh lặp)
             const thayDoi = cuoi ? (ho.thanhVien || []).filter(tv => nohn || (T(tv.trangThaiBienDong) && tv.trangThaiBienDong !== 'Đang cư trú')) : [];
             const kq = k ? T(k.kq) : '', ghiChu = k && T(k.loai) ? T(k.loai) : '';
-            const R = tv => [T(tv.hoTen), kvNgay(tv.ngaySinh), T(tv.cccd), T(tv.quanHe), T(tv.gioiTinh), T(tv.quocTich) || 'Việt Nam', nohn ? 'x' : '', '', '', '', '',
+            const vp = (k && k.vp) || {}, X = (co, kk) => (co || vp[kk]) ? 'X' : '';
+            const R = tv => [T(tv.hoTen), kvNgay(tv.ngaySinh), T(tv.cccd), T(tv.quanHe), T(tv.gioiTinh), /vi[eệ]t\s*nam/i.test(T(tv.quocTich)) ? '' : T(tv.quocTich), X(nohn, 'dk'), X(false, 'tv'), X(false, 'lt'), '', '',
                 T(tv.trangThaiBienDong) && tv.trangThaiBienDong !== 'Đang cư trú' ? [tv.trangThaiBienDong, kvNgay(tv.ngayBienDong), T(tv.ghiChuBienDong)].filter(Boolean).join('; ') : ''];
-            if (!thayDoi.length) dong.push({ L, R: ['', '', '', '', '', '', '', '', '', kq, '', ghiChu] });
+            if (!thayDoi.length) dong.push({ L, R: ['', '', '', '', '', '', X(false, 'dk'), X(false, 'tv'), X(false, 'lt'), kq, '', ghiChu] });
             thayDoi.forEach((tv, i) => { const r = R(tv); if (i === 0) { r[9] = kq; r[11] = [ghiChu, r[11]].filter(Boolean).join('; '); } dong.push({ L: i === 0 ? L : ['', '', '', '', '', '', ''], R: r }); });
         });
         return dong;
@@ -17085,6 +17094,17 @@ table, td { font-family: "Times New Roman", serif; }
         return r;
     }
     // Tìm hộ và nhân khẩu ứng với hồ sơ đối tượng (theo hoId/CCCD/họ tên + năm sinh)
+    // (v2026.12.37) KV3 mục 19 “Các thay đổi khác” — các thay đổi đã có trong dữ liệu (TT 89/2025: chuyển đi, chuyển đến, chết,
+    // chấp hành án, đưa vào/ra diện, thay đổi tên gọi, giới tính, số định danh, nơi thường trú, tạm trú, nơi ở thực tế, tôn giáo, học vấn, nghề nghiệp…)
+    function kv3ThayDoi(d) {
+        const ds = [], nd = x => { const t = kvDate(x); return t ? kvNgay(x) : ''; };
+        (Array.isArray(d.lichSuDien) ? d.lichSuDien : []).forEach(x => { if (T(x.tu) && T(x.den) && T(x.tu) !== T(x.den)) ds.push([x.luc, 'Chuyển diện quản lý: ' + T(x.tu) + ' → ' + T(x.den)]); });
+        (Array.isArray(d.lichSuThayDoi) ? d.lichSuThayDoi : []).forEach(x => { if (T(x.nd)) ds.push([x.luc, T(x.nd)]); });
+        try { const x = kvHoCuaDT(d); if (x && x.tv && T(x.tv.trangThaiBienDong) && x.tv.trangThaiBienDong !== 'Đang cư trú') ds.push([x.tv.ngayBienDong, T(x.tv.trangThaiBienDong) + (T(x.tv.ghiChuBienDong) ? ' (' + T(x.tv.ghiChuBienDong) + ')' : '')]); } catch (e) { }
+        if (d.cd && d.cd.ketThuc) ds.push([d.cd.ngayKetThuc, 'Kết thúc quản lý theo diện ' + T(d.dienDoiTuong)]);
+        ds.sort((a, b) => String(a[0] || '').localeCompare(String(b[0] || '')));
+        return ds.map(([l, t]) => (nd(l) ? nd(l) + ': ' : '') + t);
+    }
     function kvHoCuaDT(d) {
         if (!d) return null; let ho = null;
         try { const i = typeof dtTimHoCuaDoiTuong === 'function' ? dtTimHoCuaDoiTuong(d) : -1; if (typeof i === 'number' && i >= 0 && typeof danhSachHoGiaDinh !== 'undefined') ho = danhSachHoGiaDinh[i]; else if (i && typeof i === 'object') ho = i; } catch (e) { }
@@ -17112,6 +17132,7 @@ table, td { font-family: "Times New Roman", serif; }
     function kv3Nhom(d) {
         let k = ''; try { if (typeof dtNhomCuaBanGhi === 'function') k = dtNhomCuaBanGhi(d) || ''; } catch (e) { }
         if (!k) k = T(d && d.nhom);
+        if (/^tạm\s*(giữ|giam)/i.test(T(d && d.dienDoiTuong))) return { k: 'khac', nhan: 'Đối tượng khác', ngan: 'Khác' };   // (v2026.12.35) tạm giữ, tạm giam: đối tượng khác
         return k === 'phap_luat' ? { k, nhan: 'Quản lý theo quy định pháp luật', ngan: 'Pháp luật' } : k === 'nghiep_vu' ? { k, nhan: 'Quản lý theo yêu cầu nghiệp vụ', ngan: 'Nghiệp vụ' } : { k: '', nhan: '', ngan: '' };
     }
     // Tên diện ngắn cho mục lục (dòng sổ cao cố định, chỉ in được 1 dòng): bỏ phần trong ngoặc, phần sau “/”, cắt theo từ ≤ 26 ký tự
@@ -17126,7 +17147,7 @@ table, td { font-family: "Times New Roman", serif; }
         if (c.v.locDien) ds = ds.filter(d => d.dienDoiTuong === c.v.locDien);
         if (c.v.chiDangQL) ds = ds.filter(d => !(d.cd && d.cd.ketThuc));
         if (c.v.chiId) ds = ds.filter(d => d.id === c.v.chiId);
-        const thuTu = d => ({ phap_luat: 0, nghiep_vu: 1 }[kv3Nhom(d).k] ?? 2);
+        const thuTu = d => ({ phap_luat: 0, nghiep_vu: 1, khac: 2 }[kv3Nhom(d).k] ?? 3);
         ds.sort((a, b) => (c.v.xepNhom !== false ? thuTu(a) - thuTu(b) : 0) || String(a.hoTen || '').localeCompare(String(b.hoTen || ''), 'vi'));
         if (c.v.boSungHo !== false) ds = ds.map(d => kvDTDayDu(d));
         return ds;
@@ -17188,7 +17209,8 @@ table, td { font-family: "Times New Roman", serif; }
         let t2 = kvP('17. Biểu hiện hoạt động:', lo) + a17.h;
         const tran = a17.dung > KV3_DONG;
         let r2 = tran ? '' : '<p class="ngat-cot">&nbsp;</p>' + kvCham(W, lo) + kvCham(W, lo) + kvCham(W, lo);
-        const a18 = nd(d.dacDiemMoiQuanHe, 7), a19 = nd(d.thayDoiKhac, KV3_DONG - 3 - 2 - Math.max(7, a18.dung));
+        const tay = T(d.thayDoiKhac), tu = c.v.tuThayDoi === false ? [] : kv3ThayDoi(d).filter(x => !tay.includes(x.replace(/^[\d/]+:\s*/, '')));
+        const a18 = nd(d.dacDiemMoiQuanHe, 7), a19 = nd([tay].concat(tu).filter(Boolean).join('\n'), KV3_DONG - 3 - 2 - Math.max(7, a18.dung));
         r2 += kvP('18. Đặc điểm, mối quan hệ cần chú ý:', lo) + a18.h + kvP('19. Các thay đổi khác:', lo) + a19.h;
         h += `<div class="cot2">${t2}${r2}</div>`;
         return h;
@@ -17455,6 +17477,12 @@ table, td { font-family: "Times New Roman", serif; }
         h += kvP('8. Đề xuất:', { m: '4pt 0 2pt 0' }) + kvDoanVB(v.deXuat, 3);
         // 9. Tài liệu kèm theo (trái) + người báo cáo (phải)
         const tl = String(v.taiLieu || '').split(/\n+/).map(T).filter(Boolean);
+        // (v2026.12.37) TT 89/2025: đối tượng cần xác minh, điều tra tiếp hoặc tạm giữ, tạm giam → kèm KV7
+        { const tgg = dt && /^tạm\s*(giữ|giam)/i.test(T(dt.dienDoiTuong)), ten7 = (dt && T(dt.hoTen)) || (nk && T(nk.hoTen)) || T((String(v.dsDoiTuong || '').split(/\n/)[0] || '').split(';')[0]);
+          if ((v.kemKV7 || tgg) && ten7) {
+              if (!tl.some(x => /KV7|báo cáo về người/i.test(x))) tl.push('Báo cáo về người (KV7) đối với ' + ten7);
+              c._nhac = '<br>📎 ' + E(ten7) + (tgg ? ' đang thuộc diện tạm giữ/tạm giam' : ' cần xác minh, điều tra tiếp') + ' — báo cáo phải kèm KV7. <button type="button" onclick="kvLamKV7Kem()" class="underline text-sky-300">Làm KV7 kèm theo</button>';
+          } }
         const P = ['<i>' + kvNgayDong(c, v.ngay) + '</i>', '<b>NGƯỜI BÁO CÁO</b>', '<i>(Ký, ghi rõ họ và tên hoặc chữ ký số)</i>', '', '', '', '', T(c.ch.canBoTen) ? '<b>' + E(c.ch.canBoTen) + '</b>' : ''];
         const Ltl = ['9. Tài liệu kèm theo <i>(nếu có)</i>' + (tl[0] ? ': ' + E(tl[0]) : '')].concat(tl.slice(1).map(E));
         for (let i = 0; i < P.length; i++) {
@@ -17631,16 +17659,21 @@ table, td { font-family: "Times New Roman", serif; }
         const cong = (R, o, k, n) => { R[o] = R[o] || {}; R[o][k] = (R[o][k] || 0) + (n == null ? 1 : n); };
         ks.forEach(o => (m[o] || []).forEach(ho => {
             const dien = ho.dienNghiepVu || 'Thường trú', tv = (ho.thanhVien || []).filter(kvConCuTru), nn = tv.some(t => T(t.quocTich) && !/vi[eệ]t nam/i.test(t.quocTich));
-            if (tv.length) { cong(R3, o, 2); if (dien === 'Thường trú') { cong(R3, o, 3); if (tv.every(t => ctKhongCuTruTT(t, ho, c.ch) !== null)) cong(R3, o, 4); } if (dien === 'Tạm trú') cong(R3, o, 5); if (dien === 'NOHN') cong(R3, o, 6); if (nn) cong(R3, o, 7); }
+            const toanNN = tv.length && tv.every(t => T(t.quocTich) && !/vi[eệ]t nam/i.test(t.quocTich));   // hộ toàn người nước ngoài → chỉ cột 7
+            if (toanNN) { cong(R3, o, 2); cong(R3, o, 7); }
+            else if (tv.length) { cong(R3, o, 2); if (dien === 'Thường trú') { cong(R3, o, 3); if (tv.every(t => ctKhongCuTruTT(t, ho, c.ch) !== null)) cong(R3, o, 4); } if (dien === 'Tạm trú') cong(R3, o, 5); if (dien === 'NOHN') cong(R3, o, 6); }
             tv.forEach(t => {
                 const nu = kvNu(t), tuoi = kvTuoi(t.ngaySinh, moc), du14 = tuoi != null && tuoi >= 14, ngoai = T(t.quocTich) && !/vi[eệ]t nam/i.test(t.quocTich);
                 cong(R3, o, 8); if (nu) cong(R3, o, 9); if (du14) cong(R3, o, 10);
+                if (ngoai) { cong(R3, o, 21); if (dien === 'Lưu trú') cong(R3, o, 22); return; }   // người nước ngoài: chỉ cột 21 (TT 89/2025: cột 8 = 11+15+18+21)
                 if (dien === 'Thường trú') { cong(R3, o, 11); if (ctKhongCuTruTT(t, ho, c.ch) !== null) cong(R3, o, 12); if (nu) cong(R3, o, 13); if (du14) cong(R3, o, 14); }
                 if (dien === 'Tạm trú') { cong(R3, o, 15); if (nu) cong(R3, o, 16); if (du14) cong(R3, o, 17); }
                 if (dien === 'NOHN') { cong(R3, o, 18); if (nu) cong(R3, o, 19); if (du14) cong(R3, o, 20); }
-                if (ngoai) cong(R3, o, 21); if (dien === 'Lưu trú') cong(R3, o, 22);
+                if (dien === 'Lưu trú') cong(R3, o, 22);
             });
-            kvLanKiemTra(ho, tu, den).forEach(() => { cong(R3, o, 24); cong(R3, o, 25, tv.length); });
+            kvLanKiemTra(ho, tu, den).forEach(k => { cong(R3, o, 24); cong(R3, o, 25, tv.length);
+                const n = k.vp ? Object.values(k.vp).reduce((a, x) => a + (parseInt(x, 10) || 0), 0) : 0;
+                if (n) { cong(R3, o, 26, n); if (!/^Đang xem xét/.test(T(k.xuLy))) cong(R3, o, 27, n); } });
         }));
         // (v2026.12.29) cột (23) Tạm vắng: số khai báo tạm vắng còn hiệu lực trong kỳ (Sổ tạm vắng) — chỉ có số tổng
         (c._tv || []).filter(k => { const a = kvDate(k.tuNgay), b = kvDate(k.denNgay); return a && (!den || a <= den) && (!b || !tu || b >= tu); }).forEach(() => cong(R3, 'Tổng số', 23));
@@ -19095,7 +19128,7 @@ table, td { font-family: "Times New Roman", serif; }
     // ô "Tổng số" tự tính lại theo phần chênh lệch của các ô thành phần (giữ phần không phân loại được);
     // KV8 III.3 (và lượt kiểm tra) với CT13 là cùng một số: sửa bên nào, bên kia đổi theo. Đổi tháng rồi quay lại vẫn còn.
     const BSK_LIEN = { 4: 'A:6', 2: 'I:ho', 8: 'I:nk', 9: 'I:nu', 10: 'I:du14', 3: 'A:2', 11: 'A:3', 12: 'A:7', 13: 'A:4', 14: 'A:5', 5: 'B:22', 15: 'B:23', 16: 'B:24', 17: 'B:25', 6: 'C:38', 18: 'C:39', 19: 'C:40', 20: 'C:41', 22: 'C:42', 24: 'V:1' };
-    const BSK_K8CON = { 1: { 2: [3, 4], 7: [8, 9], 12: [13, 14] }, 3: { 2: [3, 5, 6], 8: [11, 15, 18, 22], 9: [13, 16, 19], 10: [14, 17, 20] }, 7: { 2: [3, 4, 5, 6, 7], 8: [9, 10, 11, 12, 13] } };
+    const BSK_K8CON = { 1: { 2: [3, 4], 7: [8, 9], 12: [13, 14] }, 3: { 2: [3, 5, 6, 7], 8: [11, 15, 18, 21], 9: [13, 16, 19], 10: [14, 17, 20] }, 7: { 2: [3, 4, 5, 6, 7], 8: [9, 10, 11, 12, 13] } };
     const BSK_CON = (() => {
         const m = {}, d = (b, a, z) => Array.from({ length: z - a + 1 }, (_, i) => b + ':' + (a + i)), g = (p, ks) => { m[p] = ks; };
         g('A:6', ['A:10', 'A:14', 'A:18']); g('A:7', ['A:11', 'A:15', 'A:19']); g('A:8', ['A:12', 'A:16', 'A:20']); g('A:9', ['A:13', 'A:17', 'A:21']);
@@ -20217,7 +20250,7 @@ table, td { font-family: "Times New Roman", serif; }
             truong: CA.concat([F.txt('diaBan', 'Địa bàn', ch => kvDiaBanMacDinh(ch), true), F.sel('tachTheo', 'Chia phiếu theo', [['tuyen', 'Tuyến'], ['o', 'Ô']], () => 'tuyen'), F.txt('chonTuyen', 'Tuyến cần đi (để trống = tất cả). VD: B6-B10', () => ''), ...kvLocTruong(), F.chk('chanLe', 'Xếp số chẵn trước, lẻ sau', () => false)]),
             ghi: 'Mỗi tuyến một trang: hộ theo thứ tự số nhà, lưu ý tạm trú hết hạn và đối tượng, ô đánh dấu đã kiểm tra và cột ghi biến động — in mang theo khi đi địa bàn.' },
         { id: 'KV3', ten: 'Danh sách đối tượng', ngang: true, html: kv3Html, xlsx: kv3Xlsx, co: 12,
-            truong: CA.concat(SO('KV3'), [F.sel('locNhom', 'Nhóm quản lý', [['', '(Cả hai nhóm)'], ['phap_luat', 'Quản lý theo quy định pháp luật'], ['nghiep_vu', 'Quản lý theo yêu cầu nghiệp vụ']], () => ''), F.sel('locDien', 'Diện đối tượng', DIEN_KV3, () => '(Tất cả diện)'), F.chk('xepNhom', 'Xếp theo nhóm: pháp luật trước, nghiệp vụ sau (trong nhóm theo tên)', () => true), F.chk('chiDangQL', 'Bỏ hồ sơ đã kết thúc quản lý', () => true), F.chk('boSungHo', 'Ô còn trống (cha, mẹ, vợ/chồng, ngày sinh, CCCD, nơi ở…) tự lấy từ dữ liệu hộ, nhân khẩu đang quản lý', () => true), F.chk('boBanSua', 'Bỏ qua bản đã sửa đã lưu — dựng lại toàn bộ từ hồ sơ đối tượng', () => false), CT], PHAN('KV3', true)),
+            truong: CA.concat(SO('KV3'), [F.sel('locNhom', 'Nhóm quản lý', [['', '(Cả hai nhóm)'], ['phap_luat', 'Quản lý theo quy định pháp luật'], ['nghiep_vu', 'Quản lý theo yêu cầu nghiệp vụ'], ['khac', 'Đối tượng khác (tạm giữ, tạm giam)']], () => ''), F.sel('locDien', 'Diện đối tượng', DIEN_KV3, () => '(Tất cả diện)'), F.chk('xepNhom', 'Xếp theo nhóm: pháp luật, nghiệp vụ, rồi đối tượng khác (trong nhóm theo tên)', () => true), F.chk('chiDangQL', 'Bỏ hồ sơ đã kết thúc quản lý', () => true), F.chk('boSungHo', 'Ô còn trống (cha, mẹ, vợ/chồng, ngày sinh, CCCD, nơi ở…) tự lấy từ dữ liệu hộ, nhân khẩu đang quản lý', () => true), F.chk('tuThayDoi', 'Mục 19 “Các thay đổi khác” tự ghi các thay đổi đã có trong dữ liệu (chuyển diện, đổi nơi ở, số định danh, chuyển đi, chết…)', () => true), F.chk('boBanSua', 'Bỏ qua bản đã sửa đã lưu — dựng lại toàn bộ từ hồ sơ đối tượng', () => false), CT], PHAN('KV3', true)),
             tai: async () => { await kv3Nap(); return null; },
             ghi: 'Mỗi đối tượng 2 trang, chia 2 cột như sổ giấy (mục 1–16 trang đầu, mục 17–19 trang sau). Bản in có ảnh; bản Word để khung “Ảnh” để dán ảnh.' },
         { id: 'KV4', ten: 'Sổ kế hoạch công tác tuần', ngang: false, html: kv4Html, xlsx: kv4Xlsx, co: 12, tai: kvTaiTheoKy,
@@ -20235,7 +20268,8 @@ table, td { font-family: "Times New Roman", serif; }
             truong: CA.concat([F.txt('so', 'Số', () => ''), F.txt('doMat', 'Độ mật', () => ''), F.txt('kinhGui', 'Kính gửi', ch => 'Trưởng Công an ' + T(ch.tenPhuong), true),
                 F.sel('suVuId', 'Lấy từ sự vụ trong Nhật ký địa bàn (tự điền mục 1, Địa chỉ, 3, 6)', SV_OPTS, () => ''),
                 F.txt('veViec', '1. Về việc', () => '', true), F.txt('canBoXM', '2. Cán bộ xác minh', ch => [T(ch.capBac), T(ch.canBoTen)].filter(Boolean).join(' ')), F.txt('diaChi', 'Địa chỉ', () => ''), F.txt('linhVuc', '3. Lĩnh vực', () => ''), F.txt('donVi', 'Đơn vị', ch => T(ch.donViCB)),
-                F.sel('doiTuongId', '4. Đối tượng gây ra — chọn từ hồ sơ KV3', DT_OPTS, () => ''), F.dl('nhanKhau', '4. hoặc chọn nhân khẩu trong địa bàn (gõ tên để tìm)', kvDsNKOpts, 'Gõ họ tên…'), F.area('dsDoiTuong', '4. Người khác (mỗi dòng: Họ tên; năm sinh; Nam/Nữ; số ĐDCN; nơi ở; nghề nghiệp; ghi chú)', () => ''), F.area('dsNguoi', '5a. Thiệt hại về người (cùng cách ghi)', () => ''), F.area('dsTaiSan', '5b. Thiệt hại tài sản (mỗi dòng: Tên tài sản; số lượng, giá trị; chủ sở hữu; đơn vị/người bảo quản; ghi chú)', () => ''),
+                F.sel('doiTuongId', '4. Đối tượng gây ra — chọn từ hồ sơ KV3', DT_OPTS, () => ''), F.dl('nhanKhau', '4. hoặc chọn nhân khẩu trong địa bàn (gõ tên để tìm)', kvDsNKOpts, 'Gõ họ tên…'), F.area('dsDoiTuong', '4. Người khác (mỗi dòng: Họ tên; năm sinh; Nam/Nữ; số ĐDCN; nơi ở; nghề nghiệp; ghi chú)', () => ''),
+                F.chk('kemKV7', '4. Đối tượng cần xác minh, điều tra tiếp hoặc áp dụng tạm giữ, tạm giam → báo cáo phải kèm KV7', () => false), F.nut('📎 Làm báo cáo về người (KV7) kèm theo', 'kvLamKV7Kem()', 'Mở KV7 điền sẵn người ở mục 4 và nội dung vụ việc'), F.area('dsNguoi', '5a. Thiệt hại về người (cùng cách ghi)', () => ''), F.area('dsTaiSan', '5b. Thiệt hại tài sản (mỗi dòng: Tên tài sản; số lượng, giá trị; chủ sở hữu; đơn vị/người bảo quản; ghi chú)', () => ''),
                 F.area('tomTat', '6. Tóm tắt tình hình', () => ''), F.area('bienPhap', '7. Các biện pháp đã thực hiện', () => ''), F.area('deXuat', '8. Đề xuất', () => ''), F.area('taiLieu', '9. Tài liệu kèm theo (mỗi dòng một tài liệu)', () => ''), F.date('ngay', 'Ngày báo cáo', kvHomNay), CT]) },
         { id: 'KV7', ten: 'Báo cáo về người', ngang: false, html: kv7Html, co: 13,
             truong: CA.concat([F.txt('so', 'Số', () => ''), F.txt('doMat', 'Độ mật', () => ''), F.txt('kinhGui', 'Kính gửi', ch => 'Trưởng Công an ' + T(ch.tenPhuong), true), F.sel('doiTuongId', 'Người được báo cáo — chọn từ hồ sơ KV3', DT_OPTS, () => ''), F.dl('nhanKhau', 'hoặc chọn nhân khẩu trong địa bàn (gõ tên để tìm)', kvDsNKOpts, 'Gõ họ tên…'), F.txt('noiSinh', 'Nơi sinh', () => '', true), F.txt('diaBan', 'Địa bàn phụ trách (nếu chưa khai ở Thông tin cán bộ)', ch => kvDiaBanMacDinh(ch), true),
@@ -20350,6 +20384,15 @@ table, td { font-family: "Times New Roman", serif; }
         const o = kvSuVuSangV(n);
         ['veViec', 'diaChi', 'linhVuc', 'tomTat', 'bienPhap'].forEach(k => { const e = document.getElementById('kvf_' + k); if (e && o[k] != null) e.value = o[k]; });
     }
+    // (v2026.12.37) Từ KV6 mở KV7 kèm theo: điền sẵn người ở mục 4, số, kính gửi và nội dung vụ việc
+    window.kvLamKV7Kem = function () {
+        if (!kvMau || kvMau.id !== 'KV6') return; const v = kvDocV(kvMau);
+        const nd = ['Báo cáo kèm theo Báo cáo kết quả nắm tình hình' + (T(v.veViec) ? ' về việc ' + T(v.veViec) : '') + (T(v.ngay) ? ' ngày ' + kvNgay(v.ngay) : '') + '.', T(v.tomTat)].filter(Boolean).join('\n');
+        const dat = { kinhGui: v.kinhGui, doMat: v.doMat, noiDung: nd, yKien: T(v.deXuat) };
+        if (v.doiTuongId) dat.doiTuongId = v.doiTuongId; else if (v.nhanKhau) dat.nhanKhau = v.nhanKhau;
+        if (!dat.doiTuongId && !dat.nhanKhau && T(v.dsDoiTuong)) alert('Người ở mục 4 được gõ tay — chọn lại người đó ở ô “Người được báo cáo” của KV7.');
+        kvChon('KV7', dat);
+    };
     window.kvChon = function (id, dat, boQua) {
         if (!boQua && !kvBoQuaSua()) return;
         kvDatSua(false);
@@ -20380,7 +20423,7 @@ table, td { font-family: "Times New Roman", serif; }
         clearTimeout(kvVe);
         kvVe = setTimeout(async () => {
             if (!kvMau) return; const f = document.getElementById('kvXem'), st = document.getElementById('kvTrangThai');
-            try { const r = await kvDung(false, true, false); f.onload = () => { try { bskGanSua(f, false); } catch (e) { } f.onload = null; }; f.srcdoc = r.html; const bsx = kvSuaLay(kvMau.id, kvDocV(kvMau)); if (bsx) { st.innerHTML = '📝 Kỳ này có <b>bản đã sửa trực tiếp</b> (lúc ' + new Date(bsx.luc).toLocaleTimeString('vi-VN') + ') — Tải Word / Bộ báo cáo sẽ dùng bản đó. <button type="button" onclick="kvMoBanSua()" class="underline text-sky-300">Mở để xem, sửa tiếp</button> · <button type="button" onclick="kvTatSua()" class="underline text-rose-300">Bỏ bản đã sửa</button>'; return; } st.textContent = 'Xem trước' + (r.c._tong ? ' — dữ liệu: ' + r.c._tong : '') + (['KV1', 'KV2', 'KV3', 'KV10'].includes(kvMau.id) ? ' (vài trang đầu; file tải về có đủ)' : '') + (r.c._loi ? ' ⚠️ ' + r.c._loi : '') + (kvSoCS.loi ? ' ⚠️ ' + kvSoCS.loi : ''); const bx = bskTrangThai(); if (bx) st.innerHTML = E(st.textContent) + bx; }
+            try { const r = await kvDung(false, true, false); f.onload = () => { try { bskGanSua(f, false); } catch (e) { } f.onload = null; }; f.srcdoc = r.html; const bsx = kvSuaLay(kvMau.id, kvDocV(kvMau)); if (bsx) { st.innerHTML = '📝 Kỳ này có <b>bản đã sửa trực tiếp</b> (lúc ' + new Date(bsx.luc).toLocaleTimeString('vi-VN') + ') — Tải Word / Bộ báo cáo sẽ dùng bản đó. <button type="button" onclick="kvMoBanSua()" class="underline text-sky-300">Mở để xem, sửa tiếp</button> · <button type="button" onclick="kvTatSua()" class="underline text-rose-300">Bỏ bản đã sửa</button>'; return; } st.textContent = 'Xem trước' + (r.c._tong ? ' — dữ liệu: ' + r.c._tong : '') + (['KV1', 'KV2', 'KV3', 'KV10'].includes(kvMau.id) ? ' (vài trang đầu; file tải về có đủ)' : '') + (r.c._loi ? ' ⚠️ ' + r.c._loi : '') + (kvSoCS.loi ? ' ⚠️ ' + kvSoCS.loi : ''); const bx = bskTrangThai(); if (bx) st.innerHTML = E(st.textContent) + bx; if (r.c._nhac) st.innerHTML += r.c._nhac; }
             catch (e) { f.srcdoc = '<p style="font:14px sans-serif;color:#b00">Lỗi dựng xem trước: ' + E(e.message) + '</p>'; }
         }, 250);
     };
@@ -21519,6 +21562,84 @@ table, td { font-family: "Times New Roman", serif; }
         try { ghiNhatKy('Xuất bảng kiểm tra dữ liệu (Excel)', KQ.L.length + ' mục' + (che ? ' (che số)' : '')); } catch (e) { }
     };
     window.__ktdl = { quet: () => { quet(); return KQ; } };
+})();
+</script>
+<script id="kiemTraCuTru">
+// ===== Hộp ghi kết quả kiểm tra cư trú (v2026.12.36) — theo cách ghi KV1 (TT 24/2022, sửa đổi TT 89/2025) =====
+// Cột 14, 15, 16 KV1: tích “X” theo hành vi vi phạm; cột 17: số người vi phạm, nội dung vi phạm, hình thức xử lý.
+// Số liệu này cũng vào KV8 mục III.3 cột (26) Số vi phạm, (27) Đã xử lý.
+(function () {
+    const VP = [
+        ['dk', 'Thực tế sinh sống nhưng không đủ điều kiện đăng ký thường trú, tạm trú; chưa khai báo thông tin về cư trú', 'chưa đăng ký/khai báo cư trú'],
+        ['tv', 'Chưa khai báo tạm vắng', 'chưa khai báo tạm vắng'],
+        ['lt', 'Chưa thông báo lưu trú', 'chưa thông báo lưu trú']
+    ];
+    const XL = ['Nhắc nhở, hướng dẫn đăng ký/khai báo', 'Lập biên bản vi phạm hành chính', 'Xử phạt vi phạm hành chính', 'Đang xem xét xử lý', 'Hình thức khác'];
+    window.KT_VP = VP;
+    const E = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    function hop() {
+        let d = document.getElementById('ktCuTruModal'); if (d) return d;
+        d = document.createElement('div'); d.id = 'ktCuTruModal'; d.className = 'fixed inset-0 bg-black/85 hidden flex items-center justify-center p-2 z-[70]';
+        d.innerHTML = `<div class="glass-card w-full max-w-lg rounded-xl shadow-2xl p-4 text-sm max-h-[92vh] overflow-y-auto">
+<h3 class="font-bold text-amber-400 border-b border-gray-700 pb-2 mb-2">🏠 Ghi kết quả kiểm tra cư trú <span id="ktTenHo" class="text-gray-300 font-normal"></span></h3>
+<label class="block text-gray-400 text-xs">Hình thức kiểm tra</label>
+<select id="ktLoai" class="w-full bg-gray-900 border border-gray-700 rounded px-2 py-1.5 mb-1"><option>Định kỳ</option><option>Đột xuất</option><option>Theo yêu cầu phòng, chống tội phạm, bảo đảm ANTT</option></select>
+<input id="ktLyDo" class="w-full bg-gray-900 border border-gray-700 rounded px-2 py-1.5 mb-2 hidden" placeholder="Lý do kiểm tra đột xuất (VD: tin báo của công dân…)">
+<div class="text-gray-400 text-xs mb-1">Vi phạm phát hiện (KV1 cột 14–16) — ghi số người vi phạm</div>
+${VP.map(([k, t]) => `<label class="flex items-center gap-2 mb-1"><input type="checkbox" id="ktVP_${k}"><span class="flex-1 text-xs">${t}</span><input type="number" min="1" id="ktSo_${k}" class="w-14 bg-gray-900 border border-gray-700 rounded px-1 py-0.5 text-center" placeholder="số"></label>`).join('')}
+<div id="ktKhungXL" class="hidden">
+<label class="block text-gray-400 text-xs mt-1">Hình thức xử lý</label>
+<select id="ktXL" class="w-full bg-gray-900 border border-gray-700 rounded px-2 py-1.5 mb-1">${XL.map(x => `<option>${x}</option>`).join('')}</select>
+<input id="ktXLGhi" class="w-full bg-gray-900 border border-gray-700 rounded px-2 py-1.5 mb-1" placeholder="Ghi rõ (số biên bản, quyết định xử phạt, số tiền…) — nếu có">
+</div>
+<label class="block text-gray-400 text-xs mt-1">Kết quả kiểm tra (KV1 cột 17) — tự soạn, có thể sửa</label>
+<textarea id="ktKQ" rows="3" class="w-full bg-gray-900 border border-gray-700 rounded px-2 py-1.5"></textarea>
+<div class="flex justify-end gap-2 mt-3"><button id="ktHuy" class="bg-gray-700 hover:bg-gray-600 px-3 py-1.5 rounded">Hủy</button><button id="ktLuu" class="btn-chinh px-4 py-1.5 rounded font-bold">💾 Lưu kết quả</button></div></div>`;
+        document.body.appendChild(d);
+        const g = id => document.getElementById(id);
+        let daSuaKQ = false;
+        const soan = () => {
+            if (daSuaKQ) return;
+            const ds = VP.filter(([k]) => g('ktVP_' + k).checked);
+            g('ktKhungXL').classList.toggle('hidden', !ds.length);
+            if (!ds.length) { g('ktKQ').value = 'Không phát hiện vi phạm'; return; }
+            const tong = ds.reduce((a, [k]) => a + (parseInt(g('ktSo_' + k).value, 10) || 1), 0);
+            const nd = ds.map(([k, , n]) => (parseInt(g('ktSo_' + k).value, 10) || 1) + ' người ' + n).join('; ');
+            const xl = g('ktXL').value + (g('ktXLGhi').value.trim() ? ' (' + g('ktXLGhi').value.trim() + ')' : '');
+            g('ktKQ').value = 'Vi phạm: ' + tong + ' người — ' + nd + '. Hình thức xử lý: ' + xl + '.';
+        };
+        d.addEventListener('input', e => { if (e.target.id === 'ktKQ') daSuaKQ = true; else soan(); });
+        d.addEventListener('change', e => {
+            if (e.target.id === 'ktLoai') g('ktLyDo').classList.toggle('hidden', g('ktLoai').value !== 'Đột xuất');
+            if (/^ktVP_/.test(e.target.id) && e.target.checked && !g('ktSo_' + e.target.id.slice(5)).value) g('ktSo_' + e.target.id.slice(5)).value = 1;
+            if (/^ktSo_/.test(e.target.id)) g('ktVP_' + e.target.id.slice(5)).checked = (parseInt(e.target.value, 10) || 0) > 0;
+            if (e.target.id !== 'ktKQ') soan();
+        });
+        d._datLai = () => { daSuaKQ = false; };
+        return d;
+    }
+    // trả về { loai, kq, vp:{dk,tv,lt}, xuLy } hoặc null nếu hủy
+    window.moHopKiemTraCuTru = function (loaiMacDinh, ho) {
+        const d = hop(), g = id => document.getElementById(id);
+        d._datLai();
+        g('ktTenHo').textContent = ho ? '— ' + (ho.chuHo || ho.hsct || '') : '';
+        g('ktLoai').value = loaiMacDinh === 'Đột xuất' ? 'Đột xuất' : 'Định kỳ'; g('ktLyDo').value = ''; g('ktLyDo').classList.toggle('hidden', g('ktLoai').value !== 'Đột xuất');
+        VP.forEach(([k]) => { g('ktVP_' + k).checked = false; g('ktSo_' + k).value = ''; });
+        g('ktXL').selectedIndex = 0; g('ktXLGhi').value = ''; g('ktKhungXL').classList.add('hidden'); g('ktKQ').value = 'Không phát hiện vi phạm';
+        d.classList.remove('hidden');
+        return new Promise(res => {
+            const xong = kq => { d.classList.add('hidden'); g('ktLuu').onclick = g('ktHuy').onclick = null; res(kq); };
+            g('ktHuy').onclick = () => xong(null);
+            g('ktLuu').onclick = () => {
+                let loai = g('ktLoai').value;
+                if (loai === 'Đột xuất' && g('ktLyDo').value.trim()) loai += ' — ' + g('ktLyDo').value.trim();
+                const vp = {}; VP.forEach(([k]) => { if (g('ktVP_' + k).checked) vp[k] = parseInt(g('ktSo_' + k).value, 10) || 1; });
+                const co = Object.keys(vp).length;
+                xong({ loai, kq: g('ktKQ').value.trim().slice(0, 300) || 'Không phát hiện vi phạm', vp: co ? vp : null, xuLy: co ? g('ktXL').value + (g('ktXLGhi').value.trim() ? ' (' + g('ktXLGhi').value.trim().slice(0, 120) + ')' : '') : '' });
+            };
+            setTimeout(() => { try { g('ktLoai').focus(); } catch (e) { } }, 50);
+        });
+    };
 })();
 </script>
 </body>
