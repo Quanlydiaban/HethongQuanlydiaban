@@ -7798,18 +7798,19 @@ button.dt-chip{cursor:pointer}
         async function danhDauDaKiemTra(loaiKiemTra) {
             if (currentSelectedHoIndex === null) return;
             const ho = danhSachHoGiaDinh[currentSelectedHoIndex];
-            let ghiChuLoai = loaiKiemTra || 'Định kỳ', ketQuaKT = 'Không phát hiện vi phạm', ktVP = null, ktXL = '';
+            let ghiChuLoai = loaiKiemTra || 'Định kỳ', ketQuaKT = 'Không phát hiện vi phạm', ktVP = null, ktXL = '', ktThem = null, ktNgay = '';
             if (typeof moHopKiemTraCuTru === 'function') {   // (v2026.12.36) hộp ghi kết quả: hình thức, vi phạm (KV1 cột 14–16), hình thức xử lý, kết quả (cột 17)
                 const kt = await moHopKiemTraCuTru(loaiKiemTra, ho); if (!kt) return;
-                ghiChuLoai = kt.loai; ketQuaKT = kt.kq; ktVP = kt.vp; ktXL = kt.xuLy;
+                ghiChuLoai = kt.loai; ketQuaKT = kt.kq; ktVP = kt.vp; ktXL = kt.xuLy; ktThem = kt.them || null; ktNgay = kt.ngay || '';
             } else {
                 if (loaiKiemTra === 'Đột xuất') { const lyDo = prompt("Lý do kiểm tra đột xuất:", ""); if (lyDo === null) return; ghiChuLoai = 'Đột xuất' + (lyDo.trim() ? ' — ' + lyDo.trim() : ''); }
                 const k = prompt("Kết quả kiểm tra (KV1 cột 17):", "Không phát hiện vi phạm"); if (k !== null) ketQuaKT = k;
             }
-            ho.ngayKiemTraGanNhat = new Date().toISOString();
-            ho.loaiKiemTraGanNhat = ghiChuLoai;
-            ho.lichSuKiemTra = (Array.isArray(ho.lichSuKiemTra) ? ho.lichSuKiemTra : []).concat([{ ngay: ho.ngayKiemTraGanNhat, loai: ghiChuLoai, kq: String(ketQuaKT).trim().slice(0, 300), canBo: ((typeof cdCauHinh === 'function' && cdCauHinh().canBoTen) || (currentUser && currentUser.email) || ''), ...(ktVP ? { vp: ktVP, xuLy: ktXL } : {}) }]).slice(-60);
-            document.getElementById('hienThiNgayKiemTra').innerText = new Date(ho.ngayKiemTraGanNhat).toLocaleDateString('vi-VN') + ' (' + ghiChuLoai + ')';
+            const ngayKT = ktNgay || new Date().toISOString();   // (v2026.12.38) ngày kiểm tra chọn trên phiếu (ghi sau khi đi kiểm tra về)
+            if (!ho.ngayKiemTraGanNhat || String(ngayKT) >= String(ho.ngayKiemTraGanNhat)) { ho.ngayKiemTraGanNhat = ngayKT; ho.loaiKiemTraGanNhat = ghiChuLoai; }
+            if (ktThem && ktThem.loaiHinh) ho.loaiHinhNoiOThucTe = ktThem.loaiHinh;
+            ho.lichSuKiemTra = (Array.isArray(ho.lichSuKiemTra) ? ho.lichSuKiemTra : []).concat([{ ngay: ngayKT, loai: ghiChuLoai, kq: String(ketQuaKT).trim().slice(0, 400), ...(ktThem || {}), canBo: ((typeof cdCauHinh === 'function' && cdCauHinh().canBoTen) || (currentUser && currentUser.email) || ''), ...(ktVP ? { vp: ktVP, xuLy: ktXL } : {}) }]).slice(-60);
+            { const elN = document.getElementById('hienThiNgayKiemTra'); if (elN) elN.innerText = new Date(ho.ngayKiemTraGanNhat).toLocaleDateString('vi-VN') + ' (' + (ho.loaiKiemTraGanNhat || ghiChuLoai) + ')'; }
             try {
                 if (CHE_DO_FIREBASE) { await luuHoLenFirestore(ho); }
                 else { localStorage.setItem("danhSachHoGiaDinhCacheGIS_V5", JSON.stringify(danhSachHoGiaDinh)); }
@@ -7818,6 +7819,13 @@ button.dt-chip{cursor:pointer}
         }
 
         // Danh sách hộ CHƯA kiểm tra trong 30 ngày gần nhất (hoặc chưa từng kiểm tra) — nhắc hàng tháng
+        // (v2026.12.38) Ghi kết quả kiểm tra ngay từ danh sách hộ cần kiểm tra định kỳ
+        async function ghiKiemTraTuLich(idx) {
+            if (idx < 0) return; currentSelectedHoIndex = idx;
+            document.getElementById('lichKiemTraModal').classList.add('hidden');
+            await danhDauDaKiemTra('Định kỳ');
+            moModalLichKiemTraDinhKy();
+        }
         function moModalLichKiemTraDinhKy() {
             const ba0Ngay = 30 * 24 * 60 * 60 * 1000;
             const bayGio = Date.now();
@@ -7833,12 +7841,13 @@ button.dt-chip{cursor:pointer}
                 el.innerHTML = `<table class="w-full text-[11px]">
                     <thead class="bg-gray-800 text-gray-300 sticky top-0"><tr>
                         <th class="p-1.5 text-left">Chủ Hộ</th><th class="p-1.5 text-left">Địa Chỉ</th>
-                        <th class="p-1.5 text-left">Lần kiểm tra gần nhất</th>
+                        <th class="p-1.5 text-left">Lần kiểm tra gần nhất</th><th class="p-1.5"></th>
                     </tr></thead><tbody class="divide-y divide-gray-800 text-gray-300">` +
                     dsQuaHan.map(ho => `<tr>
                         <td class="p-1.5 font-medium text-white">${escHtml(ho.chuHo)}</td>
                         <td class="p-1.5">${escHtml(ho.diaChi)}</td>
                         <td class="p-1.5 ${!ho.ngayKiemTraGanNhat ? 'text-rose-400 font-bold' : 'text-amber-400'}">${ho.ngayKiemTraGanNhat ? new Date(ho.ngayKiemTraGanNhat).toLocaleDateString('vi-VN') : 'Chưa từng kiểm tra'}</td>
+                        <td class="p-1.5"><button type="button" onclick="ghiKiemTraTuLich(${danhSachHoGiaDinh.indexOf(ho)})" class="bg-yellow-700 hover:bg-yellow-600 px-2 py-0.5 rounded text-[11px] whitespace-nowrap">📝 Ghi kết quả</button></td>
                     </tr>`).join('') + `</tbody></table>
                     <p class="text-gray-500 mt-2">Tổng cộng: <b class="text-amber-400">${dsQuaHan.length}</b> hộ cần kiểm tra.</p>`;
             }
@@ -15511,7 +15520,7 @@ ${kySo ? '' : `<p style="font-size:10pt;color:#555;margin-top:12pt"><i>Dự th�
         //  - File sao lưu có mã kiểm tra SHA-256 (phát hiện file hỏng/sửa nhầm) và có thể đặt mật khẩu (AES-GCM) vì chứa CCCD.
         //  - Khôi phục: chỉ Admin; mặc định chỉ THÊM bản ghi chưa có, ghi đè phải gõ xác nhận.
         // ======================================================================================================
-        const PHIEN_BAN_APP = '2026.12.37';
+        const PHIEN_BAN_APP = '2026.12.38';
         const SB_NHOM = [
             { k: 'households', nhan: 'Hộ gia đình & nhân khẩu', lay: () => layDuLieuTrongPhamViDuocGiao() },
             { k: 'doi_tuong_quan_ly', nhan: 'Đối tượng quản lý (KV3)', lay: () => anDoiTuongTrongPham() },
@@ -16727,7 +16736,15 @@ table, td { font-family: "Times New Roman", serif; }
         muc.forEach(({ ho, k, cuoi }) => {
             const ch = kvChuHo(ho), ngKT = k ? kvNgay(k.ngay) : '';
             const loaiHinh = kvDienCT(ho) + (T(ho.loaiHinhNoiO) && ho.loaiHinhNoiO !== 'Hộ gia đình' ? '; ' + ho.loaiHinhNoiO : '');
-            const L = [ngKT, kvLoaiHo(ho), T(ho.chuHo) || T(ch.hoTen), kvNgay(ch.ngaySinh), T(ch.cccd), T(ho.diaChi), loaiHinh];
+            const L = [ngKT, kvLoaiHo(ho), T(ho.chuHo) || T(ch.hoTen), kvNgay(ch.ngaySinh), T(ch.cccd), T(ho.diaChi), (k && T(k.loaiHinh)) || loaiHinh];
+            // (v2026.12.38) lần kiểm tra ghi bằng phiếu mới: nhân khẩu thay đổi + vi phạm của từng người + xác nhận + người cùng kiểm tra
+            if (k && Array.isArray(k.nguoi)) {
+                const gc = [T(k.loai), T(k.canBoCung) ? 'Cùng kiểm tra: ' + T(k.canBoCung) : ''].filter(Boolean).join('; '), xn = T(k.nguoiXacNhan);
+                const rs = k.nguoi.map(p => { const vp = p.vp || {}; return [T(p.hoTen), kvNgay(p.ngaySinh) || T(p.ngaySinh), T(p.so), T(p.quanHe), T(p.gioiTinh), /vi[eệ]t\s*nam/i.test(T(p.quocTich)) || !T(p.quocTich) ? '' : T(p.quocTich), vp.dk ? 'X' : '', vp.tv ? 'X' : '', vp.lt ? 'X' : '', '', '', [T(p.ttNhan), T(p.ghi)].filter(Boolean).join(': ')]; });
+                if (!rs.length) rs.push(['', '', '', '', '', '', '', '', '', '', '', '']);
+                rs.forEach((r, i) => { if (i === 0) { r[9] = T(k.kq); r[10] = xn; r[11] = [gc, r[11]].filter(Boolean).join('; '); } dong.push({ L: i === 0 ? L : ['', '', '', '', '', '', ''], R: r }); });
+                return;
+            }
             const nohn = ho.dienNghiepVu === 'NOHN';
             // nhân khẩu có thay đổi chỉ ghi ở lần kiểm tra cuối trong kỳ (tránh lặp)
             const thayDoi = cuoi ? (ho.thanhVien || []).filter(tv => nohn || (T(tv.trangThaiBienDong) && tv.trangThaiBienDong !== 'Đang cư trú')) : [];
@@ -17672,7 +17689,7 @@ table, td { font-family: "Times New Roman", serif; }
                 if (dien === 'Lưu trú') cong(R3, o, 22);
             });
             kvLanKiemTra(ho, tu, den).forEach(k => { cong(R3, o, 24); cong(R3, o, 25, tv.length);
-                const n = k.vp ? Object.values(k.vp).reduce((a, x) => a + (parseInt(x, 10) || 0), 0) : 0;
+                const n = Array.isArray(k.nguoi) ? k.nguoi.filter(p => p.vp && Object.keys(p.vp).length).length : k.vp ? Object.values(k.vp).reduce((a, x) => a + (parseInt(x, 10) || 0), 0) : 0;
                 if (n) { cong(R3, o, 26, n); if (!/^Đang xem xét/.test(T(k.xuLy))) cong(R3, o, 27, n); } });
         }));
         // (v2026.12.29) cột (23) Tạm vắng: số khai báo tạm vắng còn hiệu lực trong kỳ (Sổ tạm vắng) — chỉ có số tổng
@@ -21565,79 +21582,152 @@ table, td { font-family: "Times New Roman", serif; }
 })();
 </script>
 <script id="kiemTraCuTru">
-// ===== Hộp ghi kết quả kiểm tra cư trú (v2026.12.36) — theo cách ghi KV1 (TT 24/2022, sửa đổi TT 89/2025) =====
-// Cột 14, 15, 16 KV1: tích “X” theo hành vi vi phạm; cột 17: số người vi phạm, nội dung vi phạm, hình thức xử lý.
-// Số liệu này cũng vào KV8 mục III.3 cột (26) Số vi phạm, (27) Đã xử lý.
+// ===== Phiếu ghi kết quả kiểm tra cư trú tại hộ (v2026.12.38) — ghi đủ các cột Sổ KV1 (TT 24/2022, sửa đổi TT 89/2025) =====
+// Cột 1 ngày kiểm tra · cột 7 loại hình nơi cư trú theo thực tế · cột 8–13 nhân khẩu có thay đổi về cư trú (thực tế khác CSDL)
+// cột 14–16 tích X theo hành vi vi phạm của TỪNG người · cột 17 kết quả (số người vi phạm, nội dung, hình thức xử lý)
+// cột 18 chủ hộ/người đại diện xác nhận (họ tên, ý kiến) · cột 19 ghi chú (hình thức kiểm tra, người cùng kiểm tra)
 (function () {
-    const VP = [
-        ['dk', 'Thực tế sinh sống nhưng không đủ điều kiện đăng ký thường trú, tạm trú; chưa khai báo thông tin về cư trú', 'chưa đăng ký/khai báo cư trú'],
-        ['tv', 'Chưa khai báo tạm vắng', 'chưa khai báo tạm vắng'],
-        ['lt', 'Chưa thông báo lưu trú', 'chưa thông báo lưu trú']
-    ];
+    const LOAI_HINH = ['Nhà riêng', 'Nhà chung cư', 'Nhà trọ', 'Cơ sở kinh doanh dịch vụ lưu trú', 'Nơi cư trú của người đang học tập, làm việc trong lực lượng vũ trang',
+        'Nơi cư trú của người sinh sống trên tàu, thuyền hoặc phương tiện có khả năng di chuyển', 'Cơ sở tín ngưỡng', 'Cơ sở tôn giáo', 'Cơ sở trợ giúp xã hội', 'Địa điểm khác'];
+    const SO_HUU = ['chủ sở hữu', 'thuê', 'mượn', 'ở nhờ'];
+    // tình trạng thực tế của nhân khẩu đang có trong dữ liệu
+    const TT_CU = [['', '✔ Đúng thực tế'], ['vang', 'Vắng mặt — chưa khai báo tạm vắng', 'tv'], ['vangKB', 'Vắng mặt — đã khai báo tạm vắng'], ['diKhoi', 'Thực tế không còn sinh sống tại đây'], ['chet', 'Đã chết, chưa xóa đăng ký'], ['khac', 'Thay đổi khác (ghi rõ)']];
+    // người thực tế đang ở nhưng chưa có trong dữ liệu
+    const TT_MOI = [['dk', 'Đang sinh sống, chưa đăng ký/khai báo cư trú', 'dk'], ['lt', 'Lưu trú, chưa thông báo lưu trú', 'lt'], ['daDK', 'Đã đăng ký, dữ liệu chưa cập nhật'], ['khac', 'Khác (ghi rõ)']];
+    const VPN = { dk: 'chưa đăng ký/khai báo cư trú', tv: 'chưa khai báo tạm vắng', lt: 'chưa thông báo lưu trú' };
     const XL = ['Nhắc nhở, hướng dẫn đăng ký/khai báo', 'Lập biên bản vi phạm hành chính', 'Xử phạt vi phạm hành chính', 'Đang xem xét xử lý', 'Hình thức khác'];
-    window.KT_VP = VP;
+    window.KT_LOAI_HINH = LOAI_HINH;
     const E = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const T = x => String(x == null ? '' : x).trim();
+    const GIAM = /đã chết|đã xóa|chuyển đi|bán nhà/i;
+    const homNay = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+    const o = (ds, chon) => ds.map(x => { const v = Array.isArray(x) ? x[0] : x, t = Array.isArray(x) ? x[1] : x; return `<option value="${E(v)}"${v === chon ? ' selected' : ''}>${E(t)}</option>`; }).join('');
+    const IN = 'bg-gray-900 border border-gray-700 rounded px-2 py-1';
+    let HO = null, MOI = 0;
+    function dongMoi() {
+        const i = MOI++;
+        return `<div class="kt-moi border border-gray-700 rounded p-2 mb-1 grid grid-cols-6 gap-1 text-xs" data-i="${i}">
+<input class="${IN} col-span-3" data-f="hoTen" placeholder="Họ và tên"><input class="${IN} col-span-1" data-f="ngaySinh" placeholder="Ngày sinh"><input class="${IN} col-span-2" data-f="so" placeholder="Số ĐDCN/giấy tờ">
+<input class="${IN} col-span-2" data-f="quanHe" placeholder="Quan hệ với chủ hộ"><select class="${IN}" data-f="gioiTinh"><option>Nam</option><option>Nữ</option></select><input class="${IN}" data-f="quocTich" value="Việt Nam" placeholder="Quốc tịch">
+<select class="${IN} col-span-2" data-f="tt">${o(TT_MOI)}</select><input class="${IN} col-span-5" data-f="ghi" placeholder="Ghi rõ (nơi ở trước, thời gian đến ở, lý do…)"><button type="button" class="text-rose-300 text-lg" onclick="this.closest('.kt-moi').remove();ktSoan()">×</button></div>`;
+    }
     function hop() {
         let d = document.getElementById('ktCuTruModal'); if (d) return d;
         d = document.createElement('div'); d.id = 'ktCuTruModal'; d.className = 'fixed inset-0 bg-black/85 hidden flex items-center justify-center p-2 z-[70]';
-        d.innerHTML = `<div class="glass-card w-full max-w-lg rounded-xl shadow-2xl p-4 text-sm max-h-[92vh] overflow-y-auto">
-<h3 class="font-bold text-amber-400 border-b border-gray-700 pb-2 mb-2">🏠 Ghi kết quả kiểm tra cư trú <span id="ktTenHo" class="text-gray-300 font-normal"></span></h3>
-<label class="block text-gray-400 text-xs">Hình thức kiểm tra</label>
-<select id="ktLoai" class="w-full bg-gray-900 border border-gray-700 rounded px-2 py-1.5 mb-1"><option>Định kỳ</option><option>Đột xuất</option><option>Theo yêu cầu phòng, chống tội phạm, bảo đảm ANTT</option></select>
-<input id="ktLyDo" class="w-full bg-gray-900 border border-gray-700 rounded px-2 py-1.5 mb-2 hidden" placeholder="Lý do kiểm tra đột xuất (VD: tin báo của công dân…)">
-<div class="text-gray-400 text-xs mb-1">Vi phạm phát hiện (KV1 cột 14–16) — ghi số người vi phạm</div>
-${VP.map(([k, t]) => `<label class="flex items-center gap-2 mb-1"><input type="checkbox" id="ktVP_${k}"><span class="flex-1 text-xs">${t}</span><input type="number" min="1" id="ktSo_${k}" class="w-14 bg-gray-900 border border-gray-700 rounded px-1 py-0.5 text-center" placeholder="số"></label>`).join('')}
-<div id="ktKhungXL" class="hidden">
-<label class="block text-gray-400 text-xs mt-1">Hình thức xử lý</label>
-<select id="ktXL" class="w-full bg-gray-900 border border-gray-700 rounded px-2 py-1.5 mb-1">${XL.map(x => `<option>${x}</option>`).join('')}</select>
-<input id="ktXLGhi" class="w-full bg-gray-900 border border-gray-700 rounded px-2 py-1.5 mb-1" placeholder="Ghi rõ (số biên bản, quyết định xử phạt, số tiền…) — nếu có">
+        d.innerHTML = `<div class="glass-card w-full max-w-3xl rounded-xl shadow-2xl p-4 text-sm max-h-[94vh] overflow-y-auto">
+<h3 class="font-bold text-amber-400 border-b border-gray-700 pb-2 mb-2">🏠 Kết quả kiểm tra cư trú — ghi vào Sổ KV1 <span id="ktTenHo" class="text-gray-300 font-normal"></span></h3>
+<div class="grid grid-cols-2 gap-2">
+ <div><label class="text-gray-400 text-xs">(1) Ngày kiểm tra</label><input type="date" id="ktNgay" class="w-full ${IN}"></div>
+ <div><label class="text-gray-400 text-xs">Hình thức kiểm tra</label><select id="ktLoai" class="w-full ${IN}"><option>Định kỳ</option><option>Đột xuất</option></select></div>
+ <input id="ktLyDo" class="col-span-2 ${IN} hidden" placeholder="Lý do kiểm tra đột xuất (yêu cầu phòng, chống tội phạm; tin báo của công dân…)">
+ <div class="col-span-2"><label class="text-gray-400 text-xs">(7) Loại hình nơi cư trú theo thực tế kiểm tra</label>
+  <div class="flex gap-1"><select id="ktLH" class="flex-1 ${IN}">${o(LOAI_HINH)}</select><select id="ktSH" class="${IN}">${o([['', '—']].concat(SO_HUU.map(x => [x, x])))}</select></div>
+  <input id="ktLHKhac" class="w-full ${IN} mt-1 hidden" placeholder="Ghi rõ địa điểm khác"></div>
 </div>
-<label class="block text-gray-400 text-xs mt-1">Kết quả kiểm tra (KV1 cột 17) — tự soạn, có thể sửa</label>
-<textarea id="ktKQ" rows="3" class="w-full bg-gray-900 border border-gray-700 rounded px-2 py-1.5"></textarea>
-<div class="flex justify-end gap-2 mt-3"><button id="ktHuy" class="bg-gray-700 hover:bg-gray-600 px-3 py-1.5 rounded">Hủy</button><button id="ktLuu" class="btn-chinh px-4 py-1.5 rounded font-bold">💾 Lưu kết quả</button></div></div>`;
+<div class="mt-3 font-bold text-amber-300 text-xs">(8–16) NHÂN KHẨU CÓ THAY ĐỔI VỀ CƯ TRÚ (thực tế khác với dữ liệu)</div>
+<div class="text-gray-500 text-[11px] mb-1">Nhân khẩu đang có trong dữ liệu — chọn tình trạng nếu thực tế khác:</div>
+<div id="ktDsCu" class="text-xs"></div>
+<div class="text-gray-500 text-[11px] mt-2 mb-1">Người thực tế đang ở nhưng chưa có trong dữ liệu:</div>
+<div id="ktDsMoi"></div>
+<button type="button" id="ktThemMoi" class="text-sky-300 underline text-xs">+ Thêm người</button>
+<div id="ktKhungXL" class="hidden mt-2 grid grid-cols-2 gap-1">
+ <div><label class="text-gray-400 text-xs">Hình thức xử lý vi phạm</label><select id="ktXL" class="w-full ${IN}">${o(XL)}</select></div>
+ <div><label class="text-gray-400 text-xs">Số biên bản/quyết định, số tiền (nếu có)</label><input id="ktXLGhi" class="w-full ${IN}"></div>
+</div>
+<div class="grid grid-cols-2 gap-2 mt-2">
+ <div><label class="text-gray-400 text-xs">(18) Chủ hộ/người đại diện xác nhận</label><select id="ktXN" class="w-full ${IN}"></select><input id="ktXNKhac" class="w-full ${IN} mt-1 hidden" placeholder="Họ tên người đại diện"></div>
+ <div><label class="text-gray-400 text-xs">Ý kiến của chủ hộ/người đại diện (nếu có)</label><input id="ktYKien" class="w-full ${IN}"></div>
+ <div class="col-span-2"><label class="text-gray-400 text-xs">(19) Người cùng kiểm tra (công an viên, tổ trưởng…) / ghi chú</label><input id="ktCung" class="w-full ${IN}"></div>
+</div>
+<label class="block text-gray-400 text-xs mt-2">(17) Kết quả kiểm tra — tự soạn theo các mục trên, có thể sửa</label>
+<textarea id="ktKQ" rows="3" class="w-full ${IN}"></textarea>
+<div class="flex justify-between items-center gap-2 mt-3"><span class="text-[11px] text-gray-500">Phiếu chỉ ghi nhận kết quả kiểm tra; việc đăng ký, xóa đăng ký vẫn làm theo thủ tục.</span>
+<span class="flex gap-2"><button id="ktHuy" class="bg-gray-700 hover:bg-gray-600 px-3 py-1.5 rounded">Hủy</button><button id="ktLuu" class="btn-chinh px-4 py-1.5 rounded font-bold">💾 Lưu vào Sổ KV1</button></span></div></div>`;
         document.body.appendChild(d);
         const g = id => document.getElementById(id);
-        let daSuaKQ = false;
-        const soan = () => {
-            if (daSuaKQ) return;
-            const ds = VP.filter(([k]) => g('ktVP_' + k).checked);
-            g('ktKhungXL').classList.toggle('hidden', !ds.length);
-            if (!ds.length) { g('ktKQ').value = 'Không phát hiện vi phạm'; return; }
-            const tong = ds.reduce((a, [k]) => a + (parseInt(g('ktSo_' + k).value, 10) || 1), 0);
-            const nd = ds.map(([k, , n]) => (parseInt(g('ktSo_' + k).value, 10) || 1) + ' người ' + n).join('; ');
-            const xl = g('ktXL').value + (g('ktXLGhi').value.trim() ? ' (' + g('ktXLGhi').value.trim() + ')' : '');
-            g('ktKQ').value = 'Vi phạm: ' + tong + ' người — ' + nd + '. Hình thức xử lý: ' + xl + '.';
-        };
-        d.addEventListener('input', e => { if (e.target.id === 'ktKQ') daSuaKQ = true; else soan(); });
+        d.addEventListener('input', e => { if (e.target.id === 'ktKQ') d._sua = true; else ktSoan(); });
         d.addEventListener('change', e => {
             if (e.target.id === 'ktLoai') g('ktLyDo').classList.toggle('hidden', g('ktLoai').value !== 'Đột xuất');
-            if (/^ktVP_/.test(e.target.id) && e.target.checked && !g('ktSo_' + e.target.id.slice(5)).value) g('ktSo_' + e.target.id.slice(5)).value = 1;
-            if (/^ktSo_/.test(e.target.id)) g('ktVP_' + e.target.id.slice(5)).checked = (parseInt(e.target.value, 10) || 0) > 0;
-            if (e.target.id !== 'ktKQ') soan();
+            if (e.target.id === 'ktLH') { g('ktLHKhac').classList.toggle('hidden', g('ktLH').value !== 'Địa điểm khác'); g('ktSH').classList.toggle('hidden', !/^Nhà (riêng|chung cư)/.test(g('ktLH').value)); }
+            if (e.target.id === 'ktXN') g('ktXNKhac').classList.toggle('hidden', g('ktXN').value !== '__khac');
+            if (e.target.classList.contains('kt-ttcu')) { const gh = e.target.parentNode.querySelector('.kt-ghicu'); gh.classList.toggle('hidden', !e.target.value); }
+            if (e.target.id !== 'ktKQ') ktSoan();
         });
-        d._datLai = () => { daSuaKQ = false; };
+        g('ktThemMoi').onclick = () => { g('ktDsMoi').insertAdjacentHTML('beforeend', dongMoi()); ktSoan(); };
         return d;
     }
-    // trả về { loai, kq, vp:{dk,tv,lt}, xuLy } hoặc null nếu hủy
+    // đọc phiếu → danh sách người có thay đổi
+    function docNguoi() {
+        const ds = [], cu = (HO && HO.thanhVien) || [];
+        document.querySelectorAll('#ktDsCu .kt-cu').forEach(r => {
+            const tt = r.querySelector('.kt-ttcu').value; if (!tt) return;
+            const t = cu[+r.dataset.i] || {}, m = TT_CU.find(x => x[0] === tt);
+            ds.push({ hoTen: T(t.hoTen), ngaySinh: T(t.ngaySinh), so: T(t.cccd || t.cmnd), quanHe: T(t.quanHe), gioiTinh: T(t.gioiTinh), quocTich: T(t.quocTich),
+                tt, ttNhan: m[1], vp: m[2] ? { [m[2]]: 1 } : null, ghi: T(r.querySelector('.kt-ghicu').value), cu: 1 });
+        });
+        document.querySelectorAll('#ktDsMoi .kt-moi').forEach(r => {
+            const f = k => T((r.querySelector('[data-f="' + k + '"]') || {}).value); if (!f('hoTen')) return;
+            const m = TT_MOI.find(x => x[0] === f('tt')) || TT_MOI[0];
+            ds.push({ hoTen: f('hoTen'), ngaySinh: f('ngaySinh'), so: f('so'), quanHe: f('quanHe'), gioiTinh: f('gioiTinh'), quocTich: f('quocTich'), tt: m[0], ttNhan: m[1], vp: m[2] ? { [m[2]]: 1 } : null, ghi: f('ghi') });
+        });
+        return ds;
+    }
+    function tenXN() { const g = id => document.getElementById(id); return g('ktXN').value === '__khac' ? T(g('ktXNKhac').value) : T(g('ktXN').value); }
+    window.ktSoan = function () {
+        const d = document.getElementById('ktCuTruModal'), g = id => document.getElementById(id); if (!d) return;
+        const ds = docNguoi(), vpg = ds.filter(x => x.vp);
+        g('ktKhungXL').classList.toggle('hidden', !vpg.length);
+        if (d._sua) return;
+        let kq;
+        if (!ds.length) kq = 'Thực tế đúng với thông tin cư trú; không phát hiện vi phạm.';
+        else {
+            kq = ds.length + ' nhân khẩu có thay đổi về cư trú (' + ds.map(x => x.hoTen + ': ' + x.ttNhan.toLowerCase()).join('; ') + ').';
+            if (vpg.length) {
+                const dem = {}; vpg.forEach(x => Object.keys(x.vp).forEach(k => dem[k] = (dem[k] || 0) + 1));
+                kq += ' Vi phạm: ' + vpg.length + ' người — ' + Object.entries(dem).map(([k, n]) => n + ' người ' + VPN[k]).join(', ') + '. Hình thức xử lý: ' + g('ktXL').value + (T(g('ktXLGhi').value) ? ' (' + T(g('ktXLGhi').value) + ')' : '') + '.';
+            } else kq += ' Không phát hiện vi phạm.';
+        }
+        if (T(g('ktYKien').value)) kq += ' Ý kiến chủ hộ: ' + T(g('ktYKien').value) + '.';
+        g('ktKQ').value = kq;
+    };
+    // trả về { ngay, loai, kq, vp, xuLy, them:{loaiHinh, nguoi, nguoiXacNhan, yKien, canBoCung} } hoặc null nếu hủy
     window.moHopKiemTraCuTru = function (loaiMacDinh, ho) {
         const d = hop(), g = id => document.getElementById(id);
-        d._datLai();
-        g('ktTenHo').textContent = ho ? '— ' + (ho.chuHo || ho.hsct || '') : '';
+        HO = ho || {}; MOI = 0; d._sua = false;
+        const song = (HO.thanhVien || []).map((t, i) => ({ t, i })).filter(x => !GIAM.test(T(x.t.trangThaiBienDong)));
+        g('ktTenHo').textContent = ho ? '— ' + (T(ho.chuHo) || T(ho.hsct)) + (T(ho.diaChi) ? ', ' + T(ho.diaChi).replace(/,\s*[Ôô]\s?\d+\b/, '') : '') : '';
+        g('ktNgay').value = homNay(); g('ktNgay').max = homNay();
         g('ktLoai').value = loaiMacDinh === 'Đột xuất' ? 'Đột xuất' : 'Định kỳ'; g('ktLyDo').value = ''; g('ktLyDo').classList.toggle('hidden', g('ktLoai').value !== 'Đột xuất');
-        VP.forEach(([k]) => { g('ktVP_' + k).checked = false; g('ktSo_' + k).value = ''; });
-        g('ktXL').selectedIndex = 0; g('ktXLGhi').value = ''; g('ktKhungXL').classList.add('hidden'); g('ktKQ').value = 'Không phát hiện vi phạm';
-        d.classList.remove('hidden');
+        const lh = T(HO.loaiHinhNoiOThucTe) || T(HO.loaiHinhNoiO), lhK = LOAI_HINH.find(x => lh && lh.toLowerCase().startsWith(x.toLowerCase())) || (/trọ/i.test(lh) ? 'Nhà trọ' : /chung cư/i.test(lh) ? 'Nhà chung cư' : 'Nhà riêng');
+        g('ktLH').value = lhK; g('ktSH').value = (SO_HUU.find(x => lh.includes(x)) || ''); g('ktLHKhac').value = ''; g('ktLHKhac').classList.toggle('hidden', lhK !== 'Địa điểm khác'); g('ktSH').classList.toggle('hidden', !/^Nhà (riêng|chung cư)/.test(lhK));
+        g('ktDsCu').innerHTML = song.length ? song.map(({ t, i }) => `<div class="kt-cu flex flex-wrap items-center gap-1 py-0.5 border-b border-gray-800" data-i="${i}"><span class="w-48 truncate" title="${E(t.hoTen)}">${E(t.hoTen)} <span class="text-gray-500">${E(T(t.quanHe))}${T(t.ngaySinh) ? ' · ' + E(String(t.ngaySinh).slice(-4)) : ''}</span></span>
+<select class="kt-ttcu ${IN} flex-1">${o(TT_CU)}</select><input class="kt-ghicu ${IN} w-full hidden" placeholder="Ghi rõ (đi đâu, từ ngày nào…)"></div>`).join('') : '<p class="text-gray-500">Hộ chưa có nhân khẩu trong dữ liệu.</p>';
+        g('ktDsMoi').innerHTML = '';
+        const chu = song.find(x => /chủ hộ/i.test(T(x.t.quanHe)));
+        g('ktXN').innerHTML = song.map(x => `<option${x === chu ? ' selected' : ''}>${E(x.t.hoTen)}</option>`).join('') + '<option value="__khac">Người khác…</option>';
+        g('ktXNKhac').value = ''; g('ktXNKhac').classList.toggle('hidden', g('ktXN').value !== '__khac');
+        g('ktYKien').value = ''; g('ktXL').selectedIndex = 0; g('ktXLGhi').value = '';
+        try { g('ktCung').value = localStorage.getItem('ktCungKiemTra') || ''; } catch (e) { g('ktCung').value = ''; }
+        ktSoan(); d.classList.remove('hidden');
         return new Promise(res => {
             const xong = kq => { d.classList.add('hidden'); g('ktLuu').onclick = g('ktHuy').onclick = null; res(kq); };
             g('ktHuy').onclick = () => xong(null);
             g('ktLuu').onclick = () => {
-                let loai = g('ktLoai').value;
-                if (loai === 'Đột xuất' && g('ktLyDo').value.trim()) loai += ' — ' + g('ktLyDo').value.trim();
-                const vp = {}; VP.forEach(([k]) => { if (g('ktVP_' + k).checked) vp[k] = parseInt(g('ktSo_' + k).value, 10) || 1; });
-                const co = Object.keys(vp).length;
-                xong({ loai, kq: g('ktKQ').value.trim().slice(0, 300) || 'Không phát hiện vi phạm', vp: co ? vp : null, xuLy: co ? g('ktXL').value + (g('ktXLGhi').value.trim() ? ' (' + g('ktXLGhi').value.trim().slice(0, 120) + ')' : '') : '' });
+                const ngayChon = g('ktNgay').value || homNay();
+                if (ngayChon > homNay()) return alert('Ngày kiểm tra không được sau hôm nay.');
+                const n = new Date(), p = ngayChon.split('-').map(Number), ngay = new Date(p[0], p[1] - 1, p[2], n.getHours(), n.getMinutes()).toISOString();
+                let loai = g('ktLoai').value; if (loai === 'Đột xuất' && T(g('ktLyDo').value)) loai += ' — ' + T(g('ktLyDo').value);
+                const nguoi = docNguoi(), vp = {};
+                nguoi.forEach(x => x.vp && Object.keys(x.vp).forEach(k => vp[k] = (vp[k] || 0) + 1));
+                const coVP = Object.keys(vp).length;
+                let loaiHinh = g('ktLH').value === 'Địa điểm khác' && T(g('ktLHKhac').value) ? T(g('ktLHKhac').value) : g('ktLH').value;
+                if (g('ktSH').value && /^Nhà (riêng|chung cư)/.test(loaiHinh)) loaiHinh += ' (' + g('ktSH').value + ')';
+                const cung = T(g('ktCung').value); try { localStorage.setItem('ktCungKiemTra', cung); } catch (e) { }
+                xong({ ngay, loai, kq: T(g('ktKQ').value).slice(0, 400) || 'Không phát hiện vi phạm',
+                    vp: coVP ? vp : null, xuLy: coVP ? g('ktXL').value + (T(g('ktXLGhi').value) ? ' (' + T(g('ktXLGhi').value).slice(0, 120) + ')' : '') : '',
+                    them: { loaiHinh, nguoi: nguoi.slice(0, 20).map(x => { const y = Object.assign({}, x); if (!y.vp) delete y.vp; if (!y.ghi) delete y.ghi; return y; }), nguoiXacNhan: tenXN(), yKien: T(g('ktYKien').value).slice(0, 200), canBoCung: cung.slice(0, 150) } });
             };
-            setTimeout(() => { try { g('ktLoai').focus(); } catch (e) { } }, 50);
+            setTimeout(() => { try { g('ktNgay').focus(); } catch (e) { } }, 50);
         });
     };
 })();
