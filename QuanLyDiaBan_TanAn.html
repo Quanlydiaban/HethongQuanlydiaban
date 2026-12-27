@@ -15521,7 +15521,7 @@ ${kySo ? '' : `<p style="font-size:10pt;color:#555;margin-top:12pt"><i>Dự th�
         //  - File sao lưu có mã kiểm tra SHA-256 (phát hiện file hỏng/sửa nhầm) và có thể đặt mật khẩu (AES-GCM) vì chứa CCCD.
         //  - Khôi phục: chỉ Admin; mặc định chỉ THÊM bản ghi chưa có, ghi đè phải gõ xác nhận.
         // ======================================================================================================
-        const PHIEN_BAN_APP = '2026.12.39';
+        const PHIEN_BAN_APP = '2026.12.40';
         const SB_NHOM = [
             { k: 'households', nhan: 'Hộ gia đình & nhân khẩu', lay: () => layDuLieuTrongPhamViDuocGiao() },
             { k: 'doi_tuong_quan_ly', nhan: 'Đối tượng quản lý (KV3)', lay: () => anDoiTuongTrongPham() },
@@ -21457,7 +21457,21 @@ table, td { font-family: "Times New Roman", serif; }
         boc('xuatSaoLuuJSON', 'Sao lưu sẽ đọc toàn bộ dữ liệu trên máy chủ (nhiều lượt đọc). Nên sao lưu 1 lần/tuần. Tiếp tục sao lưu?', 0);
         boc('anNapToanTP', 'Tải dữ liệu toàn thành phố để phân tích sẽ đọc toàn bộ hộ của mọi phường (nhiều lượt đọc). Kết quả được giữ 15 phút. Tiếp tục?', 0);
     }
-    if (document.readyState === 'complete') bocTatCa(); else window.addEventListener('load', bocTatCa);
+    // 3) (v2026.12.40) Ghi/xóa hàng loạt (nhập Excel, xóa dữ liệu, hoàn tác, khôi phục): tạm ngắt kênh đồng bộ hộ trong lúc ghi,
+    //    ghi xong nối lại 1 lần (chỉ tải phần thay đổi). Tránh việc mỗi lô 400 bản ghi làm kênh đồng bộ đọc lại toàn bộ phường
+    //    — nguyên nhân làm vượt hạn mức đọc trong ngày khi nhập/xóa dữ liệu lớn.
+    function ngatKhiGhi(ten) {
+        const goc = window[ten]; if (typeof goc !== 'function' || goc.__ngat) return;
+        const moi = async function () {
+            let daNgat = false;
+            try { if (typeof huyLangNgheHoGiaDinh === 'function' && huyLangNgheHoGiaDinh) { huyLangNgheHoGiaDinh(); huyLangNgheHoGiaDinh = null; daNgat = true; } } catch (e) { }
+            try { return await goc.apply(this, arguments); }
+            finally { if (daNgat) { try { dangKyLangNgheHoGiaDinh(); } catch (e) { } } }
+        };
+        moi.__ngat = true; window[ten] = moi;
+    }
+    function bocGhi() { ['luuDanhSachMoiLenFirestore', 'xoaDuLieuPhuongTrenFirestore'].forEach(ngatKhiGhi); }
+    if (document.readyState === 'complete') { bocTatCa(); bocGhi(); } else window.addEventListener('load', () => { bocTatCa(); bocGhi(); });
 })();
 </script>
 <script id="kiemTraDL">
