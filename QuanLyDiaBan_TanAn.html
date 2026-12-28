@@ -3658,8 +3658,12 @@ button.dt-chip{cursor:pointer}
             const elNK = document.getElementById('statNhanKhau'), elHo = document.getElementById('statHoGiaDinh');
             if (elNK) elNK.innerText = '...'; if (elHo) elHo.innerText = '...';
             let laLanDauTien = true;
+            if (typeof dbBatDauNghe === 'function') dbBatDauNghe();
             huyLangNgheHoGiaDinh = apDungPhamViCSKV(dbFirestore.collection('households').where('phuong', '==', khuVucHienTai))
-                .onSnapshot(snap => {
+                .onSnapshot({ includeMetadataChanges: true }, snap => {
+                    // (v2026.12.42) biết số liệu đang hiện là của máy chủ hay chỉ dữ liệu lưu trên máy (mạng yếu / hết hạn mức đọc)
+                    if (typeof dbTrangThaiDongBo === 'function') dbTrangThaiDongBo(snap);
+                    if (!laLanDauTien && snap.docChanges().length === 0) return;   // chỉ đổi trạng thái đồng bộ, dữ liệu không đổi
                     laLanDauTien = false;
                     danhSachHoGiaDinh = snap.docs.map(d => { const h = Object.assign({ id: d.id }, d.data()); if (h.diaChi) h.diaChi = boODiaChi(h.diaChi); return h; });
                     // Vá ngầm trường "khuVuc" cho các hộ CŨ được tạo trước khi có trường này (VD nhập Excel/tạo
@@ -15525,7 +15529,7 @@ ${kySo ? '' : `<p style="font-size:10pt;color:#555;margin-top:12pt"><i>Dự th�
         //  - File sao lưu có mã kiểm tra SHA-256 (phát hiện file hỏng/sửa nhầm) và có thể đặt mật khẩu (AES-GCM) vì chứa CCCD.
         //  - Khôi phục: chỉ Admin; mặc định chỉ THÊM bản ghi chưa có, ghi đè phải gõ xác nhận.
         // ======================================================================================================
-        const PHIEN_BAN_APP = '2026.12.41';
+        const PHIEN_BAN_APP = '2026.12.43';
         const SB_NHOM = [
             { k: 'households', nhan: 'Hộ gia đình & nhân khẩu', lay: () => layDuLieuTrongPhamViDuocGiao() },
             { k: 'doi_tuong_quan_ly', nhan: 'Đối tượng quản lý (KV3)', lay: () => anDoiTuongTrongPham() },
@@ -21499,6 +21503,7 @@ table, td { font-family: "Times New Roman", serif; }
     const tuoi = s => { const d = ngay(s); if (!d) return null; const h = new Date(); let t = h.getFullYear() - d.getFullYear(); if (h < new Date(h.getFullYear(), d.getMonth(), d.getDate())) t--; return t; };
     const laChu = tv => /^chủ\s*hộ\b/i.test(T(tv.quanHe)) || /^ch[uủ]\s*h[oộ]$/i.test(T(tv.quanHe));
     const NHOM = [
+        ['gopHo', '🔗 Hộ trùng (cùng HSCT hoặc cùng số định danh chủ hộ) — cần gộp'],
         ['chuHo', '👤 Hộ thiếu chủ hộ / nhiều chủ hộ'],
         ['ngayTT', '📅 Thường trú chưa có ngày ĐKTT'],
         ['giayTo', '🪪 Đủ 14 tuổi chưa có CCCD/ĐDCN và CMND'],
@@ -21532,7 +21537,7 @@ table, td { font-family: "Times New Roman", serif; }
             const tuyen = typeof window.kvTuyenCua === 'function' ? window.kvTuyenCua(ho) : '';
             if (!T(ho.diaChi)) them('tuyen', ho, null, 'Hộ chưa có địa chỉ');
             else if (!tuyen || /chưa xác định/i.test(tuyen)) them('tuyen', ho, null, 'Không nhận ra tuyến/đường từ địa chỉ: ' + T(ho.diaChi));
-            if (T(ho.diaChi) && T(ho.chuHo)) { const k = BD(ho.diaChi) + '|' + BD(ho.chuHo); (theoHo[k] = theoHo[k] || []).push(ho); }
+            if (T(ho.diaChi) && T(ho.chuHo)) { const k = BD(ho.diaChi).replace(/\s/g, '').replace(/chungcu|cc/g, '') + '|' + BD(ho.chuHo); /* “B3” = “CCB3” = “Chung cư B3” */ (theoHo[k] = theoHo[k] || []).push(ho); }
         });
         Object.entries(theoSo).forEach(([so, a]) => { if (a.length > 1) a.forEach(x => them('trungSo', x.ho, x.t, 'Số này còn ở ' + (a.length - 1) + ' người khác: ' + a.filter(y => y !== x).map(y => T(y.t.hoTen) + ' (' + T(y.ho.chuHo) + ')').join('; '))); });
         Object.values(theoNguoi).forEach(a => { const hs = new Set(a.map(x => x.ho.id)); if (hs.size > 1) a.forEach(x => them('trungNguoi', x.ho, x.t, 'Cùng họ tên + ngày sinh ở ' + (hs.size - 1) + ' hộ khác: ' + a.filter(y => y.ho.id !== x.ho.id).map(y => T(y.ho.chuHo) || '(hộ)').join('; '))); });
@@ -21541,6 +21546,7 @@ table, td { font-family: "Times New Roman", serif; }
         // đối tượng KV3 chưa liên kết được hộ (theo số định danh, họ tên + năm sinh)
         try { (typeof danhSachDoiTuong !== 'undefined' ? danhSachDoiTuong : []).forEach(d => { if (d.cd && d.cd.ketThuc) return; if (typeof dtTimHoCuaDoiTuong === 'function' && dtTimHoCuaDoiTuong(d) < 0) L.push({ nhom: 'dtChuaLK', ho: null, tv: null, dt: d, mo: 'Không tìm thấy hộ có người trùng số định danh hoặc họ tên + năm sinh — bổ sung số định danh/ngày sinh, hoặc gắn hộ từ chi tiết hộ' }); }); } catch (e) { }
         Object.values(theoHo).forEach(a => { if (a.length > 1) a.forEach(ho => them('trungHo', ho, null, a.length + ' hộ cùng địa chỉ và cùng tên chủ hộ — có thể nhập trùng, kiểm tra rồi xóa bớt')); });
+        try { if (typeof gopTimNhom === 'function') gopTimNhom(ds).forEach(g => L.push({ nhom: 'gopHo', ho: g.ds[0], tv: null, gop: g.ds.map(h => h.id), mo: g.ds.length + ' hộ ' + g.lyDo + ': ' + g.ds.map(h => '“' + T(h.diaChi) + '”').join(' ↔ ') })); } catch (e) { }
         const thu = k => NHOM.findIndex(n => n[0] === k); L.sort((a, b) => thu(a.nhom) - thu(b.nhom));   // gom theo nhóm (không lặp tiêu đề nhóm)
         KQ = { ds, L, luc: new Date() };
     }
@@ -21552,7 +21558,7 @@ table, td { font-family: "Times New Roman", serif; }
         return `<tr class="border-b border-gray-800 hover:bg-gray-800/60 cursor-pointer" onclick="ktdlMoHo('${E(x.ho.id)}')" title="Bấm để mở hộ">
 <td class="p-1 text-gray-500">${i + 1}</td><td class="p-1">${E(T(x.ho.chuHo) || '(chưa có tên chủ hộ)')}<div class="text-[10px] text-gray-500">${E(T(x.ho.diaChi))}</div></td>
 <td class="p-1">${t ? E(T(t.hoTen)) + '<div class="text-[10px] text-gray-500">' + E(T(t.ngaySinh)) + (T(t.cccd) ? ' · ' + CHE(t.cccd) : '') + '</div>' : '<span class="text-gray-500">(cả hộ)</span>'}</td>
-<td class="p-1 text-amber-200">${E(x.mo)}</td></tr>`;
+<td class="p-1 text-amber-200">${E(x.mo)}${x.gop ? ` <button type="button" onclick="event.stopPropagation();gopMo(${E(JSON.stringify(x.gop))})" class="ml-1 bg-amber-700 hover:bg-amber-600 text-white px-2 py-0.5 rounded">🔗 Gộp</button>` : ''}</td></tr>`;
     }
     function ve() {
         const el = document.getElementById('ktdlND'); if (!el || !KQ) return;
@@ -21579,7 +21585,7 @@ table, td { font-family: "Times New Roman", serif; }
         d = document.createElement('div'); d.id = 'ktdlModal'; d.className = 'fixed inset-0 bg-black/85 hidden flex items-center justify-center p-2 z-[60]';
         d.innerHTML = `<div class="glass-card w-full max-w-4xl rounded-xl shadow-2xl p-4 text-sm max-h-[92vh] flex flex-col">
 <div class="flex justify-between items-center border-b border-gray-700 pb-2 mb-2"><h3 class="font-bold text-amber-400">🧹 Bảng kiểm tra dữ liệu cư trú</h3><button onclick="ktdlDong()" class="text-gray-300 hover:text-white font-bold text-xl">&times;</button></div>
-<div class="flex flex-wrap gap-2 mb-2"><button onclick="ktdlMo()" class="btn-chinh px-3 py-1.5 rounded font-bold">🔄 Quét lại</button><button onclick="ktdlExcel()" class="bg-emerald-700 hover:bg-emerald-600 px-3 py-1.5 rounded">📗 Tải Excel</button>
+<div class="flex flex-wrap gap-2 mb-2"><button onclick="ktdlMo()" class="btn-chinh px-3 py-1.5 rounded font-bold">🔄 Quét lại</button><button onclick="ktdlExcel()" class="bg-emerald-700 hover:bg-emerald-600 px-3 py-1.5 rounded">📗 Tải Excel</button><button onclick="gopTatCa()" class="bg-amber-700 hover:bg-amber-600 px-3 py-1.5 rounded" title="Gộp mọi nhóm hộ trùng HSCT/định danh chủ hộ">🔗 Gộp tất cả hộ trùng</button>
 <span class="text-xs text-gray-500 self-center">Quét trên dữ liệu đã tải về máy — không tốn thêm lượt đọc máy chủ.</span></div>
 <div id="ktdlND" class="overflow-y-auto flex-1"></div></div>`;
         document.body.appendChild(d); return d;
@@ -22059,6 +22065,200 @@ ${dv === 'Tạm trú' || dv === 'Lưu trú' ? `<div><label class="text-gray-400 
 <label>Hôn nhân <select onchange="capNhatTV(${i}, 'honNhan', this.value)" class="bg-gray-900 border border-gray-700 rounded px-1 w-full text-white">${oChon(HN.concat(T(tv.honNhan) && !HN.includes(T(tv.honNhan)) ? [T(tv.honNhan)] : []), tv.honNhan)}</select></label>${ip('noiDKKS', 'Nơi ĐK khai sinh')}
 ${ip('hoTenCha', 'Họ tên cha')}${so('cccdCha', 'Số ĐDCN cha')}${ip('hoTenMe', 'Họ tên mẹ')}${so('cccdMe', 'Số ĐDCN mẹ')}${ip('hoTenVoChong', 'Họ tên vợ/chồng')}${so('cccdVoChong', 'Số ĐDCN vợ/chồng')}
 <div class="col-span-2 text-gray-300">${[['Số sổ TT', ho.soSoTamTru], ['Trạng thái', tv.trangThaiTT]].filter(x => x[1]).map(x => `<span class="inline-block mr-2"><span class="text-gray-500">${x[0]}:</span> ${E(String(x[1]))}</span>`).join('')}</div>`;
+    };
+})();
+</script>
+<script id="dongBoMayChu">
+// ===== Trạng thái đồng bộ & đối chiếu số liệu với máy chủ (v2026.12.42) =====
+// Khi máy chủ chưa phản hồi (mạng yếu, HẾT HẠN MỨC ĐỌC trong ngày), phần mềm chỉ hiện được dữ liệu còn lưu trên máy →
+// số hộ, nhân khẩu có thể THẤP HƠN thực tế. Biểu tượng góc dưới cho biết số liệu đang hiện đã khớp máy chủ hay chưa.
+(function () {
+    const E = s => (typeof escHtml === 'function' ? escHtml(s) : String(s == null ? '' : s));
+    const GOC = 'no-print fixed bottom-2 left-2 z-[60] text-[11px] px-2 py-1 rounded-full shadow border';
+    let tt = { daDongBo: false, cho: false, luc: null, lanDau: Date.now() };
+    function badge() {
+        let b = document.getElementById('dbBadge');
+        if (!b) {
+            b = document.createElement('button'); b.id = 'dbBadge'; b.type = 'button';
+            b.onclick = () => window.dbDoiChieuMayChu(); document.body.appendChild(b);
+        }
+        return b;
+    }
+    function ve() {
+        const b = badge();
+        if (tt.daDongBo) { b.textContent = '☁️ Đã đồng bộ máy chủ' + (tt.cho ? ' · đang ghi…' : ''); b.className = GOC + ' bg-emerald-900/90 text-emerald-200 border-emerald-700'; b.title = 'Số liệu đang hiện khớp với máy chủ lúc ' + (tt.luc ? tt.luc.toLocaleTimeString('vi-VN') : '') + '. Bấm để đối chiếu.'; }
+        else { const lau = Date.now() - tt.lanDau > 20000; b.textContent = lau ? '⚠️ Chưa đồng bộ — số liệu có thể THIẾU' : '⏳ Đang đồng bộ với máy chủ…'; b.className = GOC + (lau ? ' bg-rose-900/90 text-rose-100 border-rose-600' : ' bg-amber-900/90 text-amber-100 border-amber-700'); b.title = 'Đang hiện dữ liệu lưu trên máy. Nếu kéo dài: mạng yếu hoặc máy chủ đã hết hạn mức đọc trong ngày (đặt lại lúc 15:00). Bấm để xem.'; }
+        ['statHoGiaDinh', 'statNhanKhau'].forEach(id => { const el = document.getElementById(id); if (el) el.style.opacity = tt.daDongBo ? '' : '0.55'; });
+    }
+    setInterval(() => { if (!tt.daDongBo) ve(); }, 10000);
+    window.dbTrangThaiDongBo = function (snap) {
+        try { tt.daDongBo = !snap.metadata.fromCache; tt.cho = !!snap.metadata.hasPendingWrites; if (tt.daDongBo) tt.luc = new Date(); ve(); } catch (e) { }
+    };
+    window.dbBatDauNghe = function () { tt = { daDongBo: false, cho: false, luc: null, lanDau: Date.now() }; ve(); };
+    // Đối chiếu: số hộ đang hiện ↔ số hộ trên máy chủ (đếm gộp, ~1 lượt đọc / 1.000 hộ) + nhật ký xóa/nhập gần đây
+    window.dbDoiChieuMayChu = async function () {
+        let d = document.getElementById('dbModal'); if (d) d.remove();
+        d = document.createElement('div'); d.id = 'dbModal'; d.className = 'fixed inset-0 bg-black/85 flex items-center justify-center p-3 z-[80]';
+        const hoHien = (typeof danhSachHoGiaDinh !== 'undefined' ? danhSachHoGiaDinh : []), nkHien = hoHien.reduce((a, h) => a + ((h.thanhVien || []).length), 0);
+        d.innerHTML = `<div class="glass-card w-full max-w-lg rounded-xl shadow-2xl p-4 text-sm max-h-[90vh] overflow-y-auto">
+<div class="flex justify-between items-center border-b border-gray-700 pb-2 mb-2"><h3 class="font-bold text-amber-400">🔢 Đối chiếu số liệu với máy chủ</h3><button onclick="document.getElementById('dbModal').remove()" class="text-gray-300 hover:text-white font-bold text-xl">&times;</button></div>
+<p>Trạng thái: <b>${tt.daDongBo ? '☁️ đã đồng bộ' : '⚠️ CHƯA đồng bộ — đang hiện dữ liệu lưu trên máy'}</b></p>
+<p>Đang hiện: <b>${hoHien.length}</b> hộ, <b>${nkHien}</b> nhân khẩu (tính cả người đã chuyển đi/chết chưa xóa) — ${E(khuVucHienTai)}.</p>
+<p id="dbMayChu" class="mt-1 text-gray-300">⏳ Đang đếm trên máy chủ…</p>
+<div id="dbNhatKy" class="mt-3 text-xs"></div>
+<div class="mt-3 text-[12px] text-gray-400 bg-gray-900/60 rounded p-2 space-y-1">
+<p>• Số hộ trên máy chủ ≈ số đang hiện, nhưng hộ/nhân khẩu “giảm”: kiểm tra nhật ký bên dưới (xóa dữ liệu, hoàn tác lần nhập, xóa hộ, chuyển giao địa bàn), hoặc do nhập lại đã <b>gộp hộ trùng</b> (đúng — số hộ giảm vì bớt trùng).</p>
+<p>• Máy chủ nhiều hơn số đang hiện: phần mềm chưa tải đủ (mạng/hết hạn mức đọc) — đợi đồng bộ hoặc sau 15:00, đóng các tab, mở lại 1 lần.</p>
+<p>• Hạn mức miễn phí mỗi ngày: 50.000 lượt đọc, 20.000 lượt ghi, 20.000 lượt xóa. Nhập file lớn có thể chạm hạn mức ghi → phần còn lại chưa lên máy chủ: nhập lại file đó sau 15:00 (tự khớp, không trùng).</p></div></div>`;
+        document.body.appendChild(d);
+        const mc = d.querySelector('#dbMayChu');
+        try {
+            let q = dbFirestore.collection('households').where('phuong', '==', khuVucHienTai);
+            if (typeof apDungPhamViCSKV === 'function') q = apDungPhamViCSKV(q);
+            let so;
+            if (typeof q.count === 'function') so = (await q.count().get()).data().count;
+            else {   // thư viện bản compat chưa có đếm gộp → tải danh sách từ máy chủ (tốn số lượt đọc ≈ số hộ)
+                mc.innerHTML = `<button id="dbDem" class="bg-amber-700 hover:bg-amber-600 px-3 py-1 rounded">Đếm trên máy chủ (tốn khoảng ${hoHien.length || 'vài nghìn'} lượt đọc)</button>`;
+                await new Promise(r => d.querySelector('#dbDem').onclick = r); mc.textContent = '⏳ Đang đếm trên máy chủ…';
+                so = (await q.get({ source: 'server' })).size;
+            }
+            const lech = so - hoHien.length;
+            mc.innerHTML = `Trên máy chủ (cùng phạm vi): <b>${so}</b> hộ. ` + (lech === 0 ? '<span class="text-emerald-300">✅ Khớp với số đang hiện.</span>' : lech > 0 ? `<span class="text-rose-300">⚠️ Đang hiện THIẾU ${lech} hộ — phần mềm chưa tải đủ.</span>` : `<span class="text-amber-300">Đang hiện nhiều hơn ${-lech} hộ (có hộ vừa ghi trên máy này chưa lên máy chủ, hoặc vừa bị xóa ở máy khác).</span>`);
+        } catch (e) { mc.innerHTML = '<span class="text-rose-300">Không đếm được trên máy chủ: ' + E((e && (e.code || e.message)) || e) + (String(e && e.code).includes('resource-exhausted') ? ' — <b>máy chủ đã HẾT HẠN MỨC trong ngày</b>, đặt lại lúc 15:00.' : '') + '</span>'; }
+        const nk = d.querySelector('#dbNhatKy');
+        if (!currentUser || !['admin', 'chi_huy'].includes(currentUser.role)) { nk.innerHTML = '<span class="text-gray-500">Nhật ký xóa/nhập: chỉ Admin, Chỉ huy xem được.</span>'; return; }
+        try {
+            const sn = await dbFirestore.collection('activity_log').orderBy('thoiGian', 'desc').limit(300).get();
+            const ds = sn.docs.map(x => x.data()).filter(x => x.phuong === khuVucHienTai && /xóa|hoàn tác|nhập excel|chuyển giao|khôi phục|gộp/i.test(x.hanhDong || ''));
+            nk.innerHTML = '<div class="font-semibold text-amber-300 mb-1">Xóa / nhập / hoàn tác gần đây</div>' + (ds.length ? ds.slice(0, 40).map(x => `<div class="border-b border-gray-800 py-0.5"><span class="text-gray-500">${x.thoiGian && x.thoiGian.toDate ? E(x.thoiGian.toDate().toLocaleString('vi-VN')) : ''}</span> · <b>${E(x.email)}</b> · ${E(x.hanhDong)}${x.chiTiet ? ' — ' + E(String(x.chiTiet).slice(0, 160)) : ''}</div>`).join('') : '<span class="text-gray-500">Không có trong 300 dòng nhật ký gần nhất.</span>');
+        } catch (e) { nk.innerHTML = '<span class="text-gray-500">Không đọc được nhật ký: ' + E(e.code || e.message) + '</span>'; }
+    };
+})();
+</script>
+<script id="gopHoTrung">
+// ===== Gộp hộ trùng (v2026.12.43) =====
+// Hộ trùng thường do cùng 1 hộ được nhập 2 lần với địa chỉ viết khác nhau (VD “B3” và “CCB3”, “Chung cư B3”) khi lần nhập
+// trước chưa thấy hộ cũ (khác Ô/khu vực, máy chủ hết hạn mức → chỉ thấy dữ liệu trên máy). Nhận diện theo SỐ HSCT hoặc SỐ ĐỊNH
+// DANH CỦA CHỦ HỘ. Gộp = giữ 1 hộ, nhập thêm nhân khẩu & mọi thông tin còn thiếu từ hộ kia (lịch sử kiểm tra, ảnh, tọa độ,
+// ghi chú…), chuyển các hồ sơ đang gắn với hộ kia (đối tượng KV3, tạm vắng, hồ sơ xóa ĐKTT, sổ giao nhận, thủ tục) sang hộ giữ lại,
+// rồi mới xóa hộ kia.
+(function () {
+    const T = x => String(x == null ? '' : x).trim();
+    const E = s => (typeof escHtml === 'function' ? escHtml(s) : String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])));
+    const BD = s => (typeof boDauTiengViet === 'function' ? boDauTiengViet(s) : String(s)).toLowerCase().replace(/[^a-z0-9]+/g, '');
+    const so = s => T(s).replace(/\D/g, '');
+    const hs = s => (typeof dcHsct === 'function' ? dcHsct(s) : T(s).replace(/\s+/g, '').toUpperCase());
+    const hsTam = s => (typeof dcHsctTam === 'function' ? dcHsctTam(s) : !s);
+    const chuCua = h => (h.thanhVien || []).find(t => /^chủ\s*hộ/i.test(T(t.quanHe))) || {};
+    const LIEN_KET = ['doi_tuong_quan_ly', 'khai_bao_tam_vang', 'ho_so_xoa_dktt', 'so_giao_nhan_ho_so', 'thu_tuc_cu_tru'];
+    // điểm “giá trị” của 1 hộ để chọn hộ giữ lại: nhiều lịch sử, có tọa độ/ảnh, nhiều nhân khẩu
+    const diem = h => (h.lichSuKiemTra || []).length * 3 + (h.gpsXacNhan ? 5 : h.gps ? 2 : 0) + (h.anhNha ? 3 : 0) + (h.thanhVien || []).length + (T(h.ghiChu) ? 1 : 0) + (T(h.tuyen) ? 1 : 0);
+
+    // ---- tìm các nhóm hộ trùng ----
+    window.gopTimNhom = function (ds) {
+        ds = ds || (typeof danhSachHoGiaDinh !== 'undefined' ? danhSachHoGiaDinh : []);
+        const cha = ds.map((_, i) => i), goc = i => cha[i] === i ? i : (cha[i] = goc(cha[i])), noi = (a, b) => { a = goc(a); b = goc(b); if (a !== b) cha[b] = a; };
+        const theoHs = {}, theoCD = {}, lyDo = {};
+        ds.forEach((h, i) => {
+            const x = hs(h.hsct); if (x && !hsTam(x)) { if (theoHs[x] != null) { noi(theoHs[x], i); lyDo[goc(i)] = 'trùng số HSCT'; } else theoHs[x] = i; }
+            const c = so(chuCua(h).cccd); if (c.length === 12) { const k = c + '|' + T(h.dienNghiepVu || 'Thường trú'); if (theoCD[k] != null) { noi(theoCD[k], i); lyDo[goc(i)] = lyDo[goc(i)] || 'trùng số định danh chủ hộ'; } else theoCD[k] = i; }
+        });
+        const nhom = {}; ds.forEach((h, i) => { const g = goc(i); (nhom[g] = nhom[g] || []).push(h); });
+        return Object.entries(nhom).filter(([, a]) => a.length > 1).map(([g, a]) => ({ ds: a.slice().sort((x, y) => diem(y) - diem(x)), lyDo: lyDo[g] || lyDo[goc(+g)] || 'trùng HSCT/định danh chủ hộ' }));
+    };
+
+    // ---- gộp dữ liệu 2 hộ (thuần dữ liệu, không ghi máy chủ) ----
+    function cungNguoi(a, b) {
+        const ca = so(a.cccd), cb = so(b.cccd); if (ca && cb) return ca === cb;
+        const ma = so(a.cmnd), mb = so(b.cmnd); if (ma && mb && ma === mb) return true;
+        const nam = s => (String(s || '').match(/(\d{4})/) || [])[1] || '';
+        return BD(a.hoTen) && BD(a.hoTen) === BD(b.hoTen) && (!nam(a.ngaySinh) || !nam(b.ngaySinh) || nam(a.ngaySinh) === nam(b.ngaySinh));
+    }
+    window.gopDuLieu = function (giu, bo, diaChi) {
+        const r = JSON.parse(JSON.stringify(giu)), tv = r.thanhVien = (r.thanhVien || []).slice(); let them = 0, bs = 0;
+        (bo.thanhVien || []).forEach(m => {
+            const x = tv.find(t => cungNguoi(t, m));
+            if (x) { Object.keys(m).forEach(k => { if ((x[k] === undefined || x[k] === null || T(x[k]) === '') && T(m[k]) !== '') { x[k] = m[k]; bs++; } }); }
+            else { tv.push(JSON.parse(JSON.stringify(m))); them++; }
+        });
+        Object.keys(bo).forEach(k => { if (['id', 'thanhVien', 'lichSuKiemTra', 'ghiChu', 'diaChi', 'capNhatLuc', 'ngayTao'].includes(k)) return; if ((r[k] === undefined || r[k] === null || T(r[k]) === '') && bo[k] != null && T(bo[k]) !== '') r[k] = bo[k]; });
+        if (!r.gpsXacNhan && bo.gpsXacNhan && bo.gps) { r.gps = bo.gps; r.gpsXacNhan = true; }
+        const ls = (r.lichSuKiemTra || []).concat(bo.lichSuKiemTra || []), da = new Set();
+        r.lichSuKiemTra = ls.filter(k => { const key = T(k.ngay).slice(0, 16) + '|' + T(k.kq); if (da.has(key)) return false; da.add(key); return true; }).sort((a, b) => String(a.ngay).localeCompare(String(b.ngay))).slice(-60);
+        if (String(bo.ngayKiemTraGanNhat || '') > String(r.ngayKiemTraGanNhat || '')) { r.ngayKiemTraGanNhat = bo.ngayKiemTraGanNhat; r.loaiKiemTraGanNhat = bo.loaiKiemTraGanNhat; }
+        const gc = [T(r.ghiChu), T(bo.ghiChu)].filter((x, i, a) => x && a.indexOf(x) === i); if (gc.length) r.ghiChu = gc.join(' | ');
+        if (T(diaChi)) r.diaChi = T(diaChi);
+        const ch = tv.filter(t => /^chủ\s*hộ/i.test(T(t.quanHe)));
+        if (ch.length > 1) ch.slice(1).forEach(t => { if (!T(r.ghiChu).includes('CẦN KIỂM TRA CHỦ HỘ')) r.ghiChu = '⚠️ CẦN KIỂM TRA CHỦ HỘ (sau khi gộp hộ)' + (r.ghiChu ? ' | ' + r.ghiChu : ''); });
+        return { ho: r, them, bs };
+    };
+
+    // ---- ghi máy chủ: lưu hộ giữ lại, chuyển liên kết, xóa hộ kia ----
+    async function gopGhi(giu, bo, diaChi) {
+        const { ho, them, bs } = gopDuLieu(giu, bo, diaChi);
+        await luuHoLenFirestore(ho);
+        let chuyen = 0, loi = [];
+        // đối tượng KV3 trong bộ nhớ (không tốn lượt đọc)
+        try { const dt = (typeof danhSachDoiTuong !== 'undefined' ? danhSachDoiTuong : []).filter(d => d.hoId === bo.id); for (const d of dt) { await dbFirestore.collection('doi_tuong_quan_ly').doc(d.id).set({ hoId: giu.id }, { merge: true }); d.hoId = giu.id; chuyen++; } } catch (e) { loi.push('KV3: ' + (e.code || e.message)); }
+        for (const c of LIEN_KET.slice(1)) {
+            try { const sn = await dbFirestore.collection(c).where('phuong', '==', khuVucHienTai).where('hoId', '==', bo.id).get(); for (const d of sn.docs) { await d.ref.set({ hoId: giu.id }, { merge: true }); chuyen++; } }
+            catch (e) { if (!/permission|index/i.test(String(e.code || e.message))) loi.push(c + ': ' + (e.code || e.message)); }
+        }
+        await dbFirestore.collection('households').doc(bo.id).delete();
+        try { ghiNhatKy('Gộp hộ trùng', 'Giữ ' + T(giu.chuHo) + ' — ' + T(ho.diaChi) + ' | bỏ ' + T(bo.diaChi) + ' | thêm ' + them + ' nhân khẩu, bổ sung ' + bs + ' trường, chuyển ' + chuyen + ' hồ sơ liên kết', giu.id); } catch (e) { }
+        return { them, bs, chuyen, loi };
+    }
+    function ngat() { let n = false; try { if (typeof huyLangNgheHoGiaDinh === 'function' && huyLangNgheHoGiaDinh) { huyLangNgheHoGiaDinh(); huyLangNgheHoGiaDinh = null; n = true; } } catch (e) { } return () => { if (n) try { dangKyLangNgheHoGiaDinh(); } catch (e) { } }; }
+
+    // ---- hộp gộp 1 nhóm ----
+    const ttHo = h => `<b>${E(T(h.chuHo))}</b> · HSCT ${E(typeof cheSoRaw === 'function' ? cheSoRaw(h.hsct || '') : h.hsct || '')} · ${E(T(h.dienNghiepVu))}<br><span class="text-gray-400">${(h.thanhVien || []).length} nhân khẩu · ${(h.lichSuKiemTra || []).length} lần kiểm tra · ${h.gpsXacNhan ? 'có tọa độ' : h.gps ? 'tọa độ chưa xác nhận' : 'chưa có tọa độ'}${h.anhNha ? ' · có ảnh' : ''} · ${E(T(h.khuVuc))}${T(h.o) ? ', ' + E(h.o) : ''}</span>`;
+    window.gopMo = function (ids) {
+        const all = typeof danhSachHoGiaDinh !== 'undefined' ? danhSachHoGiaDinh : [];
+        const ds = ids.map(id => all.find(h => h.id === id)).filter(Boolean).sort((a, b) => diem(b) - diem(a));
+        if (ds.length < 2) return alert('Không tìm thấy đủ hộ để gộp (có thể đã gộp hoặc bị xóa).');
+        let d = document.getElementById('gopModal'); if (d) d.remove();
+        d = document.createElement('div'); d.id = 'gopModal'; d.className = 'fixed inset-0 bg-black/85 flex items-center justify-center p-3 z-[85]';
+        const dcs = [...new Set(ds.map(h => T(h.diaChi)).filter(Boolean))];
+        d.innerHTML = `<div class="glass-card w-full max-w-2xl rounded-xl shadow-2xl p-4 text-sm max-h-[92vh] overflow-y-auto">
+<div class="flex justify-between items-center border-b border-gray-700 pb-2 mb-2"><h3 class="font-bold text-amber-400">🔗 Gộp ${ds.length} hộ trùng</h3><button onclick="document.getElementById('gopModal').remove()" class="text-gray-300 hover:text-white font-bold text-xl">&times;</button></div>
+<p class="text-xs text-gray-400 mb-2">Chọn hộ GIỮ LẠI (mặc định: hộ có nhiều lịch sử, tọa độ, ảnh nhất). Nhân khẩu và thông tin còn thiếu của hộ kia được nhập vào; hồ sơ liên kết được chuyển sang; sau đó hộ kia bị xóa.</p>
+${ds.map((h, i) => `<label class="flex gap-2 items-start border border-gray-700 rounded p-2 mb-1 cursor-pointer"><input type="radio" name="gopGiu" value="${E(h.id)}"${i === 0 ? ' checked' : ''} class="mt-1"><span class="text-xs">${ttHo(h)}<br>📍 ${E(T(h.diaChi))}<br><span class="text-gray-500">${(h.thanhVien || []).map(t => E(T(t.hoTen)) + (T(t.quanHe) ? ' (' + E(t.quanHe) + ')' : '')).join(', ')}</span></span></label>`).join('')}
+<div class="mt-2"><label class="text-gray-300 text-xs block">Địa chỉ chuẩn cho hộ sau khi gộp</label>
+${dcs.map((x, i) => `<label class="flex gap-2 items-center text-xs"><input type="radio" name="gopDC" value="${E(x)}"${i === 0 ? ' checked' : ''}> ${E(x)}</label>`).join('')}
+<label class="flex gap-2 items-center text-xs mt-1"><input type="radio" name="gopDC" value="__tu"> Ghi lại: <input id="gopDCTu" class="flex-1 bg-gray-900 border border-gray-700 rounded px-2 py-1 text-white" placeholder="VD: Căn hộ ..., Chung cư B3, Khu vực 7"></label></div>
+<p id="gopKQ" class="text-emerald-300 whitespace-pre-line mt-2"></p>
+<div class="flex justify-end gap-2 border-t border-gray-700 pt-2 mt-2"><button onclick="document.getElementById('gopModal').remove()" class="bg-gray-700 px-4 py-2 rounded">Đóng</button><button id="gopNut" class="btn-chinh px-4 py-2 rounded font-bold">🔗 Gộp</button></div></div>`;
+        document.body.appendChild(d);
+        d.querySelector('#gopDCTu').addEventListener('focus', () => { d.querySelector('input[name=gopDC][value="__tu"]').checked = true; });
+        d.querySelector('#gopNut').onclick = async () => {
+            const idGiu = d.querySelector('input[name=gopGiu]:checked').value, giu = ds.find(h => h.id === idGiu), bo = ds.filter(h => h !== giu);
+            let dc = d.querySelector('input[name=gopDC]:checked').value; if (dc === '__tu') dc = T(d.querySelector('#gopDCTu').value); if (!dc) return alert('Chọn hoặc ghi địa chỉ chuẩn.');
+            if (!confirm('Giữ hộ “' + T(giu.chuHo) + '” (' + dc + ') và gộp ' + bo.length + ' hộ trùng vào? Hộ trùng sẽ bị xóa sau khi gộp.')) return;
+            const btn = d.querySelector('#gopNut'); btn.disabled = true; btn.textContent = '⏳ Đang gộp…';
+            const noiLai = ngat(); const kq = [];
+            try { let h = giu; for (const b of bo) { const r = await gopGhi(h, b, dc); h = gopDuLieu(h, b, dc).ho; kq.push('✅ Gộp ' + T(b.diaChi) + ': thêm ' + r.them + ' nhân khẩu, bổ sung ' + r.bs + ' trường, chuyển ' + r.chuyen + ' hồ sơ liên kết' + (r.loi.length ? ' (⚠️ ' + r.loi.join('; ') + ')' : '')); } }
+            catch (e) { kq.push('❌ Lỗi: ' + (e.code || e.message) + ' — phần đã gộp vẫn giữ.'); }
+            finally { noiLai(); }
+            d.querySelector('#gopKQ').textContent = kq.join('\n'); btn.textContent = 'Xong'; try { if (typeof ktdlMo === 'function' && document.getElementById('ktdlModal') && !document.getElementById('ktdlModal').classList.contains('hidden')) setTimeout(ktdlMo, 1500); } catch (e) { }
+        };
+    };
+
+    // ---- gộp hàng loạt tất cả nhóm trùng (giữ hộ có giá trị nhất, địa chỉ của hộ giữ lại) ----
+    window.gopTatCa = async function () {
+        const nhom = gopTimNhom(typeof layDuLieuXuatBaoCaoDayDu === 'function' ? layDuLieuXuatBaoCaoDayDu() : null);
+        if (!nhom.length) return alert('Không có hộ trùng HSCT hoặc trùng số định danh chủ hộ.');
+        const soBo = nhom.reduce((a, g) => a + g.ds.length - 1, 0);
+        if (!confirm('Gộp ' + nhom.length + ' nhóm hộ trùng (xóa ' + soBo + ' bản trùng sau khi nhập dữ liệu sang hộ giữ lại)?\n\nMỗi nhóm giữ hộ có nhiều lịch sử kiểm tra, tọa độ, ảnh nhất và dùng địa chỉ của hộ đó.\nNên “💾 Sao lưu” trước. Muốn chọn từng nhóm: bấm “🔗 Gộp” ở từng dòng.')) return;
+        const noiLai = ngat(); let ok = 0, loi = 0, them = 0, chuyen = 0;
+        try {
+            for (const g of nhom) {
+                let h = g.ds[0];
+                for (const b of g.ds.slice(1)) { try { const r = await gopGhi(h, b, h.diaChi); h = gopDuLieu(h, b, h.diaChi).ho; ok++; them += r.them; chuyen += r.chuyen; } catch (e) { loi++; if (/resource-exhausted/i.test(String(e.code))) { alert('Máy chủ đã hết hạn mức ghi trong ngày — dừng lại. Đã gộp ' + ok + ' hộ; làm tiếp sau 15:00.'); return; } } }
+            }
+        } finally { noiLai(); }
+        try { ghiNhatKy('Gộp hộ trùng hàng loạt', ok + ' hộ trùng đã gộp, ' + loi + ' lỗi'); } catch (e) { }
+        alert('✅ Đã gộp ' + ok + ' hộ trùng' + (loi ? ', ' + loi + ' lỗi' : '') + '. Thêm ' + them + ' nhân khẩu chưa có, chuyển ' + chuyen + ' hồ sơ liên kết.');
+        if (typeof ktdlMo === 'function') setTimeout(ktdlMo, 1500);
     };
 })();
 </script>
