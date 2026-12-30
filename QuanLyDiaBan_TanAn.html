@@ -15529,7 +15529,7 @@ ${kySo ? '' : `<p style="font-size:10pt;color:#555;margin-top:12pt"><i>Dự th�
         //  - File sao lưu có mã kiểm tra SHA-256 (phát hiện file hỏng/sửa nhầm) và có thể đặt mật khẩu (AES-GCM) vì chứa CCCD.
         //  - Khôi phục: chỉ Admin; mặc định chỉ THÊM bản ghi chưa có, ghi đè phải gõ xác nhận.
         // ======================================================================================================
-        const PHIEN_BAN_APP = '2026.12.44';
+        const PHIEN_BAN_APP = '2026.12.45';
         const SB_NHOM = [
             { k: 'households', nhan: 'Hộ gia đình & nhân khẩu', lay: () => layDuLieuTrongPhamViDuocGiao() },
             { k: 'doi_tuong_quan_ly', nhan: 'Đối tượng quản lý (KV3)', lay: () => anDoiTuongTrongPham() },
@@ -19843,7 +19843,8 @@ table, td { font-family: "Times New Roman", serif; }
         h += kvP('<b>I. Thông tin về người viết phiếu báo</b>', { m: '0 0 2pt 0' });
         h += ctD2(`1. Họ và tên${S(1)}: ` + E(nv ? T(nv.hoTen).toUpperCase() : ''), 10.6, '2. Giới tính: ' + E(nv ? nv.gioiTinh : ''));
         h += ctD2('3. CMND số: ' + E(nv ? ctSo(shCMND(nv, v)) : ''), 7.6, '4. Hộ chiếu số: ');
-        h += ctD('5. Nơi thường trú: ' + E(nv && ho ? ho.diaChi : ''));
+        // (v2026.12.45) mục I.5 và II.11 “Nơi thường trú” mặc định để trống — tránh trùng lặp khi đăng ký thường trú; chọn “Ghi nơi thường trú” nếu cần
+        h += ctD('5. Nơi thường trú: ' + E(v.ghiNoiTT && nv && ho ? ho.diaChi : ''));
         h += ctD('6. Địa chỉ chỗ ở hiện nay: ' + E(nv && ho ? (T(nv.noiOHienTai) || ho.diaChi) : '') + (nv && T(nv.sdt) ? ' — Số điện thoại liên hệ: ' + E(nv.sdt) : '')) + (nv && T(nv.sdt) ? '' : ctD2('', 8.4, 'Số điện thoại liên hệ: '));
         h += kvP('<b>II. Thông tin về người có thay đổi hộ khẩu, nhân khẩu</b>', { m: '2pt 0 2pt 0' });
         h += ctD2(`1. Họ và tên${S(1)}: ` + E(T(d.hoTen).toUpperCase()), 10.6, '2. Giới tính: ' + E(d.gioiTinh));
@@ -19852,7 +19853,7 @@ table, td { font-family: "Times New Roman", serif; }
         h += ctD('8. Nơi sinh: ' + E(T(tv && (tv.noiSinh || tv.noiDKKS)) || d.noiDKKS));
         h += ctD('9. Nguyên quán: ' + E(d.queQuan));
         h += ctD('10. Nghề nghiệp, nơi làm việc: ' + E([tv && tv.ngheNghiep, tv && tv.noiLamViec].filter(T).join(', ') || d.ngheNghiep));
-        h += ctD('11. Nơi thường trú: ' + E(v.noiTTGhi || (ho && T(ho.dienNghiepVu) === 'Thường trú' ? ho.diaChi : d.noiThuongTru)));
+        h += ctD('11. Nơi thường trú: ' + E(T(v.noiTTGhi) || (v.ghiNoiTT ? (ho && T(ho.dienNghiepVu) === 'Thường trú' ? ho.diaChi : d.noiThuongTru) : '')));
         h += ctD('12. Địa chỉ chỗ ở hiện nay: ' + E(T(tv && tv.noiOHienTai) || (ho ? ho.diaChi : '')) + (T(d.soDienThoai) ? ' — Số điện thoại liên hệ: ' + E(d.soDienThoai) : '')) + (T(d.soDienThoai) ? '' : ctD2('', 8.4, 'Số điện thoại liên hệ: '));
         h += ctD2('13. Họ và tên chủ hộ: ' + E(chu ? chu.hoTen : ''), 9.6, '14. Quan hệ với chủ hộ: ' + E(tv ? tv.quanHe : ''));
         h += ctDoan(`15. Nội dung thay đổi hộ khẩu, nhân khẩu${S(2)}:`, T(v.noiDung) || (ho && tv ? shNoiDung(ho, tv) : ''), 2);
@@ -19949,6 +19950,7 @@ table, td { font-family: "Times New Roman", serif; }
                 F.txt('chonTuyen', 'Chỉ lấy các tuyến (để trống = tất cả). VD: B6-B10, Nam Cao', () => ''), ...kvLocTruong(),
                 F.txt('toiDa', 'Tối đa số tờ trong 1 file', () => '100'),
                 F.sel('soHK02', 'HK02 — ô “CMND số”', [['', 'Chỉ số CMND cũ — chưa có thì để chấm ghi tay'], ['cccd', 'Số CMND cũ; chưa có thì ghi số CCCD/định danh']], () => ''),
+                F.chk('ghiNoiTT', 'HK02 — ghi “Nơi thường trú” mục I.5, II.11 (mặc định để trống)', () => false),
                 F.sel('nguoiViet', 'HK02 — mục I người viết phiếu báo', [['chuHo', 'Chủ hộ (mặc định)'], ['tuViet', 'Để trống (người có thay đổi tự viết)']], () => 'chuHo'),
                 F.date('ngayKy', 'Ngày ghi trên các ô ký (để trống = để chấm, ghi tay)', () => ''), CT_CT], sauVe: kvLocSauVe,
             ghi: 'Lập nhanh hồ sơ khắc phục số hóa cho nhiều hộ trong MỘT file Word, mỗi tờ một trang mới, xếp theo tuyến và số nhà. Dữ liệu chưa có ngày ĐK thường trú thì chọn mẫu ở ô “Mẫu” (bổ sung ngày sau, chọn “Theo ngày ĐK thường trú” để phần mềm tự chia HK02/CT01). Lọc theo tuyến, số nhà hoặc đúng địa chỉ (VD 384C, 383A/4, 10 B11) để lập từng đợt.' });
@@ -19963,6 +19965,7 @@ table, td { font-family: "Times New Roman", serif; }
         DS.push({ id: 'HK02', ten: '[Khắc phục số hóa] HK02 — Phiếu báo thay đổi hộ khẩu, nhân khẩu (TT 36/2014)', ngang: false, html: hk02Html, co: 13, le: [2, 2, 2, 3], khongSo: true, sauXuat: ctSauXuat,
             truong: [...F_CHUNG(), F.sel('nguoiViet', 'I. Người viết phiếu báo', [['chuHo', 'Chủ hộ (mặc định)'], ['tuViet', 'Chính người có thay đổi (để trống mục I)']], () => 'chuHo'),
                 F.sel('soHK02', 'Ô “CMND số”', [['', 'Chỉ số CMND cũ — chưa có thì để chấm ghi tay'], ['cccd', 'Số CMND cũ; chưa có thì ghi số CCCD/định danh']], () => ''),
+                F.chk('ghiNoiTT', 'Ghi “Nơi thường trú” ở mục I.5 và II.11 (mặc định để trống để tránh trùng lặp khi đăng ký thường trú)', () => false),
                 F.area('xacNhan', 'Xác nhận của Công an (4) — để trống = dòng chấm', () => ''), F.txt('tenCA', 'Tên ghi sau “TRƯỞNG CÔNG AN” (để trống = dấu chấm)', () => ''), CT_CT],
             ghi: 'CHỈ dùng để lập lại tài liệu cho hồ sơ cư trú bị rỗng khi số hóa — người đăng ký thường trú TRƯỚC 01/7/2021 (thời kỳ sổ hộ khẩu). Mẫu theo TT 36/2014/TT-BCA.' });
         DS.push({ id: 'SOHOA', ten: '[Khắc phục số hóa] Danh sách nhân khẩu thường trú — ngày ĐKTT, mẫu lập lại', ngang: true, html: shDsHtml, xlsx: shDsXlsx, co: 11, khongSo: true,
