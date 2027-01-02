@@ -1,7 +1,7 @@
 // Service worker — Hệ thống Quản lý địa bàn CSKV (v2026.12.46)
 // CHỈ lưu đệm FILE GIAO DIỆN cùng nguồn (trang, app/, lib/, biểu tượng) để mở được khi mạng chập chờn.
 // KHÔNG BAO GIỜ lưu phản hồi của máy chủ dữ liệu (Firestore, Google) — bản cũ lưu mọi yêu cầu GET, kể cả dữ liệu công dân.
-const CACHE = 'qldb-giaodien-2026.12.48';
+const CACHE = 'qldb-giaodien-2026.12.49';
 self.addEventListener('install', e => { self.skipWaiting(); });
 self.addEventListener('activate', e => {
     e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
